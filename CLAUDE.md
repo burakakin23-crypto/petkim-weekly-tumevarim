@@ -67,13 +67,14 @@ skills/
 - **Versiyon:** çıktı yalnız son versiyondan üretilir. v2, CFO yorumlarından sonra yapılan güncellemedir; her hafta oluşmaz. Güncel girdi gelmediğinde önceki versiyonla devam etmek yalnız Gas Power Prices için serbesttir; diğer girdilerde sorulur.
 - **Stok:** her çalışma stokludur. Önceki ayın kapanış stoğu yetiştiyse forecast çalışılan aydan başlar; yetişmediyse bir önceki aydan başlatılır ve aradaki ayın kapanış stoğu forecast verisiyle tahmin edilir. Ticari ürünler stoksuzdur: alış miktarı = satış miktarı. Haftalıkta stok, aylık çalışmadaki stoktan devam eder.
 - Haftalık çalışmada yalnız P&L forecast'i çıkarılır.
+- **Yıl toplamı** aylık forecast verisinden alınır; yalnız çalışılan ay haftalıkla güncellenir.
 
 ## Petkim yapısı
 
 - **Üretimden satış ürünleri** (Financial Results'taki adlarıyla): Etilen, Aromatik Yağ, Py-Gas, PS Propilen (PSP), KS Propilen (KSP), C4, Benzen, C5 Karışımı, Toluen, Ortoksilen, Ağır Arom, Paraksilen, Naphtha-Aromatic, ACN, Reformate, MEG, AYPE, AYPE-T, YYPE, PP, PTA, PA, Kostik, PVC.
 - **Grup adları:** LDPE = AYPE, LDPE-T = AYPE-T, HDPE = YYPE. G1-21 AYPE'ye; I457 UV ve S 00356 YY, YYPE üretim satışına aittir. Bir ürünün üretimden satış kolonu üretim grubuna, ticari satış kolonu ticariye gider.
 - **Reformat ihracatı** Toluen'e eklenmez; ayrı satırda izlenir (yeni satır test edilir, sorun çıkarsa sorulur).
-- **Ticari ürünler** sabit liste değildir; Forecast verisinin ticari ürün bölümünde ne varsa odur; ticari blokların ve sunumdaki ticari ürün listesinin adları RAW'daki adlardır.
+- **Ticari ürünler** sabit liste değildir; Forecast verisinin ticari ürün bölümünde ne varsa odur; ticari blokların ve sunumdaki ticari ürün listesinin adları RAW'daki adlardır. Her RAW ürünü kendi adıyla tek blokta yer alır.
 - **RAW belirleyicidir:** RAW'daki bütün ürünlerin sonuca akması beklenir. Yeni ürün doğru stok ve maliyet yapısına bağlanır; hangi yapıya bağlanacağı sorulur, tahmin edilmez. Modele bağlı olmayan bir üründen hacim gelirse Claude uyarır, yapıyı ekip söyler.
 - **Forecast ufku:** "Dönem tanımları"na bakınız.
 - **Input listesi:** `GIRDI_LISTESI.md`.

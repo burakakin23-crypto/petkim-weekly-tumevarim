@@ -217,3 +217,8 @@ Panelin 23 sorusunun hepsi cevaplandı; cevaplar bu kez panelin ortak kaydından
 **Sunum**
 - Waterfall dosyasını bütçe ekibi hazırlar; kaynakları Financial Results, Financial Model, hammadde alım planı, üretim planı ve Upside/Downside. (S1, #27) Bütçe kolonunun kaynağı yazılmadı.
 - Sunumda Etilen satırının sıfırlanması bilerektir: bazı dönemlerde duruma özel, çok küçük hacimli ve çok yüksek fiyatlı satış olur; kafa karıştırdığı için sunuma verilmez. Böyle bir durumda ekip bilgi verir; Claude kendisi sıfırlamaz, dikkatini çekerse not olarak yazar. (S2, #28)
+
+## Ticari bloklar ve yıl sonu değerleri (30.11.2026)
+
+- **Ticari bloklar (#12):** Her RAW ürünü kendi adıyla tek blokta yer alır; fazla bloklar kalkar. *Gerekçe:* kullanıcı teyidi ("RAW'da adı neyse bloğun adı da o olsun" cevabının yorumu onaylandı).
+- **Yıl sonu değerleri (#32):** Kapatıldı. Yıl toplamı aylık forecast verisinden alınır; yalnız çalışılan ay haftalıkla güncellenir. *Gerekçe:* ekibin panel cevabı (S3); kullanıcı sorunun kapatılmasını istedi.
