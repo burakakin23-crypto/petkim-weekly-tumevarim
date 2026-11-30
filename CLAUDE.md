@@ -61,7 +61,7 @@ skills/
 - **Kapsam yalnız verilen forecast ayıdır.** Forecast ayı dışındaki aylarla ilgilenilmez; tek istisna stoktur.
 - Yılın kalan aylarını içeren aylık n+m verisinden (ör. 10+2) yalnız ilgili ay kullanılır.
 - **"Planned" periyoda verilen addır**, dosya türü değildir. Dosya ve klasör adına anlam yüklenmez; dönem dosyanın içeriğinden okunur.
-- Haftalığın ilk çalışması 0+30/31'dir. Periyot adlarının tam sırası açık (`ACIK_SORULAR.md`).
+- **Bir ay içindeki periyot sırası:** 1) 0+30/31, 2) Planned, 3) sonraki haftalar "bir önceki cuma + ayı tamamlayan gün sayısı" (ör. Aralık 2026: 0+31, Planned, 11+20, 18+13).
 - **Versiyon:** çıktı yalnız son versiyondan üretilir. v2, CFO yorumlarından sonra yapılan güncellemedir; her hafta oluşmaz.
 - **Stok:** her çalışma stokludur. Önceki ayın kapanış stoğu yetiştiyse forecast çalışılan aydan başlar; yetişmediyse bir önceki aydan başlatılır ve aradaki ayın kapanış stoğu forecast verisiyle tahmin edilir. Ticari ürünler stoksuzdur: alış miktarı = satış miktarı.
 - Haftalık çalışmada yalnız P&L forecast'i çıkarılır.
@@ -69,8 +69,9 @@ skills/
 ## Petkim yapısı
 
 - **Üretimden satış ürünleri** (Financial Results'taki adlarıyla): Etilen, Aromatik Yağ, Py-Gas, PS Propilen (PSP), KS Propilen (KSP), C4, Benzen, C5 Karışımı, Toluen, Ortoksilen, Ağır Arom, Paraksilen, Naphtha-Aromatic, ACN, Reformate, MEG, AYPE, AYPE-T, YYPE, PP, PTA, PA, Kostik, PVC.
+- **Grup adları:** LDPE = AYPE, LDPE-T = AYPE-T, HDPE = YYPE. G1-21 AYPE'ye; I457 UV ve S 00356 YY, YYPE üretim satışına aittir.
 - **Ticari ürünler** sabit liste değildir; Forecast verisinin ticari ürün bölümünde ne varsa odur.
-- **RAW belirleyicidir:** RAW'daki bütün ürünlerin sonuca akması beklenir. Yeni ürün doğru stok ve maliyet yapısına bağlanır; hangi yapıya bağlanacağı sorulur, tahmin edilmez.
+- **RAW belirleyicidir:** RAW'daki bütün ürünlerin sonuca akması beklenir. Yeni ürün doğru stok ve maliyet yapısına bağlanır; hangi yapıya bağlanacağı sorulur, tahmin edilmez. Modele bağlı olmayan bir üründen hacim gelirse Claude uyarır, yapıyı ekip söyler.
 - **Forecast ufku:** "Dönem tanımları"na bakınız.
 - **Input listesi:** `GIRDI_LISTESI.md`.
 

@@ -142,3 +142,34 @@ Toplantıda Petkim ekibiyle panelde verilen cevaplar. *Gerekçe (hepsi için):* 
 - **Sunum formatı (#35):** Üretilecek sunumda mevcut sunumun formatı aynen kullanılır: kolon düzeni (LF / Budget / Change / Change %), bütçe 0 ya da oran çok büyükse "n.m.", Türkçe rakam biçimi ve negatif parantez, KPI kartları. *Gerekçe:* kullanıcı cevabı.
 - **Haftalık / yıllık (#32, ilk cevap):** "Haftalığı üretiyoruz ancak yıllıkta monthly'den beslen." Ay değerlerini Claude haftalık girdilerden üretir; yıl sonu değerleri aylık (monthly) forecast'tan beslenir. Hangi aylık dosyadan ve nasıl (yalnız aylık mı, haftalık ay ile birleştirilerek mi) beslendiği teyit edilecek; o zamana kadar #32 açık. *Gerekçe:* kullanıcı cevabı.- **Stok slaytları (#30):** Sunumdaki iki stok slaytı (ticari ürün stok seviyeleri ve satış karşılama; Petkim'in ürettiği ürünlerin stok seviyeleri, önceki ay kapanışı) üretilecek çıktıya dahildir. Kaynağı ve haftalıkta nasıl ele alınacağı `ACIK_SORULAR.md` #10'da açık. *Gerekçe:* kullanıcı cevabı.
 - **Yıl sonu değerleri (#32, ikinci cevap):** Kullanıcı nasıl oluşacağından emin değil: "İnputlardan ulaşamıyorsan konuşalım, senin çözümlemen lazım." Claude girdilerden yıl sonu değerine ulaşılıp ulaşılamadığını çözümleyip sonucu kullanıcıya getirir; karar ondan sonra verilir. #32 açık kalır. *Gerekçe:* kullanıcı cevabı.
+
+## Tur 3 panel cevapları – Petkim ekibi (30.11.2026)
+
+Petkim ekibinin tur 3 paneline verdiği cevaplar; kullanıcı sohbete yapıştırdı (ortak kayda yazılmamıştı). *Gerekçe (hepsi için):* panel cevabı; parantez içindeki kod panel sorusudur.
+
+**Dönem**
+- Bir ay içindeki periyot sırası: 1) 0+30/31, 2) Planned, 3) sonraki haftalar "bir önceki cuma + ayı tamamlayan gün sayısı" olarak adlandırılır. Verilen örnek (Aralık 2026): 0+31, Planned, 11+20, 18+13. (E14)
+- Kasım 2026 Planned'da Ekim kapanış stoğu yetişmişti; forecast Kasım'dan başladı. (E15)
+
+**Ürünler**
+- İngilizce ve Türkçe grup adları: LDPE = AYPE, LDPE-T = AYPE-T, HDPE = YYPE. (E16)
+- G1-21, AYPE grubuna aittir. (E1) Forecast Planned'da YYPE grubunda toplanması bu cevaba göre model hatasıdır; düzeltilmez, bildirilir.
+- I457 UV ve S 00356 YY, YYPE üretim satışına dahildir. (E2) Planned'da grup hesabının dışında kalmaları bu cevaba göre model eksiğidir.
+- Model Alt'a bağlı olmayan ürünlerden hacim gelirse Claude uyarır; hangi yapıya bağlanacağını ekip o zaman söyler. (E3)
+- Ticari ürünlerde yanlış olan yalnız blok adlarıdır; veri doğru yere gidiyor. (E4) Aynı ürünün birden fazla blokta geçmesi (çift sayım) bu cevapla kapanmadı; açık soru olarak duruyor.
+
+**Hammadde**
+- Büten miktarı KG, fiyatı USD/KG'dır; fiyat elle güncellenir. (E6) Ton kuralının istisnasıdır; Hammadde Planı kartına yazılacak.
+- STAR nafta fiyatı STAR Financial Model'den okunmalıdır; Kasım'daki "ithal fiyat + prim" formülü geçicidir. (E7)
+- Hammadde fiyatlarının (VCM, etilen, amonyak, PGP, CGP) kaynağı Forecast RAW dosyasının "Hammadde" sayfasıdır. (E11)
+
+**Üretim Planı**
+- Planned'daki AYPE satır kayması hatadır, düzeltilmeli. (E8)
+- Ağır nafta günlük tüketimini (FRN t/gün) planlama ekibi ayrıca verir. (E9)
+- Üretim Planı RAW DATA haftalık gelir. (E10) Kimin hazırladığı yazılmadı.
+
+**Gas Power Prices**
+- Dosyayı enerji / strateji ekibi hazırlar. (E12)
+- Doğalgaz ve elektrik miktarı haftalıkta güncellenmez; bütçeden sabit kalır. (E13)
+
+**Cevapsız kalanlar:** Reformat ihracatının Toluen'e eklenmesi (E5) ve kullanıcıya sorulan altı soru (K1–K6).
