@@ -16,14 +16,14 @@ Petkim forecast zincirine giren dosyaların listesi. Tanıtım sırasında hiçb
 | 7 | PETKİM&STAR Gas Power Prices | Input | 🔍 | – |
 | 8 | Ana model (`Budget_Model_Planned.xlsb`) | Model | 🔍 (yalnız dönem ve stok bağlantısı okundu) | – |
 | 9 | Financial Results Planned | Çıktı | 🔍 (yalnız sayfa ve bağlantı listesi okundu) | – |
-| 10 | IFRS Hammadde / Mamul / Yarımamul stok envanter raporları | Stok | ⏳ (nasıl ele alınacağı açık: `ACIK_SORULAR.md` #10) | – |
-| 11 | STAR Financial Model (Hammadde Planned'a STAR verisi) | Harici model | ⏳ | – |
+| 10 | IFRS Hammadde / Mamul / Yarımamul stok envanter raporları | Stok | ⏳ (aylık çalışmadaki stok kullanılır; hangi dosyayla geleceği açık: `ACIK_SORULAR.md` #46) | – |
+| 11 | STAR Financial Model (Hammadde Planned'a STAR verisi) | Harici model | ⏳ (gönderilecek) | – |
 | 12 | Rapor 42 maliyet raporları, SATIŞLAR | Raporlama | ⏳ | – |
 | 13 | Results düzeltme dosyaları (Upside Downside Effects, Personnel CC Chargeback, STAR Results) | Results | ⏳ (Upside/Downside ayrıca tanıtılacak) | – |
-| 14 | 2026 Budget Model 65 USD Brent | Bütçe | ⏳ | – |
+| 14 | 2026 Budget Model 65 USD Brent | Bütçe | ⏳ (gönderilecek) | – |
 | 15 | Petkim Waterfall Forecast Vs Budget (`… <Ay> Planned.xlsx`) | Ara çıktı (Claude üretir) | – (girdi değil; `KARAR_GUNLUGU` #33 cevabı; içerik soruları `ACIK_SORULAR.md` #27) | – |
 | 16 | Sunum besleme dosyası (`PETKIM_STAR_Weekly_Forecast_Update_Presentation_<Ay>_Planned.xlsm`) ve Management meeting sunumu (`.pptx`) | Çıktı (Claude üretir) | 🔍 (26.11.2026 incelendi; örnek olarak tutulur, besleme dosyası bundan sonra gönderilmez; `KARAR_GUNLUGU` "Nihai çıktının kapsamı") | – |
-| 17 | Ağır nafta günlük tüketimi (FRN t/gün); planlama ekibi ayrıca verir | Input | ❔ (nasıl geldiği açık: `ACIK_SORULAR.md` #36) | – |
+| 17 | Ağır nafta günlük tüketimi (FRN t/gün) | – | – (ayrı girdi değil; Üretim Planı RAW'ın içinde gelir, 30.11.2026) | – |
 
 **24.11.2026:** Kasım 2026 Planned (v2) klasöründen on dosya geldi ve okundu (#1–#9). Tanım dosyaları "önce göster, sonra yaz" kuralıyla sırayla yazılacak. Dosyaların birbirine bağlandığı klasörler karışık görünüyor (ilk versiyon, v2 ve 0+30 klasörleri); çıktı için belirleyici olan son versiyondur (`KARAR_GUNLUGU` "Tur 1 panel cevapları").
 

@@ -179,3 +179,41 @@ Petkim ekibinin tur 3 paneline verdiği cevaplar; kullanıcı sohbete yapıştı
 - Panel aynı adreste güncellendi: cevaplanan sorular kaldırıldı; yalnız açık kalanlar ve yeni sorular duruyor (23 soru: 6 açık kalan, 7 yeni, 4 sunum ve Waterfall, 6 kullanıcıya). *Gerekçe:* kullanıcı talebi.
 - 30.11 cevapları dosyalarla karşılaştırıldı; yedi yeni soru çıktı (`ACIK_SORULAR.md` #38–#44). Önceki bölümde "bu cevaba göre model hatası" diye yazılan iki çıkarım (G1-21'in YYPE'de toplanması, I457 UV ve S 00356 YY'nin grup dışında kalması) Claude'un yorumudur; teyit için panelde soruldu (#38, #39) ve cevap gelene kadar kural sayılmaz. *Gerekçe:* Anayasa 1 ve 2.
 - Ekibin 30.11 cevapları panelin ortak kaydına yazılmamıştı; nedeni bilinmiyor. Panelde, kayıt çalışmazsa cevapların kopyalanıp iletilmesi notu var.
+
+## Tur 4 panel cevapları (30.11.2026)
+
+Panelin 23 sorusunun hepsi cevaplandı; cevaplar bu kez panelin ortak kaydından okundu, kullanıcı ayrıca sohbete yapıştırdı. *Gerekçe (hepsi için):* panel cevabı; parantez içinde panel kodu ve açık soru numarası.
+
+**Çalışma kuralları (kullanıcı)**
+- Modelde hata görüldüğünde, teyit edilmiş hata dahil, **her hatada önce sorulur.** (K1, #21)
+- Güncel girdi gelmediğinde önceki versiyonla devam etme kuralı **yalnız Gas Power Prices için** geçerlidir. (K2, #22)
+- Girdi tanım şablonuna dönem ve versiyon alanları eklenir. (K3, #23)
+- STAR'ın net income'ının %12'si Petkim'e equity pick-up etkisi olarak gelir. (K4, #24)
+- Bu repo girdilerden sonucu üreten koldur; modeli öğrenen kol `petkim-weekly`'dir. (K5, #25)
+- Repoya yalnız ekip adı yazılır; kişi adı yazılmaz. (K6, #26)
+
+**Dönem**
+- Planned, ayın ilk cumasına denk gelen haftanın (örnekte 4+27) yerine geçer. Ayın son cumasına denk gelen periyot (örnekte 25+6) çalışılmaz; onun yerine gelecek ayın 0+30/31'i çalışılır. Neden: her haftalık forecast sonraki haftanın salı günü sunulur; o salı gelecek aya düşüyorsa o ayın forecast'i çalışılır. (Y5, #42)
+- a+p adlı periyotta girdiler ayın tamamını içerir: ilk günler gerçekleşen, kalan günler forecast. Ne kadarının gerçekleşen olduğu Claude için önemli olmamalı. (Y6, #43)
+- Yıl toplamı aylık forecast verisinden alınır; yalnız çalışılan ay haftalıkla güncellenir. Yıl sonu STAR katkısında iki dosyanın birlikte kullanılması kuraldır. (S3, #29) Bu cevap #32'yi de ilgilendiriyor; #32 kullanıcıya ait olduğu için kapatılmadı.
+
+**Stok ve bütçe**
+- Stok: aylık çalışmadaki stok kullanılır; haftalık oradan devam eder. (P6, #10)
+- Bütçeden sabit kalan değerler için bütçe modeli gönderilecek. (Y7, #44)
+
+**Ürünler**
+- G1-21'in Forecast Planned'da YYPE grubunda toplanması hatadır; AYPE'de sayılmalı. (Y1, #38)
+- I457 UV: üretimden satış kolonu YYPE'ye, ticari satış kolonu ticariye gider. (Y2, #39)
+- Reformat ihracatının Toluen olarak verilmesi doğru değildir; Reformat için yeni satır açılabilir. Yeni satır açmak karmaşık olduğu için mutlaka test edilir; sorun ya da soru çıkarsa panelden sorulur. (P1, #7)
+- Ticari bloklar: "RAW datada adı neyse bloğun adı da o olsun." (P2, #12) Çift sayım sorusuna doğrudan cevap değil; teyit bekliyor.
+- Sunumdaki ticari ürün listesi Forecast RAW'ın ticari bölümüyle eşleşir: RAW'da ne varsa o. (S4, #31)
+
+**Hammadde ve Üretim Planı**
+- Kasım Planned için STAR nafta fiyatında formül (ithal fiyat + prim) geçerlidir; sonraki aylarda STAR Financial Model kullanılır. (Y3, #40) STAR Financial Model dosyası gönderilecek. (Y4, #41)
+- Büten birim fiyatını ticaret / satınalma verir. (P5, #37)
+- Üretim Planı RAW DATA'yı planlama ekibi hazırlar. (P3, #15)
+- Ağır nafta günlük tüketimi Üretim Planı RAW dosyasının içinde gelir. (P4, #36) Dosyada bu değer iki yerde ve farklı görünüyor; hangisinin geçerli olduğu soruldu (#45).
+
+**Sunum**
+- Waterfall dosyasını bütçe ekibi hazırlar; kaynakları Financial Results, Financial Model, hammadde alım planı, üretim planı ve Upside/Downside. (S1, #27) Bütçe kolonunun kaynağı yazılmadı.
+- Sunumda Etilen satırının sıfırlanması bilerektir: bazı dönemlerde duruma özel, çok küçük hacimli ve çok yüksek fiyatlı satış olur; kafa karıştırdığı için sunuma verilmez. Böyle bir durumda ekip bilgi verir; Claude kendisi sıfırlamaz, dikkatini çekerse not olarak yazar. (S2, #28)

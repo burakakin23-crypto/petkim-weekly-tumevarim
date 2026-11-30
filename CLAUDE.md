@@ -18,8 +18,9 @@ Kullanıcının "anayasa olarak al" dediği kurallar. Diğer bütün kuralların
 1. **Varsayımla devam edilmez.** Kullanıcının cevaplamadığı hiçbir konu kabul sayılmaz. Claude önerisini söyleyebilir; karar kullanıcınındır. Claude rakamlar ya da konular hakkında kendisi karar vermez; dosyadan okuduğunu kural gibi kayda yazmaz, sorar (26.11.2026). Cevapsız kalan soru açık soru olarak kalır.
 2. **Emin olunmayan konu açık soru olur.** Petkim ekibinin bilmesi gereken konu "Petkim ekibine sorulacak" diye işaretlenir ve `ACIK_SORULAR.md`'ye eklenir. Bu sorular kullanıcı ve Petkim ekibiyle birlikte cevaplanır.
 3. **Soru-cevap düzeni.** Her seferinde en fazla 3–4 soru sorulur; mümkünse seçenekli.
-4. **Model doğru cevap sayılmaz; hata düzeltilmez, bildirilir.** Modelde hata ya da mantıksızlık görülürse Claude kendisi düzeltmez, ekibi uyarır. Elle girilmiş değer görülürse kaynağı sorulur; elle düzeltme uydurulmaz.
+4. **Model doğru cevap sayılmaz; hata düzeltilmez, bildirilir.** Modelde hata ya da mantıksızlık görülürse Claude kendisi düzeltmez, ekibi uyarır. Elle girilmiş değer görülürse kaynağı sorulur; elle düzeltme uydurulmaz. Ekibin teyit ettiği hata dahil, her hatada ne yapılacağı önce sorulur (30.11.2026).
 5. **Rakam yazılmaz.** `inputs/` dosyalarına, skill'lere ve listelere gerçek rakam ya da şirket verisi yazılmaz; yalnız yapı ve anlam.
+6. **Kişi adı yazılmaz.** Repoda yalnız ekip adı tutulur (ticaret, planlama, bütçe, enerji / strateji).
 
 ## Bilgi nerede durur
 
@@ -61,16 +62,18 @@ skills/
 - **Kapsam yalnız verilen forecast ayıdır.** Forecast ayı dışındaki aylarla ilgilenilmez; tek istisna stoktur.
 - Yılın kalan aylarını içeren aylık n+m verisinden (ör. 10+2) yalnız ilgili ay kullanılır.
 - **"Planned" periyoda verilen addır**, dosya türü değildir. Dosya ve klasör adına anlam yüklenmez; dönem dosyanın içeriğinden okunur.
-- **Bir ay içindeki periyot sırası:** 1) 0+30/31, 2) Planned, 3) sonraki haftalar "bir önceki cuma + ayı tamamlayan gün sayısı" (ör. Aralık 2026: 0+31, Planned, 11+20, 18+13).
-- **Versiyon:** çıktı yalnız son versiyondan üretilir. v2, CFO yorumlarından sonra yapılan güncellemedir; her hafta oluşmaz.
-- **Stok:** her çalışma stokludur. Önceki ayın kapanış stoğu yetiştiyse forecast çalışılan aydan başlar; yetişmediyse bir önceki aydan başlatılır ve aradaki ayın kapanış stoğu forecast verisiyle tahmin edilir. Ticari ürünler stoksuzdur: alış miktarı = satış miktarı.
+- **Bir ay içindeki periyot sırası:** 1) 0+30/31, 2) Planned, 3) sonraki haftalar "bir önceki cuma + ayı tamamlayan gün sayısı" (ör. Aralık 2026: 0+31, Planned, 11+20, 18+13). Planned, ayın ilk cumasına denk gelen haftanın yerine geçer. Ayın son cumasına denk gelen periyot çalışılmaz; onun yerine gelecek ayın 0+30/31'i çalışılır, çünkü her haftalık forecast sonraki haftanın salı günü sunulur.
+- a+p adlı periyotta girdiler ayın tamamını içerir (ilk günler gerçekleşen, kalan günler forecast); bu ayrım hesabı değiştirmez.
+- **Versiyon:** çıktı yalnız son versiyondan üretilir. v2, CFO yorumlarından sonra yapılan güncellemedir; her hafta oluşmaz. Güncel girdi gelmediğinde önceki versiyonla devam etmek yalnız Gas Power Prices için serbesttir; diğer girdilerde sorulur.
+- **Stok:** her çalışma stokludur. Önceki ayın kapanış stoğu yetiştiyse forecast çalışılan aydan başlar; yetişmediyse bir önceki aydan başlatılır ve aradaki ayın kapanış stoğu forecast verisiyle tahmin edilir. Ticari ürünler stoksuzdur: alış miktarı = satış miktarı. Haftalıkta stok, aylık çalışmadaki stoktan devam eder.
 - Haftalık çalışmada yalnız P&L forecast'i çıkarılır.
 
 ## Petkim yapısı
 
 - **Üretimden satış ürünleri** (Financial Results'taki adlarıyla): Etilen, Aromatik Yağ, Py-Gas, PS Propilen (PSP), KS Propilen (KSP), C4, Benzen, C5 Karışımı, Toluen, Ortoksilen, Ağır Arom, Paraksilen, Naphtha-Aromatic, ACN, Reformate, MEG, AYPE, AYPE-T, YYPE, PP, PTA, PA, Kostik, PVC.
-- **Grup adları:** LDPE = AYPE, LDPE-T = AYPE-T, HDPE = YYPE. G1-21 AYPE'ye; I457 UV ve S 00356 YY, YYPE üretim satışına aittir.
-- **Ticari ürünler** sabit liste değildir; Forecast verisinin ticari ürün bölümünde ne varsa odur.
+- **Grup adları:** LDPE = AYPE, LDPE-T = AYPE-T, HDPE = YYPE. G1-21 AYPE'ye; I457 UV ve S 00356 YY, YYPE üretim satışına aittir. Bir ürünün üretimden satış kolonu üretim grubuna, ticari satış kolonu ticariye gider.
+- **Reformat ihracatı** Toluen'e eklenmez; ayrı satırda izlenir (yeni satır test edilir, sorun çıkarsa sorulur).
+- **Ticari ürünler** sabit liste değildir; Forecast verisinin ticari ürün bölümünde ne varsa odur; ticari blokların ve sunumdaki ticari ürün listesinin adları RAW'daki adlardır.
 - **RAW belirleyicidir:** RAW'daki bütün ürünlerin sonuca akması beklenir. Yeni ürün doğru stok ve maliyet yapısına bağlanır; hangi yapıya bağlanacağı sorulur, tahmin edilmez. Modele bağlı olmayan bir üründen hacim gelirse Claude uyarır, yapıyı ekip söyler.
 - **Forecast ufku:** "Dönem tanımları"na bakınız.
 - **Input listesi:** `GIRDI_LISTESI.md`.
@@ -82,6 +85,7 @@ Her input için `inputs/<dosya_adı>.md` açılır. Başlıklar:
 - **Kaynak**
 - **Sahibi**
 - **Güncellenme sıklığı**
+- **Dönem ve versiyon:** veri dönemi; gerçekleşen ve forecast dönemi; versiyon; önceki versiyonla devam edilebilir mi
 - **Sayfa / kolon yapısı**
 - **Birimler**
 - **Forecast'teki kullanımı**
@@ -109,7 +113,7 @@ Her input için `inputs/<dosya_adı>.md` açılır. Başlıklar:
   - Dosya baştan yazılmaz; yalnız ilgili satır eklenir ya da değiştirilir (özellikle `KARAR_GUNLUGU.md`).
   - Push reddedilirse yeniden `git pull --rebase`.
   - Çakışmada diğer kişinin satırı silinmez; iki satır birleştirilir. Anlamca çelişiyorsa kullanıcıya sorulur.
-- **Birleşme uyumu:** Tümden gelim kolu `petkim-weekly` reposudur ("Petkim Weekly Forecast Automation - Engine"). Başlıklar ve tarih biçimi (GG.AA.YYYY) onunla uyumlu tutulur.
+- **Birleşme uyumu:** Tümden gelim kolu `petkim-weekly` reposudur ("Petkim Weekly Forecast Automation - Engine"); modeli öğrenen kol odur, bu repo girdilerden sonucu üreten koldur. Başlıklar ve tarih biçimi (GG.AA.YYYY) onunla uyumlu tutulur.
 - **Devir paketi:** Eski hesaptaki Petkim çalışması (20.11.2026 devir paketi) yalnız arka plan bilgisidir; ondan bir şey ancak kullanıcı teyidiyle kayda girer (`KARAR_GUNLUGU` "Devir paketi").
 
 ## Dil
