@@ -173,3 +173,9 @@ Petkim ekibinin tur 3 paneline verdiği cevaplar; kullanıcı sohbete yapıştı
 - Doğalgaz ve elektrik miktarı haftalıkta güncellenmez; bütçeden sabit kalır. (E13)
 
 **Cevapsız kalanlar:** Reformat ihracatının Toluen'e eklenmesi (E5) ve kullanıcıya sorulan altı soru (K1–K6).
+
+## Tur 4 paneli (30.11.2026)
+
+- Panel aynı adreste güncellendi: cevaplanan sorular kaldırıldı; yalnız açık kalanlar ve yeni sorular duruyor (23 soru: 6 açık kalan, 7 yeni, 4 sunum ve Waterfall, 6 kullanıcıya). *Gerekçe:* kullanıcı talebi.
+- 30.11 cevapları dosyalarla karşılaştırıldı; yedi yeni soru çıktı (`ACIK_SORULAR.md` #38–#44). Önceki bölümde "bu cevaba göre model hatası" diye yazılan iki çıkarım (G1-21'in YYPE'de toplanması, I457 UV ve S 00356 YY'nin grup dışında kalması) Claude'un yorumudur; teyit için panelde soruldu (#38, #39) ve cevap gelene kadar kural sayılmaz. *Gerekçe:* Anayasa 1 ve 2.
+- Ekibin 30.11 cevapları panelin ortak kaydına yazılmamıştı; nedeni bilinmiyor. Panelde, kayıt çalışmazsa cevapların kopyalanıp iletilmesi notu var.

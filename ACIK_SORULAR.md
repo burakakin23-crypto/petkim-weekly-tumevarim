@@ -23,3 +23,10 @@ Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.202
 | 32 | Yıl sonu (FY) Petkim değerleri nasıl oluşacak? Ay değeri haftalıktan üretilir; yıl sonu için kullanıcı "aylıktan (monthly) beslen" dedi ama yöntemden emin değil. Claude girdilerden yıl sonuna ulaşılıp ulaşılamadığını çözümleyip kullanıcıyla konuşacak. | [Kullanıcı] (Claude çözümleme getirecek) | Sunum, aylık forecast | 26.11.2026 |
 | 36 | Ağır nafta günlük tüketimi (FRN t/gün) planlama ekibinden hangi dosyayla ve ne sıklıkla geliyor? | [Petkim ekibine sorulacak] (planlama) | Üretim Planı Planned | 30.11.2026 |
 | 37 | Büten birim fiyatını (USD/KG) kim veriyor, ne sıklıkla güncelleniyor? | [Petkim ekibine sorulacak] | Hammadde Planı, Model Alt | 30.11.2026 |
+| 38 | G1-21 AYPE ise, Forecast Planned'da YYPE grubunda toplanması hata mı, bilerek mi? | [Petkim ekibine sorulacak] (ticaret) | Forecast Planned | 30.11.2026 |
+| 39 | I457 UV için hangi satış YYPE'ye, hangisi ticariye gidecek? (Model Alt'ta yalnız ticari bloğu var.) | [Petkim ekibine sorulacak] (ticaret) | Forecast RAW, Model Alt | 30.11.2026 |
+| 40 | Kasım Planned'da STAR nafta fiyatı için formül mü geçerli sayılmalı, STAR Financial Model mi? | [Petkim ekibine sorulacak] (planlama) | Hammadde Planı Planned | 30.11.2026 |
+| 41 | STAR nafta miktarı ve fiyatı nasıl gelecek: STAR Financial Model dosyası mı, yalnız değerler mi, STAR kolundan mı? | [Petkim ekibine sorulacak] | STAR Financial Model | 30.11.2026 |
+| 42 | Periyot sırasında ayın ilk ve son cumaları (örnekte 4+27 ve 25+6) çalışılıyor mu? | [Petkim ekibine sorulacak] | Genel | 30.11.2026 |
+| 43 | a+p adlı periyotta girdiler ilk a gün için gerçekleşen veri mi içerir, yoksa ayın tamamı için forecast mi? | [Petkim ekibine sorulacak] | Genel | 30.11.2026 |
+| 44 | Bütçeden sabit kalan değerler (doğalgaz ve elektrik miktarı gibi) nasıl verilecek: bütçe modeli mi, liste mi? | [Petkim ekibine sorulacak] | Bütçe modeli, Model Alt | 30.11.2026 |
