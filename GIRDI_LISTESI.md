@@ -21,7 +21,7 @@ Petkim forecast zincirine giren dosyaların listesi. Tanıtım sırasında hiçb
 | 12 | Rapor 42 maliyet raporları, SATIŞLAR | Raporlama | ⏳ | – |
 | 13 | Results düzeltme dosyaları (Upside Downside Effects, Personnel CC Chargeback, STAR Results) | Results | ⏳ (Upside/Downside ayrıca tanıtılacak) | – |
 | 14 | 2026 Budget Model 65 USD Brent | Bütçe | ⏳ | – |
-| 15 | Ağır nafta günlük tüketimi (FRN t/gün); planlama ekibi ayrıca verir | Input | ❔ (nasıl geldiği açık: `ACIK_SORULAR.md` #27) | – |
+| 15 | Ağır nafta günlük tüketimi (FRN t/gün); planlama ekibi ayrıca verir | Input | ❔ (nasıl geldiği açık: `ACIK_SORULAR.md` #33) | – |
 | 15 | Petkim Waterfall Forecast Vs Budget (`… <Ay> Planned.xlsx`) | Ara çıktı (Claude üretir) | – (girdi değil; `KARAR_GUNLUGU` #33 cevabı; içerik soruları `ACIK_SORULAR.md` #27) | – |
 | 16 | Sunum besleme dosyası (`PETKIM_STAR_Weekly_Forecast_Update_Presentation_<Ay>_Planned.xlsm`) ve Management meeting sunumu (`.pptx`) | Çıktı (Claude üretir) | 🔍 (26.11.2026 incelendi; örnek olarak tutulur, besleme dosyası bundan sonra gönderilmez; `KARAR_GUNLUGU` "Nihai çıktının kapsamı") | – |
 
