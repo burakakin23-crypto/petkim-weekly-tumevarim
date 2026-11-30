@@ -222,3 +222,8 @@ Panelin 23 sorusunun hepsi cevaplandı; cevaplar bu kez panelin ortak kaydından
 
 - **Ticari bloklar (#12):** Her RAW ürünü kendi adıyla tek blokta yer alır; fazla bloklar kalkar. *Gerekçe:* kullanıcı teyidi ("RAW'da adı neyse bloğun adı da o olsun" cevabının yorumu onaylandı).
 - **Yıl sonu değerleri (#32):** Kapatıldı. Yıl toplamı aylık forecast verisinden alınır; yalnız çalışılan ay haftalıkla güncellenir. *Gerekçe:* ekibin panel cevabı (S3); kullanıcı sorunun kapatılmasını istedi.
+
+## Girdi listesinin bağlantılarla genişletilmesi (30.11.2026)
+
+- Kullanıcı ana modeli ve Financial Results'ı yeniden gönderdi; 24.11.2026'da gelen dosyalarla birebir aynı.
+- Ana modelin, Financial Results'ın, Model Alt'ın ve Planned dosyalarının dış bağlantıları çıkarıldı; `GIRDI_LISTESI.md`'ye #18–#26 eklendi, hepsi "kapsam kararı bekleniyor". Hangisinin haftalık girdi olduğuna Claude karar vermez. *Gerekçe:* kullanıcı eksik girdilerin listesini istedi; Anayasa 1.

@@ -24,7 +24,18 @@ Petkim forecast zincirine giren dosyaların listesi. Tanıtım sırasında hiçb
 | 15 | Petkim Waterfall Forecast Vs Budget (`… <Ay> Planned.xlsx`) | Ara çıktı (Claude üretir) | – (girdi değil; `KARAR_GUNLUGU` #33 cevabı; içerik soruları `ACIK_SORULAR.md` #27) | – |
 | 16 | Sunum besleme dosyası (`PETKIM_STAR_Weekly_Forecast_Update_Presentation_<Ay>_Planned.xlsm`) ve Management meeting sunumu (`.pptx`) | Çıktı (Claude üretir) | 🔍 (26.11.2026 incelendi; örnek olarak tutulur, besleme dosyası bundan sonra gönderilmez; `KARAR_GUNLUGU` "Nihai çıktının kapsamı") | – |
 | 17 | Ağır nafta günlük tüketimi (FRN t/gün) | – | – (ayrı girdi değil; Üretim Planı RAW'ın içinde gelir, 30.11.2026) | – |
+| 18 | Economic Assumptions (ana modelin bağlandığı ekonomik varsayımlar dosyası) | Varsayım | ❔ | – |
+| 19 | STAR Consolidated EBITDA & Net Income (ana modelin bağlandığı aylık STAR konsolide dosyası) | Harici model | ❔ | – |
+| 20 | Ticari Ürünler Mali Tablosu (Financial Results'ın bağlandığı aylık dosyalar) | Raporlama | ❔ | – |
+| 21 | BU Report WP ve BU Financial Performance Report (gerçekleşen aylar) | Raporlama | ❔ | – |
+| 22 | Aylık forecast Financial Results (yıl toplamı buradan alınır) | Aylık çalışma | ❔ | – |
+| 23 | Petkim 2026 Budget Financial Results (bütçe karşılaştırması) | Bütçe | ❔ | – |
+| 24 | Daily Prices and Ratios (Hammadde Planı Planned'ın bağlandığı fiyat dosyası) | Fiyat | ❔ | – |
+| 25 | Opex ve personel dosyaları (Opex Bütçe Konsolide, Personel Bütçesi Maliyet Dağılım, Genel Gider Bütçesi, HR Forecast) | Opex | ❔ | – |
+| 26 | Bilanço ve nakit tarafı dosyaları (Capex Input, Kredi Raporu, NWC, Taxation, Other Income/Expense, teşvik, yükümlülükler, Konsolide Finansal Tablolar, Net Debt) | Bilanço / nakit | ❔ | – |
 
 **24.11.2026:** Kasım 2026 Planned (v2) klasöründen on dosya geldi ve okundu (#1–#9). Tanım dosyaları "önce göster, sonra yaz" kuralıyla sırayla yazılacak. Dosyaların birbirine bağlandığı klasörler karışık görünüyor (ilk versiyon, v2 ve 0+30 klasörleri); çıktı için belirleyici olan son versiyondur (`KARAR_GUNLUGU` "Tur 1 panel cevapları").
+
+**30.11.2026:** #18–#26 ana modelin, Financial Results'ın, Model Alt'ın ve Planned dosyalarının dış bağlantılarından çıkarıldı. Hangilerinin haftalık girdi olduğu sorulmadı; hepsi "kapsam kararı bekleniyor". Bağlantılarda ayrıca çok eski dosyalara giden kalıntılar var; listeye alınmadı.
 
 **Not:** "Katman" sütunu devirdeki gözlemdir; her input tanıtılırken teyit edilir. Ana model ve Financial Results'ın input mu çıktı mı sayılacağı henüz karara bağlanmadı.
