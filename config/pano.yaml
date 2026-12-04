@@ -1,0 +1,19 @@
+# Pano ayarları (gece tartışması denemesi). Rakam içermez.
+# Satır ve grup adları yönetim sunumundan okunmuştur (KARAR_GUNLUGU "Nihai çıktı: yönetim sunumu");
+# ürün → grup eşlemesi Claude'un okumasıdır, kullanıcı teyidi bekler (docs/gece_tartismasi.md, kritik konular).
+pl_rows:                      # Financial Results 'PL' sayfasındaki etiketler, sırayla
+  - Revenue
+  - COGS
+  - Gross Profit
+  - General administrative expenses
+  - Selling and distribution expenses
+  - Other Income/expense(net)
+  - STAR Equity Pick-up
+  - EBITDA
+product_sheet: "12"           # Financial Results ürün sayfası: B ad, C miktar, D ciro, E SMM, F birim fiyat, G birim maliyet, H brüt kâr
+groups:
+  Polymers: [AYPE, AYPE-T, YYPE, PP]
+  Aromatics: [BENZEN, C5 KARIŞIMI, TOLUEN, Reformate, PARAKSİLEN, NAPHTHA - AROMATIC]
+  Plastics: [PA, PVC]
+  Ethylene: [ETILEN, AROMATİK YAĞ, C4, PS PROPİLEN (PSP)]
+  Other: [ACN]

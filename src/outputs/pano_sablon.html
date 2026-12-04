@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petkim haftalık forecast – pano</title>
+<style>
+  :root { --ink:#1d2433; --muted:#6b7385; --line:#e3e6ec; --bg:#f6f7f9; --card:#fff; --accent:#0b5cad; --neg:#b42318; --pos:#1a7f37; --warn:#b54708; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:20px; font-weight:600; }
+  header .sub { color:#c9cfdb; font-size:12px; margin-top:4px; }
+  main { max-width:1200px; margin:0 auto; padding:20px 16px 48px; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 16px; }
+  nav button { border:1px solid var(--line); background:#fff; padding:6px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+  nav button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  section { display:none; } section.on { display:block; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .card .k { color:var(--muted); font-size:12px; } .card .v { font-size:22px; font-weight:600; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .card .u { color:var(--muted); font-size:12px; margin-left:4px; font-weight:400; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:16px; overflow-x:auto; }
+  .box h2 { font-size:15px; margin:0 0 10px; } .box h3 { font-size:13px; margin:14px 0 6px; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  th { font-size:12px; color:var(--muted); font-weight:600; background:#fafbfc; position:sticky; top:0; }
+  tr.total td { font-weight:600; border-top:2px solid var(--ink); }
+  td.neg { color:var(--neg); } td.na { color:var(--muted); }
+  .note { color:var(--muted); font-size:12px; margin-top:8px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:4px; background:#eef2f7; color:var(--muted); }
+  .Blocker { color:var(--neg); font-weight:600; } .Warning { color:var(--warn); font-weight:600; } .Info { color:var(--muted); }
+  .bar { height:10px; background:var(--accent); border-radius:2px; display:inline-block; vertical-align:middle; }
+  .bar.neg { background:var(--neg); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="baslik">Petkim</h1>
+  <div class="sub">{{KOSU}} · <span id="olusturma"></span> · Deneme panosu – bütçe kolonları bütçe girdisi gelene kadar boş</div>
+</header>
+<main>
+  <nav id="nav"></nav>
+  <section id="s-ozet"></section>
+  <section id="s-uretim"></section>
+  <section id="s-ticari"></section>
+  <section id="s-kopru"></section>
+  <section id="s-bulgu"></section>
+</main>
+<script>
+const D = /*VERI*/null;
+const nf = (d) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+function fmt(v, d = 1) {
+  if (v === null || v === undefined || Number.isNaN(v)) return '<span class="na">–</span>';
+  const s = nf(d).format(Math.abs(v));
+  return v < 0 ? "(" + s + ")" : s;
+}
+const cls = (v) => (v !== null && v !== undefined && v < 0 ? "neg" : "");
+const td = (v, d) => `<td class="${cls(v)}">${fmt(v, d)}</td>`;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+document.getElementById("baslik").textContent = D.baslik;
+document.getElementById("olusturma").textContent = D.olusturma;
+
+const tabs = [["s-ozet", "EBITDA / P&L"], ["s-uretim", "Üretim satışı"], ["s-ticari", "Ticari ürünler"], ["s-kopru", "Köprü"], ["s-bulgu", "Bulgular"]];
+const nav = document.getElementById("nav");
+tabs.forEach(([id, ad], i) => {
+  const b = document.createElement("button"); b.textContent = ad;
+  b.onclick = () => { document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === id)); nav.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); };
+  nav.appendChild(b); if (i === 0) b.click();
+});
+
+// EBITDA / P&L (S07)
+{
+  const cards = D.kartlar.map((c) => `<div class="card"><div class="k">${esc(c.ad)}</div><div class="v">${fmt(c.deger, c.birim === "ton" ? 0 : 1)}<span class="u">${esc(c.birim)}</span></div></div>`).join("");
+  const rows = D.pl.map((r) => `<tr class="${["Gross Profit", "EBITDA"].includes(r.ad) ? "total" : ""}"><td>${esc(r.ad)}</td>${td(r.lf, 1)}<td class="na">–</td><td class="na">–</td><td class="na">n.m.</td></tr>`).join("");
+  document.getElementById("s-ozet").innerHTML = `<div class="cards">${cards}</div>
+  <div class="box"><h2>P&L (mUSD)</h2><table><tr><th>Kalem</th><th>Latest Forecast</th><th>Budget</th><th>Change</th><th>Change %</th></tr>${rows}</table>
+  <div class="note">Kaynak: Financial Results, gelir tablosu sayfası, koşu ayı kolonu. Sunumdaki ayrıntılı kırılım (hammadde, utility, operasyon gideri; üretim ve ticari EBITDA ayrımı) bağımsız Motor A'nın ilgili blokları kurulunca gelecek.</div></div>`;
+}
+
+// Üretim satışı (S09)
+{
+  let h = `<div class="box"><h2>Üretimden satış (ton, USD/t, kUSD)</h2><table><tr><th>Ürün</th><th>Satış hacmi</th><th>Birim fiyat</th><th>Birim maliyet</th><th>Ciro</th><th>Brüt kâr</th></tr>`;
+  const line = (p, total) => `<tr class="${total ? "total" : ""}"><td>${esc(p.ad)}</td>${td(p.hacim, 0)}${td(p.fiyat, 0)}${td(p.maliyet, 0)}${td(p.ciro == null ? null : p.ciro / 1e3, 0)}${td(p.brut == null ? null : p.brut / 1e3, 0)}</tr>`;
+  const sum = (arr, k) => arr.reduce((a, p) => a + (p[k] || 0), 0);
+  let all = [];
+  for (const [g, arr] of Object.entries(D.uretim)) {
+    if (!arr.length) continue;
+    h += `<tr><td colspan="6"><span class="tag">${esc(g)}</span></td></tr>` + arr.map((p) => line(p)).join("");
+    const t = { ad: g + " toplam", hacim: sum(arr, "hacim"), ciro: sum(arr, "ciro"), brut: sum(arr, "brut") };
+    t.fiyat = t.hacim ? t.ciro / t.hacim : null; t.maliyet = t.hacim ? (t.ciro - t.brut) / t.hacim : null;
+    h += line(t, true); all = all.concat(arr);
+  }
+  if (D.gruplanmamis.length) {
+    h += `<tr><td colspan="6"><span class="tag">Sunum gruplarında olmayan</span></td></tr>` + D.gruplanmamis.map((p) => line(p)).join("");
+    all = all.concat(D.gruplanmamis);
+  }
+  const g = { ad: "Genel toplam", hacim: sum(all, "hacim"), ciro: sum(all, "ciro"), brut: sum(all, "brut") };
+  g.fiyat = g.hacim ? g.ciro / g.hacim : null; g.maliyet = g.hacim ? (g.ciro - g.brut) / g.hacim : null;
+  h += line(g, true) + `</table><div class="note">Kaynak: Financial Results ürün sayfası. Ürün → grup eşlemesi sunumdan okundu, teyit bekliyor. Nafta üstü marj ve bütçe kolonları henüz yok.</div></div>`;
+  document.getElementById("s-uretim").innerHTML = h;
+}
+
+// Ticari ürünler (S10)
+{
+  const rows = D.ticari;
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.brut)));
+  const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const body = rows.map((r) => `<tr><td>${esc(r.ad)}</td>${td(r.hacim, 0)}${td(r.ciro / 1e3, 0)}${td(r.smm / 1e3, 0)}${td(r.brut / 1e3, 0)}<td style="text-align:left"><span class="bar ${r.brut < 0 ? "neg" : ""}" style="width:${(80 * Math.abs(r.brut)) / max}px"></span></td></tr>`).join("");
+  document.getElementById("s-ticari").innerHTML = rows.length ? `<div class="box"><h2>Ticari ürünler (ton, kUSD)</h2><table><tr><th>Ürün</th><th>Satış hacmi</th><th>Ciro</th><th>SMM</th><th>Brüt kâr</th><th></th></tr>${body}
+  <tr class="total"><td>Toplam</td>${td(sum("hacim"), 0)}${td(sum("ciro") / 1e3, 0)}${td(sum("smm") / 1e3, 0)}${td(sum("brut") / 1e3, 0)}<td></td></tr></table>
+  <div class="note">Kaynak: bağımsız Motor A ticari ürün bloğu (Model Alt girdileri + ticari stok açılışı; ağırlıklı ortalama maliyet). Kayıtlı modelle ürün ve kalem bazında aynı. Bütçe kolonları henüz yok.</div></div>` : `<div class="box">Ticari ürün verisi bu koşuda üretilmedi.</div>`;
+}
+
+// Köprü
+{
+  const k = D.kopru;
+  if (!k) { document.getElementById("s-kopru").innerHTML = `<div class="box">Köprü bu koşuda üretilmedi.</div>`; }
+  else {
+    const rows = [["1. Model EBITDA", k.model_ebitda], ["2. Motor A farkı", k.motor_a_farki], ["3. Result satırlarına giren model tutarı", k.result_satirlarindaki_model_tutari], ["   Result satırlarına taşınmayan model tutarı", k.result_satirlarina_tasinmayan_model]];
+    Object.entries(k.duzeltmeler || {}).forEach(([s, v]) => rows.push(["4. Düzeltme – " + s, v]));
+    rows.push(["5. Result EBITDA", k.result_ebitda], ["6. Açıklanamayan kalan", k.aciklanamayan_kalan]);
+    document.getElementById("s-kopru").innerHTML = `<div class="box"><h2>Model EBITDA → Result EBITDA (mUSD)</h2><table><tr><th>Basamak</th><th>Değer</th></tr>${rows.map(([a, v]) => `<tr class="${/^[156]\./.test(a) ? "total" : ""}"><td>${esc(a)}</td>${td(v, 3)}</tr>`).join("")}</table>
+    <div class="note">Düzeltmeler kaynak dosyasına göre gösterilir; "hesaplanan / yönetim" ayrımı kararlaştırılmadı.</div></div>`;
+  }
+}
+
+// Bulgular
+document.getElementById("s-bulgu").innerHTML = `<div class="box"><h2>Bulgular</h2><table><tr><th>Sınıf</th><th>Kod</th><th style="text-align:left">Açıklama</th><th style="text-align:left">Yer</th></tr>${D.bulgular.map((b) => `<tr><td class="${b.sinif}">${esc(b.sinif)}</td><td>${esc(b.kod)}</td><td style="text-align:left;white-space:normal">${esc(b.metin)}</td><td style="text-align:left">${esc(b.yer)}</td></tr>`).join("")}</table></div>`;
+</script>
+</body>
+</html>
