@@ -375,4 +375,6 @@ Kullanıcı kurulumun sürmesini istedi ("Petkim'in kendi modeline göre motorla
 - **Motor A isteği onaylandı:** değişiklik isteği 6 kullanıcının açık onayıyla `main`'e birleştirildi.
 - **Teslimi durduran döngü (#81):** yalnız üretim maliyeti döngüsü kapanmazsa Blocker; kur farkı, finansman ve vergi döngülerinde açık kalan hücre Warning'dir. *Gerekçe:* kullanıcı cevabı.
 - **STAR sonuç dosyası (#80):** pakette gelen STAR sonuç dosyası geçerlidir. Financial Results'taki STAR payı bağlantısı başka adlı bir dosyayı gösteriyor ve kayıtlı değeri pakettekiyle aynı değil; bu, bütçe ekibine bildirilecek bulgudur (düzeltilmez, bildirilir; İlke 4). *Gerekçe:* kullanıcı cevabı.
+- **Koşu mevcut verilerle (kullanıcı cevabı):** sıradaki iş sorusuna kullanıcı "mevcut verilerle koşuyu yapamıyor musun, geçen haftayı da bu kabul et" dedi. Yeni haftanın girdisini modele yazan adım bu yüzden bugünkü paketle sınanıyor; ayrı bir geçen hafta seti beklenmiyor. *Gerekçe:* kullanıcı cevabı.
+- **Model biçimi (#82):** ana model yalnız `.xlsb` gelir. Motor A'nın `.xlsb` dosyasını hesaplayabilmesi gerekiyor; çeviride adlandırılmış alanlar kayboluyor, adlar ham kayıtlardan geri yazılarak çözülecek. *Gerekçe:* kullanıcı cevabı.
 
