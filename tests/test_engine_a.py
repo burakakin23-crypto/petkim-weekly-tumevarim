@@ -60,7 +60,7 @@ def _model(path):
 
 
 def test_wrong_format_is_blocker(tmp_path):
-    p = tmp_path / "model.xlsb"
+    p = tmp_path / "model.ods"
     p.write_bytes(b"x")
     out = engine_a.run(p, 2030, 3)
     assert [i.code for i in out["issues"]] == ["model_bicimi"] and out["lines"] == []
@@ -96,3 +96,71 @@ def test_loop_that_cannot_close_stops_and_is_reported(tmp_path):
     cfg["blocking_pairs"] = []
     out = engine_a.run(p, 2030, 3, cfg)
     assert [i.severity for i in out["issues"] if i.code == "dongu_kapanmadi"] == ["Warning"]
+
+
+def test_parse_link():
+    from src.engine_a import inputs
+    assert inputs.parse_link("='file:///tmp/k.xlsx'#$'M-Op Inputs'.U18") == ("file:///tmp/k.xlsx", "M-Op Inputs", "U18")
+    assert inputs.parse_link("='file:///tmp/k.xlsx'#$Girdi.$B$2") == ("file:///tmp/k.xlsx", "Girdi", "B2")
+    assert inputs.parse_link("='file:///tmp/k.xlsx'#$Girdi.B2*2") is None
+    assert inputs.parse_link("=A1+1") is None
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="hesap motoru yok")
+def test_bind_writes_source_values_into_linked_cells(tmp_path):
+    pytest.importorskip("uno")
+    from src.engine_a import inputs, recalc
+    src = tmp_path / "kaynak.xlsx"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Girdi"
+    ws["B2"], ws["B3"] = 5, 8
+    wb.save(src)
+    model = tmp_path / "model.xlsx"
+    wb = openpyxl.Workbook()
+    wb.active.title = "Giris"
+    wb.active["C1"] = "=A1+A2"
+    wb.save(model)
+    with recalc.Session(model) as s:
+        sheet = s.doc.Sheets.getByName("Giris")
+        sheet.getCellByPosition(0, 0).setFormula(f"='{src.as_uri()}'#$Girdi.B2")
+        sheet.getCellByPosition(0, 1).setFormula(f"='{src.as_uri()}'#$Girdi.B3")
+        s.calculate()
+        new = inputs.read_values(src)
+        new["Girdi"]["B2"] = 50.0                      # kaynağın yeni haftadaki değeri
+        n, issues = inputs.bind(s, new, ["Giris"])
+        s.calculate()
+        assert n == 2 and [i.code for i in issues] == ["girdi_yazildi"]
+        assert sheet.getCellByPosition(2, 0).getValue() == 58.0
+        n, issues = inputs.bind(s, {"Baska": {}}, ["Giris"])
+        assert n == 0 and issues[0].code == "kaynak_eslesmedi"
+
+
+def test_xlsb_name_formula_and_restore(tmp_path):
+    import struct
+    from src.engine_a import xlsb
+    sheets, xti = ["Kontrol", "Hesap Sayfası"], [(0, 0, 0), (0, 1, 1)]
+    ref = bytes([0x3A]) + struct.pack("<HIH", 0, 11, 5)
+    area = bytes([0x3B]) + struct.pack("<HIIHH", 1, 15, 80, 10, 33)
+    assert xlsb._formula(ref, sheets, xti) == "'Kontrol'!$F$12"
+    assert xlsb._formula(area, sheets, xti) == "'Hesap Sayfası'!$K$16:$AH$81"
+    assert xlsb._formula(bytes([0x1F]) + struct.pack("<d", 7.0), sheets, xti) == "7"
+    assert xlsb._formula(bytes([0x1E]) + struct.pack("<H", 12), sheets, xti) == "12"
+    assert xlsb._formula(bytes([0x3C, 1, 2]), sheets, xti) is None
+    p = tmp_path / "kopya.xlsx"
+    wb = openpyxl.Workbook()
+    wb.active.title = "Kontrol"
+    wb.save(p)
+    import zipfile
+    with zipfile.ZipFile(p) as z:
+        files = {n: z.read(n) for n in z.namelist()}
+    x = files["xl/workbook.xml"].decode()
+    x = x.replace("</sheets>", '</sheets><definedNames><definedName name="Tolerance"></definedName>'
+                  '<definedName name="Dolu">Kontrol!$A$1</definedName><definedName name="Yok"/></definedNames>')
+    files["xl/workbook.xml"] = x.encode()
+    with zipfile.ZipFile(p, "w") as z:
+        for n, d in files.items():
+            z.writestr(n, d)
+    n = xlsb.restore_names(p, {"Tolerance": "'Kontrol'!$F$12", "Dolu": "'Kontrol'!$B$2"})
+    names = loops.defined_names(p)
+    assert n == 1 and names["Tolerance"] == "'Kontrol'!$F$12" and names["Dolu"] == "Kontrol!$A$1"
