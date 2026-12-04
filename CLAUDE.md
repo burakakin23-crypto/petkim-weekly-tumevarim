@@ -81,7 +81,7 @@ Petkim haftalık forecast'ı tek projede ve tek repoda (bu repo) yürür; ayrı 
 - **Tek kayıt.** Kararlar yalnız `KARAR_GUNLUGU.md`'de, açık sorular yalnız `ACIK_SORULAR.md`'de, kalıcı kurallar yalnız bu dosyada durur. İkinci bir karar defteri, soru listesi ya da yol haritası açılmaz; cevaplanmış soru yeniden sorulmaz.
 - **Bilgi kurala şöyle dönüşür:** input tanıtımı ya da ekip cevabı → gerekiyorsa kullanıcıya soru → karar (`KARAR_GUNLUGU.md`) → ayrı dal, test ve kullanıcı onayıyla kod. Bilgi şeridindeki bir not tek başına hiçbir rakamı değiştirmez.
 - **Onay yolu.** Soru paneli yalnız cevap toplar; cevap, kullanıcı onu bu projenin sohbetinde onayladığında geçerlidir. GitHub yorumu ya da panel kaydı tek başına onay sayılmaz. Değişiklik isteğini kullanıcı sohbette açık "onaylıyorum" ifadesiyle onaylar; Claude birleştirir, onay gelmeden birleştirmez (04.12.2026).
-- **Kural şeridinin başlangıcı (04.12.2026).** Kural şeridi kullanıcı kararıyla başladı; ilk iş `docs/faz2_plan.md` sırasıdır ve her adım ayrı değişiklik isteğiyle gelir. Rakam kontrolü `tools/guard.py`'dir. Şu konular cevaplanmadı ve `ACIK_SORULAR.md`'de açıktır: testlerde kullanılacak temsili veri; ajanlar ve iş sırası skill'leri. Mimari: `docs/mimari.md`; taşıma sınırı: İlke 7.
+- **Kural şeridinin başlangıcı (04.12.2026).** Kural şeridi kullanıcı kararıyla başladı; ilk iş `docs/faz2_plan.md` sırasıdır ve her adım ayrı değişiklik isteğiyle gelir. Rakam kontrolü `tools/guard.py`'dir. Testler kendi verisini çalışma anında üretir; repoya Excel dosyası girmez. Ajanlar ve iş sırası skill'leri `.claude/` altındadır (katalog: `skills/README.md`). Mimari: `docs/mimari.md`; taşıma sınırı: İlke 7.
 
 ## İsimlendirme
 

@@ -345,4 +345,8 @@ Kullanıcı cevapları (seçenekli soru paneli, bu projenin sohbeti). *Gerekçe 
 - **Rakam kontrolü (#71):** eski `Petkim-Weekly` reposundaki guard kullanılır (Petkim için yazılmış, testli).
   - yerine geçer: 04.12.2026 – "eski repodan hiçbir şey alınmaz (#47)" cevabı; Faz 2 planından sonra guard kodu için de değişti. Başka bir şey alınmadı.
 - **Guard kuruldu:** `tools/guard.py` eski repodan değiştirilmeden alındı; testlerindeki bir sentetik değer gerçek bir değerle çakıştığı için değiştirildi. Guard'ın ilk taramada yakaladığı bir tarih yazımı (gün.ay) karar günlüğünde ay adıyla yeniden yazıldı. Gerçek dosyalardan yerel rakam indeksi kurulur (`_staging/`, repo dışı); her commit ve commit mesajı taranır. Bilinen sınırı: kısa (az haneli) rakamlar taranmaz; eşiklerin böyle kalıp kalmayacağı açık (`ACIK_SORULAR.md` #77). Ana modelin `.xlsx` kopyasındaki bir form denetimi ikili olduğu için okunamadı; rakam taşımadığı için indeks bu içerik kabul edilerek kuruldu.
+- **Guard isteği onaylandı:** değişiklik isteği 4 kullanıcının açık onayıyla `main`'e birleştirildi.
+- **Guard eşikleri (#77):** bugünkü eşikler kalır. Daha kısa rakamlar için kural "rakam yazılmaz" olarak sürer (İlke 5).
+- **Testlerde temsili veri (#72):** her test kendi küçük dosyasını çalışma anında üretir (gerçek sayfa ve etiket adları, uydurma değerler). Repoya Excel dosyası girmez.
+- **Ajanlar ve skill'ler (#74):** STAR'daki beşi şimdi iskelet olarak açılır: haftalık koşu, yeni kalem onayı ve motor değişikliği skill'leri; bağımsız not ajanı ve intake yardımcısı. İçleri Petkim'e göre, ilgili parça kurulunca dolar; STAR'ın kuralları ve eşikleri taşınmaz (İlke 7).
 
