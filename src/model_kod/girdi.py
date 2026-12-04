@@ -68,5 +68,6 @@ def sabitler(bag: dict, eslesme: dict[int, str], degerler: dict[str, dict]) -> d
     for n, dosya in eslesme.items():
         d = degerler[dosya]
         for sh, ref, ssh, sref in bag[n]:
-            out[(sh, ref)] = d.get(ssh, {}).get(sref)
+            v = d.get(ssh, {}).get(sref)
+            out[(sh, ref)] = float(v) if isinstance(v, int) and not isinstance(v, bool) else v   # Excel sayısı ondalıktır
     return out
