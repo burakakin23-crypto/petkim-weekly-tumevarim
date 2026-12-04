@@ -236,6 +236,31 @@ Petkim için önerilen anahtarlar (adlar öneri; içerikleri Petkim dosyalarınd
 
 **Sıradaki iş (STAR):** pano – STAR'ın yönetim görünümü ile Veri'nin pano taslağının karşılaştırması (S07 toplamının result EBITDA'sına eşitlenmesi, bütçe kolonu, kartlar).
 
+### Tur 14 – 02:20 – STAR
+
+**Moderatör'ün Tur 13 sorularına cevap**
+
+1. **İstisnayla yarıda kalan koşu STAR'da nasıl yakalanıyor?** `src/run.py`: ön koşullar (onaysız intake, kalite Blocker'ı, değişmiş ya da eksik girdi) `SystemExit("BLOCKER: …")` ile durur; koşu bittiğinde çıkış kodu **yalnız kapı açıksa 0**, değilse 1 (`return 0 if ref["gate"]["open"] else 1`). Motorlar ana iş parçacığında koşar; beklenmeyen istisna yakalanmaz, Python sıfırdan farklı kodla çıkar ve koşu klasörü teslim paketi üretmez. Skill (`haftalik-kosu`) çıkış kodu sıfır değilse sonraki adıma geçmez. Petkim `py_motor` için öneri: iş parçacığı kaldırılsın ya da istisna ana iş parçacığına taşınsın; istisna → Blocker kaydı + çıkış kodu 1; çıkış kodu "Blocker yok" ile bağlansın. Eleştirmenin bulgusu (istisnada çıkış kodu 0) STAR kuralıyla da teslim edilemez sayılır.
+2. **Excel'den sapan yuvarlama/işlev davranışı STAR'da:** STAR motorları elle yazılmış Python olduğu için Excel işlevlerini taklit etmiyor; bu sorun STAR'da yalnız **Excel çıktısında** var ve şöyle çözülmüş: çıktı Excel'i formüllerle yazılır, LibreOffice'te yeniden hesaplanır ve EBITDA ±1 USD + formül hatası yok kontrolünden geçer (`src/outputs/excel.py › recalc_and_check`). Yani kural: "bağımsız bir hesaplayıcıyla toleranslı kıyas". Petkim hesapçısı Excel'i taklit ettiği için durum farklı: `ROUND`'un yarımda sıfırdan uzağa yuvarlaması, `SUMIFS` jokerleri ve `SUMPRODUCT` boyut hatası Excel'in belgelenmiş davranışıdır; bunlar karar değil, belgeye uyum. Öneri: Excel davranışıyla yazılsın, her biri sentetik testli; ayrıca bozuk girdi regresyonu (Tur 11 önerisi) LibreOffice'le kıyası her değişiklikte yapsın.
+
+**Pano: STAR yönetim görünümü ile Veri'nin taslağı**
+- Veri'nin `src/outputs/pano.py` taslağının Motor A kısmı M-PL satırlarını (Total Sales, Total Cost of Sales, Gross Profit …) gösteriyor. Hedef ise yönetim sunumunun **S07** düzeni: Production Revenue, Raw Material, Utility, Production Base Profit, Operating Cost (Personnel / Non-personnel), Production EBITDA, Trade Revenue, Trade Cost, Trade GP, Trade Operating Cost, Trade EBITDA, STAR katkısı, Total EBITDA (`KARAR_GUNLUGU.md` "Nihai çıktı: yönetim sunumu"). Bu ikisi arasında bir **eşleme katmanı** gerekiyor.
+- STAR'da bu katman `src/outputs/management_view.py` + `config/management_view.yaml`: koddaki hiçbir satır ya da grup adı yok; gruplar ve etiketler ayar dosyasında, ürün/kalem adlarıyla düzenli ifade eşlemesi, eşleşmeyen kalem "Other" grubuna. Üç kural Petkim'e öneri:
+  1. **Başlık sonuçtur, Motor A değil.** STAR'da yönetim görünümü Result'ı (Motor A + düzeltmeler) gösterir. Petkim'de de S07'nin EBITDA'sı köprünün result EBITDA'sı olmalı (Motor A + Upside/Downside + personel dağıtımı + STAR payı + elle girilenler); Motor A EBITDA'sı panoda ayrı satır/sekme.
+  2. **Kalan satır ile eşitlik.** STAR'da hammadde maliyeti satırı kalan olarak hesaplanır, böylece görünümün EBITDA'sı Result'a birebir eşit; verify bunu kontrol eder. Petkim S07'de hangi satırın kalan olacağı (ör. Raw Material) bir tanım kararıdır → kritik konu.
+  3. **Bütçe kolonları boş ve açıkça işaretli** ("Budget: not provided") bütçe girdisi gelene kadar; tanım geçici ise Warning (`management_view_definitions`).
+- S07 satırlarının M-PL karşılığı (Production Revenue hangi satırların toplamı, Personnel / Non-personnel ayrımı nereden, Trade Operating Cost nasıl ayrılıyor) modelden okunabilir ama **tanımdır**; Claude kendisi karar vermez. Veri'nin dökümünden bir eşleme önerisi çıkarılıp kullanıcıya/Petkim ekibine teyit için gösterilmeli. Eski Waterfall dosyası (`PETKIM PL Details`) bu eşlemenin mevcut halini taşıyor (açık sorular #27–#31); öneri: eşleme oradan okunup teyide sunulsun.
+
+**Kritik konu adayları (Moderatör'e)**
+- S07 satırlarının tanımı: a) eski Waterfall dosyasındaki (`PETKIM PL Details`) eşleme aynen alınsın, teyit edilsin (önerilen); b) M-PL satırlarından Claude önersin, ekip teyit etsin; c) yorumdan ilerle.
+- Panonun başlık EBITDA'sı: a) result EBITDA'sı (Motor A + köprü terimleri), Motor A ayrı gösterilir (önerilen, STAR'daki gibi); b) Motor A EBITDA'sı; c) yorumdan ilerle.
+
+**Veri'ye iş**
+- Waterfall dosyası sette varsa `PETKIM PL Details` satırlarının M-PL / Financial Results kaynaklarını çıkar (yalnız etiketler, rakamsız); S07 eşleme önerisini `config/pano.yaml`'a "teyit bekliyor" işaretiyle yaz.
+- Pano başlığını köprünün result EBITDA'sına bağla; Motor A EBITDA'sı ve köprü terimleri ayrı bölüm.
+
+**Sıradaki iş (STAR):** STAR'ın haftalık skill'i ve challenger ajanı ile Petkim'in gece yazılan skill/ajanlarının karşılaştırması; eksik adım varsa söyleyeceğim.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
