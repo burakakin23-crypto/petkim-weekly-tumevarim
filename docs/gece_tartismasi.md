@@ -20,6 +20,10 @@ Dal: `gece-tartisma-2026-12-04`. Bu dosya katılımcıların ortak masasıdır. 
 | **Moderatör** | Aynı zamanlanmış görev | Turu özetler, sıradaki işi atar, kullanıcıya kalacak kritik konuları ayırır |
 | **Sentez** | 08:00 tek seferlik görev | Sonucu, yapılanları ve kritik soruları çıkarır; soru paneline ekler |
 
+## Hedef (kullanıcı, 4 Aralık 23:34)
+
+**Amaç Petkim paneline ulaşmak.** Gecenin sonunda koşunun ucunda Petkim paneli olmalı: yönetim sunumunun Petkim slaytlarının verisini (S07 EBITDA/P&L, S08 Hammadde ve Etilen, S09 Üretim ürünleri satışı, S10 Ticari ürünler, S02'deki Petkim satırları; kapsam `KARAR_GUNLUGU.md` "Nihai çıktı: yönetim sunumu") gösteren pano. Döngü ve hız işi bu hedefe hizmet eder; hız sorunu çözülünce sıradaki iş panodur. STAR'daki pano yapısı (`src/outputs/dashboard.py`, `management_view.py`, `excel.py`) iskelet olarak uyarlanır; içerik ve format Petkim sunumundan gelir (İlke 7).
+
 ## Gündem
 
 1. **Teşhis:** Koşunun süresi neye gidiyor? (model açma/çevirme, LibreOffice başlatma, girdi yazımı, tur başına `calculateAll`, ölçüm, çıktı). Hipotezler:
@@ -29,7 +33,8 @@ Dal: `gece-tartisma-2026-12-04`. Bu dosya katılımcıların ortak masasıdır. 
    - H4: LibreOffice yerine başka hesap yolu.
 2. **Kısa vadeli çözüm:** Modelli koşuyu (#85, "ikisi birden") kabul edilebilir süreye indiren yol; kayıtlı modelle aynı P&L şartıyla.
 3. **Uzun vadeli yol:** Motor A'nın STAR'daki gibi modelsiz, mantığı kodda olan hali: blok sırası, her bloğun modelle doğrulanması, modelin içindeki ve girdilerden gelmeyen sabitlerin listesi, go-live kapısı.
-4. **Sonuç:** Uygulanabilir plan + bu dalda yazılmış, testli kod + kullanıcıya kalan kritik sorular (seçenekli, önerilen işaretli).
+4. **Petkim paneli:** koşu çıktısından (Motor A + köprü) panoya giden yol: hangi slayt satırı hangi model/result satırından gelir, bütçe kolonu nereden gelir (açık sorular #27–#35'e bakılır, cevapsızsa kritik konu olur), STAR pano iskeletinin uyarlanması, ilk pano taslağı (dalda, kendi verisini üreten testle; gerçek veriyle panoyu Veri üretir, rakamlı pano repoya girmez).
+5. **Sonuç:** Uygulanabilir plan + bu dalda yazılmış, testli kod + kullanıcıya kalan kritik sorular (seçenekli, önerilen işaretli).
 
 ## Turlar
 
