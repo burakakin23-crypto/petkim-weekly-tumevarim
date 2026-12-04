@@ -211,7 +211,8 @@ class Hesapci:
         if key in self.memo:
             return self.memo[key]
         f, v = self.S.get(sheet, {}).get(ref, (None, None))
-        if sheet in self.hesaplanan and isinstance(f, str) and f.startswith("=") and f.strip() != "=":
+        if (sheet in self.hesaplanan and isinstance(f, str) and f.startswith("=") and f.strip() != "="
+                and "CELL(" not in f):      # CELL("filename") dosya adı/başlık: önbellek değeri
             self.memo[key] = None        # döngü koruması
             onceki = self.cur
             m0 = re.match(r"([A-Z]+)(\d+)", ref)
