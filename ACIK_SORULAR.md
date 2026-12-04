@@ -8,7 +8,7 @@ Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.202
 |---|---|---|---|---|
 | 27 | `Petkim Waterfall Forecast Vs Budget` dosyasında bütçe kolonunun kaynağı ne? (Dosyayı bütçe ekibinin hazırladığı ve kaynakları 30.11.2026'da cevaplandı.) | [Petkim ekibine sorulacak] | Waterfall dosyası, Sunum | 26.11.2026 |
 | 45 | Üretim Planı RAW'da ağır nafta ile Reformat'ın günlük tüketim ayrımı iki yerde ve farklı görünüyor: ay sayfasındaki toplam t/gün hücresinin içindeki iki bileşen ile "Nafta" sayfasındaki tüketim satırları. Hangisi geçerli? | [Petkim ekibine sorulacak] (planlama) | Üretim Planı RAW | 30.11.2026 |
-| 49 | Kural şeridi (kod ve çıktı işi) ne zaman ve hangi işle başlasın? | [Kullanıcı] | – | 04.12.2026 |
+| 49 | Kural şeridinin (kod ve çıktı işi) ilk işi ne olacak? (Zamanı 04.12.2026'da cevaplandı: input tanıtımı bitince.) | [Kullanıcı] | – | 04.12.2026 |
 | 50 | Stok link sisteminin Claude'un anladığı hali doğru mu; kendi hesapta hücre adresi yerine ürün adıyla eşleştirme ve düz ağırlıklı ortalama kullanılsın mı? (panel L1) | [Petkim ekibine sorulacak] | Stok raporları, ana model | 04.12.2026 |
 | 51 | PP grup birim maliyeti formülü (bir satırda çarpma yerine çıkarma; yarımamul PP satırlarının tutara girmemesi) hata mı? (panel L2) | [Petkim ekibine sorulacak] | Ana model | 04.12.2026 |
 | 52 | PVC birim maliyeti formülünde paydanın miktar yerine birim maliyet toplamı olması hata mı? (panel L3) | [Petkim ekibine sorulacak] | Ana model | 04.12.2026 |

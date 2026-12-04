@@ -190,7 +190,6 @@ Panelin 23 sorusunun hepsi cevaplandı; cevaplar bu kez panelin ortak kaydından
 - Güncel girdi gelmediğinde önceki versiyonla devam etme kuralı **yalnız Gas Power Prices için** geçerlidir. (K2, #22)
 - Girdi tanım şablonuna dönem ve versiyon alanları eklenir. (K3, #23)
 - STAR'ın net income'ının %12'si Petkim'e equity pick-up etkisi olarak gelir. (K4, #24)
-- Bu repo girdilerden sonucu üreten koldur; modeli öğrenen kol `petkim-weekly`'dir. (K5, #25)
 - Repoya yalnız ekip adı yazılır; kişi adı yazılmaz. (K6, #26)
 
 **Dönem**
@@ -261,3 +260,5 @@ Yapılanlar:
 - **Birleştirme:** değişiklik isteği 1, kullanıcının talimatıyla Claude tarafından `main`'e birleştirildi; karar günlüğündeki çakışmada iki bölüm de korundu. *Gerekçe:* kullanıcı talimatı (04.12.2026).
 - **Eski repodan alınacaklar (#47):** `petkim-weekly` reposundan bu repoya hiçbir karar, kayıt ya da kod alınmaz. *Gerekçe:* kullanıcı cevabı.
 - **Repo görünürlüğü (#48):** repo özel yapılacak; ayarı kullanıcı değiştirir. *Gerekçe:* kullanıcı cevabı.
+- **Kural şeridinin başlangıcı (#49):** kural şeridi input tanıtımı bitince başlar. İlk işin ne olacağı cevaplanmadı; `ACIK_SORULAR.md` #49'da açık. *Gerekçe:* kullanıcı cevabı.
+- **Eski kola atıfların düzeltilmesi (ilk tur):** kullanıcı satırları tek tek soruyor. `CLAUDE.md` giriş paragrafında "tümevarım kolu" yerine "tek projesi" yazıldı; `CLAUDE.md` "Tek repo" maddesi kaldırıldı; 30.11.2026 panel cevaplarındaki "bu repo … koldur; modeli öğrenen kol …" satırı (K5, #25) silindi. Kalan satırlar sorulacak. *Gerekçe:* kullanıcı cevabı.

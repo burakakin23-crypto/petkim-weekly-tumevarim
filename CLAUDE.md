@@ -2,7 +2,7 @@
 
 > **Durum: İLK TASLAK (24.11.2026).** "Taslak – kullanıcıya sorulacak" işaretli bölümler henüz karara bağlanmadı; cevap gelene kadar boş kalır.
 
-Petkim haftalık forecast'ının tümevarım kolu: forecast'a giren input dosyaları tek tek tanıtılır; her birinin yapısı, hangi alanın neye yaradığı ve forecast'a nasıl bağlandığı kayda geçirilir. Bu dosya projenin giriş noktası: her oturum önce bunu, sonra `KARAR_GUNLUGU.md`'yi okur.
+Petkim haftalık forecast'ının tek projesi ("Tek proje, iki şerit"): forecast'a giren input dosyaları tek tek tanıtılır; her birinin yapısı, hangi alanın neye yaradığı ve forecast'a nasıl bağlandığı kayda geçirilir. Bu dosya projenin giriş noktası: her oturum önce bunu, sonra `KARAR_GUNLUGU.md`'yi okur.
 
 ## Anayasa (kullanıcı, 26.11.2026)
 
@@ -134,7 +134,6 @@ Her input için `inputs/<dosya_adı>.md` açılır. Başlıklar:
   - Dosya baştan yazılmaz; yalnız ilgili satır eklenir ya da değiştirilir (özellikle `KARAR_GUNLUGU.md`).
   - Push reddedilirse yeniden `git pull --rebase`.
   - Çakışmada diğer kişinin satırı silinmez; iki satır birleştirilir. Anlamca çelişiyorsa kullanıcıya sorulur.
-- **Tek repo (04.12.2026):** Petkim'de tek proje bu repodur ("Tek proje, iki şerit"). Eski tümden gelim reposu (`petkim-weekly`) kaldırılacaktır; oradan bir karar, kayıt ya da kod ancak kullanıcı teyidiyle bu repoya alınır.
 - **Devir paketi:** Eski hesaptaki Petkim çalışması (20.11.2026 devir paketi) yalnız arka plan bilgisidir; ondan bir şey ancak kullanıcı teyidiyle kayda girer (`KARAR_GUNLUGU` "Devir paketi").
 
 ## Dil
