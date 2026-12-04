@@ -85,14 +85,28 @@ class Session:
         return [list(r) for r in ws.getCellRangeByPosition(0, 0, addr.EndColumn, addr.EndRow).getFormulaArray()]
 
     def set_cells(self, sheet: str, cells) -> None:
-        """cells: (satır, sütun, değer) – sıfır tabanlı. Hücredeki formülün yerine değer yazılır."""
+        """cells: (satır, sütun, değer) – sıfır tabanlı. Hücredeki formülün yerine değer yazılır.
+
+        Aynı satırda yan yana duran hücreler tek seferde yazılır (hücre hücre yazmak çok yavaş).
+        """
         ws = self.doc.Sheets.getByName(sheet)
+        rows: dict[int, dict[int, object]] = {}
         for r, c, v in cells:
-            cell = ws.getCellByPosition(c, r)
-            if isinstance(v, (int, float)):
-                cell.setValue(float(v))
-            else:
-                cell.setString(str(v))
+            rows.setdefault(r, {})[c] = v
+        for r, cols in rows.items():
+            run: list[tuple[int, object]] = []
+            for c in sorted(cols):
+                if run and c != run[-1][0] + 1:
+                    self._write_run(ws, r, run)
+                    run = []
+                run.append((c, cols[c]))
+            if run:
+                self._write_run(ws, r, run)
+
+    @staticmethod
+    def _write_run(ws, r: int, run) -> None:
+        values = tuple(float(v) if isinstance(v, (int, float)) else str(v) for _, v in run)
+        ws.getCellRangeByPosition(run[0][0], r, run[-1][0], r).setDataArray((values,))
 
     def _measure(self, pairs, tol: float) -> tuple[dict[str, int], float]:
         """Çift başına toleransı aşan hücre sayısı ve bütün çiftlerdeki toplam mutlak fark."""
