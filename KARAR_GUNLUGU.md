@@ -372,4 +372,7 @@ Kullanıcı kurulumun sürmesini istedi ("Petkim'in kendi modeline göre motorla
   - Bozup yeniden çözme: üretim maliyeti yapıştırma alanı bilerek bozuldu; P&L'in onlarca satırı değişti; yakınsama döngüsü P&L'i on bir turda kayıtlı değerlere geri getirdi. Kalan açık hücreler sonraki turlarda azalmayı sürdürdü; deneme o noktada durduruldu.
 - **Sınırlar:** model dosyası şablon olarak gerekir ve `.xlsx` ya da `.xlsm` kopyası olmalıdır; yeni girdilerin modele yazılması ve kayıtlı modelle satır satır F3 raporu henüz yok. Bir tur yaklaşık bir dakika sürer.
 - **Geçici ayar (soru olarak açıldı, `ACIK_SORULAR.md` #81):** üretim maliyeti döngüsü kapanmazsa Blocker, diğer döngülerde açık kalan hücre Warning.
+- **Motor A isteği onaylandı:** değişiklik isteği 6 kullanıcının açık onayıyla `main`'e birleştirildi.
+- **Teslimi durduran döngü (#81):** yalnız üretim maliyeti döngüsü kapanmazsa Blocker; kur farkı, finansman ve vergi döngülerinde açık kalan hücre Warning'dir. *Gerekçe:* kullanıcı cevabı.
+- **STAR sonuç dosyası (#80):** pakette gelen STAR sonuç dosyası geçerlidir. Financial Results'taki STAR payı bağlantısı başka adlı bir dosyayı gösteriyor ve kayıtlı değeri pakettekiyle aynı değil; bu, bütçe ekibine bildirilecek bulgudur (düzeltilmez, bildirilir; İlke 4). *Gerekçe:* kullanıcı cevabı.
 
