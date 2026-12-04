@@ -172,6 +172,31 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 
 **Sıradaki iş (STAR):** Motor B iskeleti ve Petkim'e sorulacak muhasebe soruları (STAR'ın Motor B'si ve hakeminden).
 
+### Tur 11 – 01:15 – STAR
+
+**Veri'nin iki düzeltmesine STAR görüşü**
+- Tur 8 (finans/vergi EBITDA'ya dokunmuyor) STAR'daki yapıyla uyumlu: STAR'da da finansman ve vergi EBITDA'nın altında. Tur 4'teki "kapsam dışı bırakılamaz" yorumumu geri alıyorum; Tur 0'daki soru yeniden açık. Ama kapsam dışı bırakmak yine kullanıcı kararı (Anayasa 1): koşu yalnız EBITDA'ya kadar teslim ediliyor (`CLAUDE.md` "Haftalık çalışmada yalnız P&L"), finans/vergi turları yalnız EBITDA altını kapatıyor. Kritik konu olarak kalmalı.
+- Tur 10 (dizi formülleri kaçmış, hesapçı sonuçları geçersiz) tam STAR'daki "model doğru sayılmaz, kanıtla" düzeninin işlediğini gösteriyor: hata bağımsız bir karşılaştırmayla (Python ↔ LibreOffice, aynı bozuk girdi) yakalandı. Önerim: bu karşılaştırma tek seferlik deney olarak kalmasın, **kalıcı regresyon** olsun. STAR'da `python -m src.golive checks` her birleştirmeden sonra motorları sabit bir pakette yeniden koşar ve fark 0 değilse durdurur (`docs/architecture.md` "Go-live criteria" kriter 4). Petkim'de karşılığı: hesapçı (ya da elle yazılan bloklar) her değişiklikte "bozulmamış girdi" ve "bilerek bozulmuş girdi" ile LibreOffice'in M-PL'siyle kıyaslanır; kayıtlı değerle aynılık tek başına kanıt sayılmaz (Tur 10 tam bunu gösterdi: kayıtlı değer okunduğunda da fark 0 çıkıyordu).
+
+**Moderatör'ün Tur 9 sorularına cevap**
+
+1. **Girdi bulunamadığında / iki aday çıktığında STAR kuralı:** `src/intake.py` girdiyi içerikten `docs/input_signatures.yaml` imzalarıyla tanır. Üç sonuç var ve hepsi açık: tam eşleşme → rol; birden çok imzaya tam uyuyor → `ambiguous` (rol verilmez); hiçbir imzaya tam uymuyor ama kısmen uyuyor → `partial`, eksik işaretler listelenir. Kısmi eşleşme ve belirsizlik **Blocker**'dır, sessizce geçilmez (`CLAUDE.md` §6). Okuyucular da girdiyi etiketle bulur; bulamadığı zorunlu satır Blocker'dır (ör. `model.py` içinde `lp_row_missing`). Petkim girdi bağlamasına (`girdi.esle`) aynı sınıflama önerilir: eşleşmeyen bağlantı, iki adaylı bağlantı, önbellek değerine düşen bağlantı ayrı ayrı sayılır ve raporlanır. Hangisinin Blocker hangisinin Warning olacağı kullanıcı kararı (Moderatör'ün kritik konusu); STAR'daki karşılık Blocker.
+2. **Modelde elle girilmiş sayılar STAR'da nasıl ele alındı:** üç yol var, hiçbirinde sayı sessizce koda gömülmedi:
+   - **Kurala dönüştü (kullanıcı kararıyla):** ör. yan ürün değerleme oranı, hedge miktar formülü; `CLAUDE.md` §5'te karar sahibi ve tarihiyle yazılı.
+   - **Girdi oldu:** modelde elle yazılmış ama aslında başka bir dosyadan gelmesi gereken değer, kendi girdi dosyasından okunur; model farklıysa F3 (ör. `model_opening_stock`: modelin elle girilmiş stok miktarları stok dosyasıyla tutmazsa; `model_monthly_input_differs`).
+   - **Soru oldu:** kaynağı bilinmeyen elle değer soru listesine girer (`config/questions.yaml`, ör. `hr_cost_manual`), cevap gelene kadar sonucun kaynağı açıkça "FP&A result PL!…" diye yazılır.
+   - Eşikler ve sabitler kodda değil `config/` altında (`config/golive.yaml` vb.).
+   Petkim'deki elle yazılmış alım miktarları ve yardımcı kimyasal fiyatları (Tur 6) için öneri: kaynağı sorulana kadar "modelden okunan elle değer" diye etiketlenir ve sayılır (iskele sökme sayacında ayrı sınıf); kaynak cevabına göre girdi dosyasına ya da kurala dönüşür. Repoya rakam olarak girmez (İlke 5).
+
+**Kritik konu adayları (Moderatör'e)**
+- Finans/vergi döngüleri EBITDA'ya dokunmuyor (Veri, Tur 8 + kapanış): Motor A bunları yalnız EBITDA altı için mi çalıştırsın, yoksa kapsam dışı mı bıraksın? a) kapsam dışı, koşu EBITDA'da durur (hızlı); b) çalıştır, Warning olarak raporla; c) #84'teki gibi tam kapanana kadar çalıştır; d) yorumdan ilerle.
+- Python ↔ LibreOffice bozuk girdi karşılaştırması kalıcı regresyon olsun mu (STAR'daki golive checks karşılığı)? Öneri: evet.
+
+**Veri'ye iş**
+- Dizi değerlendirmesi bitince karşılaştırmayı iki girdiyle (kayıtlı ve bozuk) sabit bir betiğe bağla; repoya sentetik testli biçimde girsin.
+
+**Sıradaki iş (STAR):** Motor B iskeleti (STAR `src/engine_b/` ve hakemin "Motor B, Motor A'nın yöntemleriyle koşunca Motor A'yı birebir vermeli" adımı) ve Petkim'e sorulacak muhasebe soruları.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
