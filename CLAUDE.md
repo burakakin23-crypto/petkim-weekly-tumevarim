@@ -32,7 +32,7 @@ Kullanıcının "anayasa olarak al" dediği kurallar. Diğer bütün kuralların
 | Açık sorular (Petkim ekibine sorulacaklar dahil) | `ACIK_SORULAR.md` |
 | Input tanımları | `inputs/<dosya_adı>.md` (input başına tek dosya) |
 | Girdi kontrol listesi (hangi input var, durumu) | `GIRDI_LISTESI.md` |
-| İş sıraları ve bakış açıları | `skills/` (katalog: `skills/README.md`) |
+| İş sıraları (skill) ve ajanlar | `.claude/skills/`, `.claude/agents/` (katalog: `skills/README.md`) |
 | Petkim ekibiyle yapılan toplantıların notu | `toplanti/<YYYY-AA-GG>_<konu>.md` (şablon: `toplanti/README.md`) |
 | Mimari (parçalar, STAR'dan alınan ve alınmayan) | `docs/mimari.md` |
 | Kurulum planı ve sırası | `docs/faz2_plan.md` |
@@ -64,6 +64,8 @@ tests/
 config/
 tools/
   guard.py
+.claude/
+  skills/  agents/
 requirements.txt
 ```
 
