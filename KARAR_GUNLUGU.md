@@ -258,3 +258,6 @@ Yapılanlar:
 - **Tek kayıt:** tek karar günlüğü, tek açık soru listesi, tek kural dosyası; cevaplanmış soru yeniden sorulmaz. *Gerekçe:* kullanıcı kararı.
 - **Onay yolu:** panel yalnız cevap toplar; cevap bu projenin sohbetinde onaylanınca geçerlidir. *Gerekçe:* kullanıcı kararı (STAR projesinde 04.12.2026).
 - **Toplantı notları:** `toplanti/` klasöründe, toplantı başına tek dosya (şablon `toplanti/README.md`). *Gerekçe:* kullanıcı kararı (toplantıların tek projede yazılması).
+- **Birleştirme:** değişiklik isteği 1, kullanıcının talimatıyla Claude tarafından `main`'e birleştirildi; karar günlüğündeki çakışmada iki bölüm de korundu. *Gerekçe:* kullanıcı talimatı (04.12.2026).
+- **Eski repodan alınacaklar (#47):** `petkim-weekly` reposundan bu repoya hiçbir karar, kayıt ya da kod alınmaz. *Gerekçe:* kullanıcı cevabı.
+- **Repo görünürlüğü (#48):** repo özel yapılacak; ayarı kullanıcı değiştirir. *Gerekçe:* kullanıcı cevabı.
