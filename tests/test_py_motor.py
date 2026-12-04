@@ -21,4 +21,17 @@ def test_tur_siniri():
 
 def test_girdi_sabiti_ve_adlar():
     h = py_motor.hesapci_kur(_sayfa(), set(), ADLAR, {("X", "A1"): 4.0})
-    assert h.cell("X", "B1") == 3.0 and h.adlar["Tolerance"] == 0.001
+    assert h.cell("X", "B1") == 3.0 and py_motor.ad_degeri(h, "Tolerance") == 0.001
+
+
+def test_istisna_blocker_olur(tmp_path):
+    p = tmp_path / "bozuk.xlsx"
+    p.write_bytes(b"zip degil")
+    out = py_motor.run(p, 2030, 3)
+    assert out["lines"] == [] and out["issues"][0].severity == "Blocker" and out["issues"][0].code == "py_istisna"
+
+
+def test_tek_hucre_adi_hesaplanir():
+    s = {"X": {"A1": (None, 2.0), "B1": ("=A1*3", 0.0), "C1": ("=Carpan+1", None)}}
+    h = py_motor.hesapci_kur(s, set(), {"Carpan": "X!$B$1", "Dis": "[2]Y!$A$1"})
+    assert h.cell("X", "C1") == 7.0 and py_motor.ad_degeri(h, "Carpan") == 6.0 and h.atlanan_adlar == ["Dis"]

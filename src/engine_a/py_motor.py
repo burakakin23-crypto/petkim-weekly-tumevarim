@@ -64,9 +64,13 @@ def _alan(ad_metni: str) -> tuple[str, list[str]]:
                 for c in range(col2n(m1.group(1)), col2n(m2.group(1)) + 1)]
 
 
-def hesapci_kur(sayfalar, dizi, adlar_metin, sabit=None) -> Hesapci:
+def hesapci_kur(sayfalar, dizi, adlar_metin, sabit=None, dis=None) -> Hesapci:
+    """Tanımlı adlar: sabit sayı → değer; hücre/aralık → başvuru (her seferinde hesaplanır, önbellekten okunmaz).
+    Dış dosyaya ya da #REF'e giden adlar atlanır ve `h.atlanan_adlar`da sayılır."""
     h = Hesapci(sayfalar, list(sayfalar), sabit)
     h.dizi_hucreler = dizi
+    h.dis_deger = dis
+    h.atlanan_adlar = []
     for n, ref in adlar_metin.items():
         r = ref.lstrip("=")
         try:
@@ -75,20 +79,27 @@ def hesapci_kur(sayfalar, dizi, adlar_metin, sabit=None) -> Hesapci:
         except ValueError:
             pass
         if "[" in r or "#REF" in r or "!" not in r:
+            h.atlanan_adlar.append(n)
             continue
-        m = re.fullmatch(r"'?([^'!]+)'?!\$([A-Z]+)\$(\d+)", r)
-        if m:
-            h.adlar[n] = sayfalar.get(m.group(1), {}).get(m.group(2) + m.group(3), (None, None))[1]
-        else:
-            h.ad_ref[n] = r
+        h.ad_ref[n] = r
     return h
+
+
+def ad_degeri(h: Hesapci, ad: str):
+    if ad in h.adlar:
+        return h.adlar[ad]
+    r = h.ad_ref.get(ad)
+    if not r or ":" in r:
+        return None
+    sh, a = r.rsplit("!", 1)
+    return h.cell(sh.strip("'").replace("''", "'"), a.replace("$", ""))
 
 
 def _sayi(v):
     return v if isinstance(v, float) else (float(v) if isinstance(v, int) and not isinstance(v, bool) else None)
 
 
-def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall_rounds, log=None):
+def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall_rounds, log=None, dis=None):
     """Döngüleri makronun anlamıyla kapatır. Döner: (son hesapçı, açık hücre / çift, tur, durma nedeni)."""
     alanlar = [(c, _alan(adlar_metin[c]), _alan(adlar_metin[p])) for c, p in ciftler]
     yapis = {}
@@ -97,9 +108,10 @@ def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall
             v = sayfalar.get(ps, {}).get(x, (None, None))[1]
             yapis[(ps, x)] = v if _sayi(v) is not None else v
     en_iyi, durgun, neden = None, 0, "kapandı"
+    kopya_hata = 0
     for tur in range(1, max_rounds + 1):
         t = time.time()
-        h = hesapci_kur(sayfalar, dizi, adlar_metin, {**sabit, **yapis})
+        h = hesapci_kur(sayfalar, dizi, adlar_metin, {**sabit, **yapis}, dis)
         acik, toplam, yeni = {}, 0.0, {}
         for ad, (cs, cc), (ps, pc) in alanlar:
             n = 0
@@ -120,9 +132,13 @@ def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall
                     n += 1
                 else:
                     yeni[(ps, b)] = eski          # hata ya da metin: makro gibi eski değer kalır
+                    if isinstance(v, XErr):
+                        kopya_hata += 1
             acik[ad] = n
         if log:
             log(f"tur {tur}: {time.time() - t:.1f} sn, açık {sum(acik.values())}")
+        h.kopya_hata = kopya_hata
+        kopya_hata = 0
         if not sum(acik.values()):
             return h, acik, tur, neden
         if en_iyi is not None and toplam >= en_iyi:
@@ -136,6 +152,14 @@ def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall
 
 
 def run(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
+    """Her istisna Blocker olur; sonuç sözlüğü her durumda döner."""
+    try:
+        return _run(model, year, month, config, sources, log)
+    except Exception as e:                           # sessiz yarıda kalma yok
+        return {"lines": [], "issues": [Issue(BLOCKER, "py_istisna", f"{type(e).__name__}: {e}")]}
+
+
+def _run(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
     cfg = config or load_config()
     issues: list[Issue] = []
     model = Path(model)
@@ -187,17 +211,37 @@ def run(model, year: int, month: int, config: dict | None = None, sources=(), lo
         need = sorted({x[2] for n, f in es.items() if f == d for x in bag[n]})
         degerler[d] = {k: {c: v for c, (f, v) in cells.items()} for k, cells in result_file.read(d, need).sheets.items()}
     sabit = girdi.sabitler(bag, es, degerler)
+    from ..model_kod.hesapci import _YOK
+
+    def dis(n, sayfa, hucre):
+        d = es.get(n)
+        if d is None or sayfa not in degerler.get(d, {}):
+            return _YOK
+        v = degerler[d][sayfa].get(hucre)
+        return float(v) if isinstance(v, int) and not isinstance(v, bool) else v
+    # girdi kitabına bağlı ama tek hücre bağlantısı olmayan formüller (ör. bağlantı + elle sayı): modelde elle düzeltme
+    karma = sorted(f"{sh}!{ref}" for sh, cells in sayfalar.items() if sh in giris for ref, (f, _v) in cells.items()
+                   if isinstance(f, str) and any(f"[{n}]" in f for n in es) and not girdi._TEK.match(f))
+    if karma:
+        issues.append(Issue(WARNING, "py_karma_girdi_formulu",
+                            f"{len(karma)} hücrede girdi bağlantısı başka bir işlemle birlikte (elle düzeltme olabilir); "
+                            "değer girdiden okunup formül uygulanır. Kaynağı ekibe sorulmalı.", location="; ".join(karma)))
+    bos = sum(1 for v in sabit.values() if v is None)
+    if bos:
+        issues.append(Issue(INFO, "py_girdi_bos", f"{bos} bağlantı hücresinin kaynağı boş; Excel gibi 0 okunur."))
     issues.append(Issue(INFO, "py_girdi_baglandi", f"{len(sabit)} bağlantı hücresine girdi yazıldı ({len(set(es.values()))} dosya)."))
 
     tol_ad = cfg.get("tolerance_name", "Tolerance")
-    h0 = hesapci_kur(sayfalar, dizi, adlar)
-    tol = h0.adlar.get(tol_ad)
+    h0 = hesapci_kur(sayfalar, dizi, adlar, None, dis)
+    tol = ad_degeri(h0, tol_ad)
+    if h0.atlanan_adlar:
+        issues.append(Issue(INFO, "py_ad_atlandi", f"{len(h0.atlanan_adlar)} tanımlı ad dış dosyaya ya da #REF'e gidiyor; hesaplanmadı."))
     if not isinstance(tol, (int, float)):
         issues.append(Issue(BLOCKER, "py_tolerans", f"{tol_ad} okunamadı."))
         return {"lines": [], "issues": issues}
     t0 = time.time()
     h, acik, tur, neden = yakinsat(sayfalar, dizi, adlar, ciftler, sabit, float(tol),
-                                   cfg.get("max_rounds", 200), cfg.get("stall_rounds", 3), log)
+                                   cfg.get("max_rounds", 200), cfg.get("stall_rounds", 3), log, dis)
     issues.append(Issue(INFO, "py_dongu", f"{tur} tur, {time.time() - t0:.0f} sn, durum: {neden}."))
     for ad, n in acik.items():
         if n:
@@ -223,6 +267,12 @@ def run(model, year: int, month: int, config: dict | None = None, sources=(), lo
             if isinstance(v, XErr):
                 hesaplanamayan += 1
             rows[r - 1][c0] = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+    for kod, kume in h.sayac.items():
+        if kume:
+            sev = WARNING if kod == "dongusel_basvuru" else INFO
+            issues.append(Issue(sev, f"py_{kod}", f"{len(kume)} hücre ({'döngüsel başvuru, 0 okundu' if kod == 'dongusel_basvuru' else 'formül içinde dış başvuru, önbellek değeri'})."))
+    if getattr(h, "kopya_hata", 0):
+        issues.append(Issue(WARNING, "py_kopya_hata", f"son turda {h.kopya_hata} kopya hücresi hata verdi; yapıştırma değeri değişmedi."))
     if hesaplanamayan:
         issues.append(Issue(WARNING, "py_pl_hata", f"{pl}: {hesaplanamayan} satır Excel hatası verdi (modelde de hata olabilir)."))
     return {"lines": pl_lines(rows, c0, r0), "issues": issues, "rounds": tur, "open": acik,
@@ -244,6 +294,9 @@ def main(argv=None) -> int:
                                                         log=lambda m: print(m, flush=True))))
     th.start()
     th.join()
+    if not out:
+        print("Blocker  py_istisna: koşu yarıda kaldı")
+        return 1
     for i in out.get("issues", []):
         print(f"{i.severity:8} {i.code}: {i.message}")
     print(f"P&L satırı: {len(out.get('lines', []))}")

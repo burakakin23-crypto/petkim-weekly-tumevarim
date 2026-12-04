@@ -40,3 +40,28 @@ def test_hata_degeri():
 def test_ppmt_ipmt():
     h = _h({"A1": ("=PPMT(0.1,1,1,1000)", None), "A2": ("=IPMT(0.1,1,1,1000)", None), "A3": ("=PMT(0,4,100)", None)})
     assert abs(h.cell("A", "A1") + 1000) < 1e-9 and abs(h.cell("A", "A2") + 100) < 1e-9 and h.cell("A", "A3") == -25
+
+
+def test_excel_sapmalari():
+    c = {"D1": (None, "ab1"), "D2": (None, "xb2"), "E1": (None, 1.0), "E2": (None, 2.0),
+         "F1": ("=ROUND(2.5,0)", None), "F2": ("=ROUND(-0.5,0)", None),
+         "F3": ("=SUMIFS(E1:E2,D1:D2,\"a*\")", None), "F4": ("=SUMIFS(E1:E2,D1:D2,\"?b?\")", None),
+         "F5": ("=SUMPRODUCT(E1:E2,D1:D1)", None)}
+    h = _h(c)
+    assert h.cell("A", "F1") == 3.0 and h.cell("A", "F2") == -1.0
+    assert h.cell("A", "F3") == 1.0 and h.cell("A", "F4") == 3.0
+    assert isinstance(h.cell("A", "F5"), XErr)
+
+
+def test_dongusel_ve_dis_sayac():
+    h = _h({"A1": ("=A2+1", None), "A2": ("=A1", None), "A3": ("='[3]X'!A1+1", 5.0)})
+    h.cell("A", "A1")
+    h.cell("A", "A3")
+    assert ("A", "A1") in h.sayac["dongusel_basvuru"] and ("A", "A3") in h.sayac["dis_onbellek"]
+
+
+def test_bagli_dis_kitap_girdiden_okunur():
+    from src.model_kod.hesapci import _YOK
+    h = _h({"A1": ("='[3]X'!A1+2", 5.0), "A2": ("='[4]Y'!A1+2", 6.0)})
+    h.dis_deger = lambda n, sh, c: 10.0 if n == 3 else _YOK
+    assert h.cell("A", "A1") == 12.0 and h.cell("A", "A2") == 6.0

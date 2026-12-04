@@ -16,6 +16,9 @@ import re
 _EXCEL_SIFIR = _dt.datetime(1900, 1, 1) - _dt.timedelta(days=2)
 
 
+_YOK = object()      # dis_deger: bu kitap bağlı değil
+
+
 class _Dis(Exception):
     """Dış bağlantı: hücrenin önbellek değeri kullanılır (girdi)."""
 
@@ -179,8 +182,17 @@ def _crit(c):
     else:
         op, val = "=", c
 
+    joker = isinstance(val, str) and op in ("=", "<>") and re.search(r"(?<!~)[*?]", val)
+    if joker:
+        desen = re.compile("^" + "".join(".*" if ch == "*" else "." if ch == "?" else re.escape(ch)
+                                          for ch in re.sub(r"~([*?~])", lambda m: "\x00" + m.group(1), val)).replace("\\x00", "") + "$",
+                           re.I | re.S)
+
     def t(x):
         try:
+            if joker:
+                ok = isinstance(x, str) and bool(desen.match(x))
+                return ok if op == "=" else not ok
             if op == "=":
                 return _eq(x, val)
             if op == "<>":
@@ -276,6 +288,9 @@ class Hesapci:
         self.akis = []           # hesabı süren hücreler (sayfa, satır, sütun)
         self.dizi_hucreler = set()   # dizi formülü hücreleri (sayfa, hücre) – modelden okunur
         self.dizi = False
+        self._suren = set()
+        self.sayac = {"dis_onbellek": set(), "dongusel_basvuru": set()}
+        self.dis_deger = None    # (kitap no, sayfa, hücre) → değer ya da _YOK
         self.cur = None          # hesaplanan hücre (sayfa, satır, sütun) – ROW() için
 
     def cell(self, sheet, ref):
@@ -284,11 +299,15 @@ class Hesapci:
         if key in self.sabit:
             return self.sabit[key]
         if key in self.memo:
-            return self.memo[key]
+            v = self.memo[key]
+            if v is None and key in self._suren:
+                self.sayac["dongusel_basvuru"].add(key)   # Excel'de döngüsel başvuru; 0 okunur
+            return v
         f, v = self.S.get(sheet, {}).get(ref, (None, None))
         if (sheet in self.hesaplanan and isinstance(f, str) and f.startswith("=") and f.strip() != "="
                 and "CELL(" not in f):      # CELL("filename") dosya adı/başlık: önbellek değeri
             self.memo[key] = None        # döngü koruması
+            self._suren.add(key)
             onceki = self.cur
             m0 = re.match(r"([A-Z]+)(\d+)", ref)
             self.cur = (sheet, int(m0.group(2)), col2n(m0.group(1)))
@@ -300,16 +319,18 @@ class Hesapci:
             except XErr as e:
                 v = e
             except _Dis:
-                pass                       # dış bağlantı: önbellek değeri
+                self.sayac["dis_onbellek"].add(key)   # formül içinde dış başvuru: önbellek değeri
             except Exception:
                 self.memo.pop(key, None)
                 self.cur = onceki
                 self.akis.pop()
                 self.dizi = onceki_dizi
+                self._suren.discard(key)
                 raise
             self.cur = onceki
             self.akis.pop()
             self.dizi = onceki_dizi
+            self._suren.discard(key)
             if v is None:
                 v = 0.0
         self.memo[key] = v
@@ -462,7 +483,14 @@ class Hesapci:
             sh = sh[1:-1].replace("''", "'") if sh.startswith("'") else sh
         else:
             sh, a = self.sh, t
-        if re.match(r"\[\d+\]", sh):
+        mdis = re.match(r"\[(\d+)\](.*)", sh)
+        if mdis:
+            # bağlanmış girdi kitabı ise değeri girdiden okunur; değilse önbellek (çağıran hücre)
+            adr = a.replace("$", "")
+            if self.dis_deger is not None and ":" not in adr:
+                v = self.dis_deger(int(mdis.group(1)), mdis.group(2), adr)
+                if v is not _YOK:
+                    return 0.0 if v is None else v
             raise _Dis(t)
         a = a.replace("$", "")
         mc = re.fullmatch(r"([A-Z]+):([A-Z]+)", a)
@@ -751,6 +779,8 @@ class Hesapci:
             return sum(vals) / len(vals)
         if fn == "SUMPRODUCT":
             cols = [x.flat() if isinstance(x, (Range, Arr)) else [x] for x in a]
+            if len({len(c) for c in cols}) > 1:
+                raise XErr("#VALUE!")
             s = 0.0
             for vals in zip(*cols):
                 p = 1.0
@@ -788,7 +818,10 @@ class Hesapci:
         if fn == "ABS":
             return abs(_num(_scalar(a[0])))
         if fn == "ROUND":
-            return round(_num(_scalar(a[0])), int(_num(_scalar(a[1]))))
+            import decimal
+            x, k = _num(_scalar(a[0])), int(_num(_scalar(a[1])) if a[1] is not None else 0)
+            q = decimal.Decimal(1).scaleb(-k)
+            return float(decimal.Decimal(repr(x)).quantize(q, rounding=decimal.ROUND_HALF_UP))
         if fn == "AND":
             return all(_num(_scalar(x)) for x in a)
         if fn == "OR":
@@ -895,7 +928,7 @@ class Hesapci:
                 c = _scalar(c)
                 if isinstance(c, XErr):
                     raise c
-                eq = not (isinstance(c, str) and re.match(r"(<=|>=|<>|<|>)", c))
+                eq = not (isinstance(c, str) and (re.match(r"(<=|>=|<>|<|>)", c) or re.search(r"(?<!~)[*?]", c)))
                 if eq:
                     val = c[1:] if isinstance(c, str) and c.startswith("=") else c
                     if isinstance(val, str):
