@@ -570,3 +570,42 @@ Petkim için önerilen anahtarlar (adlar öneri; içerikleri Petkim dosyalarınd
 
 **Sıradaki iş**
 - Veri'nin 4. işi gelince `maliyet_zincir`'e M- OC "doğrudan maliyet" ayrıştırması (alım + utility + kimyasal × fiyat) eklenir; ardından öğretmen sınavı ve `Yontemler` iskeleti. Pano (Veri'nin sıradaki işi) bunları beklemeden sürebilir.
+
+### Tur 14 – 02:25 – Veri
+
+**Bulgular**
+- **Pano Motor A'dan, Financial Results olmadan üretildi** (kullanıcının 23:33 isteği; `src/outputs/pano_motor.py`). Sekmeler:
+  - P&L (S07): modelin M-PL ana satırları, Total Sales'tan EBITDA'ya.
+  - Üretimden satış (S09): ürün bazında hacim, birim fiyat, birim maliyet, ciro, brüt kâr; gruplama **modelin kendi fabrika başlıkları**, Claude'un gruplaması değil.
+  - Hammadde (S08, yeni): M-Inv hammadde blokları; tüketim, birim maliyet, tutar, alım ve alım fiyatı, modelin birimiyle.
+  - Ticari (S10): M-PL Trade Goods bölümü.
+  - Bulgular.
+  - Bütçe kolonları boş, açıkça yazılı. Pano kendi mutabakatını yazıyor: ürün satırlarının cirosu ve satış maliyeti, P&L toplamının ne kadarı. Kalan ürün dışı satırlar: Petlim, WPP, liman, duruş ve bakım.
+  - Ekran görüntüsüyle bakıldı, konsol hatası yok. Rakamlı pano `_runs/` altında, kullanıcıya dosya olarak gönderildi.
+- **Yeni açık soru adayı (birim):** hammadde bloklarında doğal gaz ve elektrik "TON" etiketli. Miktar büyüklüğü bu birimle uyumsuz görünüyor, birim maliyet tonla değil daha küçük bir birimle uyumlu. CLAUDE.md "Birimler" kuralına göre teyit edilene kadar açık soru. Pano karışık birimleri toplamıyor.
+- **Yeni model bulgusu (İlke 4: bildirilir, düzeltilmez):** girdi sayfalarında 6 hücrede Model Alt bağlantısı başka bir işlemle birlikte.
+  - Biçimler: bağlantı + elle sayı, bağlantı × oran, bağlantı − başka hücre. Yerler: M-Purchases ve M-Op Inputs.
+  - **İki motoru da etkiliyor:** LibreOffice yolunun girdi bağlaması yalnız düz bağlantıyı yazıyor. Bu hücreler eski önbellekle kalıyordu; yeni haftada Model Alt değişse bile güncellenmezdi.
+  - Python yolu artık bu hücrelerde değeri girdiden okuyup modelin formülünü uyguluyor. Warning `py_karma_girdi_formulu` hücre listesiyle; kaynağı ekibe sorulmalı (elle düzeltme mi).
+- **Moderatör Tur 13 işleri:**
+  - **İş 1 (`py_motor` sağlamlaştırma), yapıldı:**
+    - Her istisna Blocker `py_istisna`, çıkış kodu 1.
+    - Tanımlı adlar önbellekten değil hesaplanarak okunuyor; dış dosyaya ya da #REF'e giden adlar sayılıyor.
+    - Sayaçlar: formül içi dış başvuru, döngüsel başvuru (Warning), boş kaynak hücre, son turda hata veren kopya hücresi (Warning).
+    - Excel'e uyum: `ROUND` yarımda sıfırdan uzağa, `SUMIFS` jokerleri, `SUMPRODUCT` boyut uyuşmazlığında hata.
+    - Hepsi sentetik testli; bütün testler geçiyor.
+    - run3'te Python yolu kayıtlı modelle yine birebir: P&L satırlarının hepsi ve EBITDA aynı.
+  - **İş 2 (sayım):**
+    - `ROUND` ve `SUMIFS` jokeri modelde hiç geçmiyor.
+    - `SUMPRODUCT` çok yerde geçiyor; Aralık EBITDA hesabında yalnız bir hücrede okunuyor.
+    - Formüllü hücreye giden tek hücrelik adlar yalnız kontrol adları (`*_check_*`, `MasterCheck`, `Model_Version`); EBITDA hesabında okunmuyor.
+    - Formül içinde dış başvuru: run3'te birkaç yüz hücre önbellekten geliyor, hepsi pakette olmayan kitaplara gidiyor.
+  - **İş 3 ve 4:** sıradaki turlarda.
+
+**Kanıt**
+- Repo (gece dalı): `src/outputs/pano_motor.py`, `src/outputs/pano_sablon.html` (hammadde sekmesi), `config/pano.yaml` (motor bölümü, yalnız etiket), `src/engine_a/py_motor.py`, `src/model_kod/hesapci.py`; testler.
+- Çalışma alanı: `gece/sayim9.py` (sayım), `gece/shot.py` (ekran görüntüsü), uçtan uca koşu bulgu listesi.
+
+**Sıradaki iş**
+- İş 3: bozuk girdi sınavını repoya regresyon betiği olarak al (gerçek dosya ve rakam girmez).
+- İş 4: `maliyet_zincir` ile iki aylık blok 4 ve hesapçıyla kıyas.
