@@ -305,3 +305,17 @@ Yapılanlar (deneme; repoya kod ya da çıktı girmedi, kural yazılmadı; dosya
 - **Hesap zinciri (aylık model):** girdi sayfaları (alımlar, operasyon girdileri, ticari ürün girdileri, stok girdileri, sabit gider, gerçekleşen finansallar, varsayımlar) → işletme maliyeti, üretim maliyeti ve stok sayfaları (bu üçü birbirine döngüsel bağlıdır) → P&L. P&L'de üretimden satış geliri ve satış maliyeti işletme maliyeti sayfasından, ticari ürünler ticari hesap sayfasından, duruş ve bakım giderleri kendi sayfasından gelir; her satır dönem türüne göre gerçekleşen ya da forecast kaynağını seçer.
 - **Ana model → Financial Results:** doğrudan bağlantıların hepsi modeldeki değerle aynı. Financial Results modelin düz kopyası değildir: forecast aylarında P&L değerine model dışı düzeltmeler eklenir; gerçekleşen aylar başka dosyalardan gelir (`ACIK_SORULAR.md` #70).
 - **Yapılamayan:** ana modelin bağımsız motorla baştan hesabı. Dosya biçimi çevrilirken adlandırılmış alanlar kayboluyor; bu adları kullanan formüller hesaplanamıyor.
+
+## Deneme koşusu, dördüncü tur: ana modelin yeniden hesabı (04.12.2026)
+
+Kullanıcı cevapları. *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Model Alt Çalışması:** şimdilik girdi olarak verilir. İleride verilmeyecek; nasıl hazırlandığı Claude'a öğretilecek ve Claude onu girdilerden kendisi üretecek. Bütçe modeline bağlı sabit değerler o zamana kadar Model Alt dosyasının içinden alınır.
+- **Financial Results düzeltmeleri (#70):** Upside Downside ve personel maliyet dağıtımı düzeltmeleri girdi olarak verilecek. Şimdilik ana modelden ve Financial Results'tan alınır; ileride model ve sonuç dosyası verilmeyeceği için ayrıca gönderilecekler.
+- Kullanıcı ana modeli `.xlsx` olarak da gönderdi (yeniden hesap için).
+
+Yapılanlar (deneme; repoya kod ya da çıktı girmedi, kural yazılmadı):
+- Ana model bağımsız bir hesap motoruyla baştan hesaplandı. Motorun desteklemediği tek formül biçimi (sola doğru genişleyen aralık) eşdeğeriyle yazıldı; modelin kendisine dokunulmadı.
+- **Sonuç:** 2026'nın bütün aylarında, forecast ayları dahil, aylık modelin bütün sayfaları (girdi, işletme maliyeti, üretim maliyeti, stok, ticari ürün, P&L) dosyadaki kayıtlı değerlerle aynı çıktı. Kayıtlı model kendi formülleriyle tutarlı; elle hesaplama modundan kalan eski değer görülmedi.
+- **Kalan fark:** yalnız 2027'nin son aylarında, finansman ve vergi hesaplarında ve bunlara bağlı özet satırlarda. Kökü tek bir dizi formülü; motor farkı mı model farkı mı olduğu ayrılamadı. Forecast ayının P&L'ini etkilemiyor.
+- Başlık numaraları ve dosya adı okuyan hücreler motorda farklı çıkıyor; hesapla ilgisi yok.

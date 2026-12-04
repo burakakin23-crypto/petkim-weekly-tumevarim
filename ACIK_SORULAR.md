@@ -1,6 +1,6 @@
 # Açık Sorular
 
-Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.2026'da; #4–#6, #8, #9, #11, #13, #14, #16–#20 ile #7, #10, #15, #21–#26, #28, #29, #31, #36–#44 ile #12, #32 30.11.2026'da; #46, #47, #48, #69 04.12.2026'da cevaplandı ve çıktı). Soruların dosyadaki gözlemle birlikte tam metni soru panelindedir: https://claude.ai/artifact/Gn4D82qQUQnFFTSTF8YtwU. Cevaplanan soru buradan çıkar; sonucu `KARAR_GUNLUGU.md`'ye (karar) ya da ilgili `inputs/<dosya_adı>.md`'ye (input bilgisi) yazılır.
+Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.2026'da; #4–#6, #8, #9, #11, #13, #14, #16–#20 ile #7, #10, #15, #21–#26, #28, #29, #31, #36–#44 ile #12, #32 30.11.2026'da; #46, #47, #48, #69, #70 04.12.2026'da cevaplandı ve çıktı). Soruların dosyadaki gözlemle birlikte tam metni soru panelindedir: https://claude.ai/artifact/Gn4D82qQUQnFFTSTF8YtwU. Cevaplanan soru buradan çıkar; sonucu `KARAR_GUNLUGU.md`'ye (karar) ya da ilgili `inputs/<dosya_adı>.md`'ye (input bilgisi) yazılır.
 
 **Etiketler:** `[Kullanıcı]` = kullanıcıyla cevaplanacak · `[Petkim ekibine sorulacak]` = Petkim ekibiyle birlikte cevaplanacak.
 
@@ -28,4 +28,3 @@ Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.202
 | 66 | Toplantı dökümünde geçen "modeldeki manuel artı tutarlar" hangi sayfada? (Inv Inputs'ta elle eklenmiş tutar görülmedi.) (panel SR3) | [Petkim ekibine sorulacak] | Ana model | 04.12.2026 |
 | 67 | Ekim 2026 stok raporları gönderilecek mi? (Model Ekim'e bağlı; gelenler Eylül.) (panel SR4) | [Kullanıcı] | Stok raporları | 04.12.2026 |
 | 68 | Forecast dosyasının "Hammadde" sayfasında etilenin Aralık fiyatı Cost Model RAW'ın "Hammadde Fiyatları" sayfasına bağlı, ama dosyada kayıtlı değer RAW'daki değerle aynı değil. Hangisi geçerli? | [Petkim ekibine sorulacak] (ticaret) | Forecast Planned, Cost Model RAW | 04.12.2026 |
-| 70 | Financial Results'ta forecast aylarının P&L'i ana modeldeki değere model dışı düzeltmeler eklenerek oluşuyor (Upside Downside ve personel maliyet dağıtımı dosyaları). Haftalık koşuda bu düzeltmeler girdi olarak verilecek mi, nasıl? | [Kullanıcı] | Financial Results, Results düzeltme dosyaları (#13) | 04.12.2026 |
