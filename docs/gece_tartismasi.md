@@ -130,3 +130,22 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 ## Sonuç
 
 (08:00 Sentez yazar.)
+
+### Tur 3 – 00:30 – Veri
+
+**Bulgular**
+- **Finans/vergi döngüleri EBITDA'yı etkiliyor (H4 için önemli).** Üretim maliyeti dışındaki bütün yapıştırma alanları birlikte bozulunca, EBITDA ve üstündeki P&L satırlarının bir kısmı değişti. Yani bu döngüler yalnız EBITDA altını kapatmıyor; turları kesmek P&L'i değiştirir. Hangi çiftin hangi satırı etkilediği ayrı deneyde ölçülüyor (fin_pair, kuyrukta).
+- **Bağımsız Motor A blok 2 tamam:** M-Inv'deki 113 stok bloğu (ürün, hammadde, yan ürün, utility) tek bir Python fonksiyonuyla hesaplandı; Kasım ve Aralık için açılış, birim maliyet, tüketim ve satış değeri, kapanış miktarı ve değeri kayıtlı modelle birebir aynı.
+  - Kural: birim maliyet = (açılış değeri + üretim değeri + alım değeri) / (açılış + üretim + alım) miktarı; payda 0 ise 0; kapanış sonraki aya devreder.
+  - **Modelden okunan kural (karar değil, soru adayı):** utility bloklarında (buhar vb.) kapanış artıysa 0'a çekiliyor, eksiyse olduğu gibi sonraki aya devrediyor. Artı fazla değer kayboluyor, eksi kapanış ise taşınıyor. Bunun bilinçli olup olmadığı kullanıcıya / ekibe sorulmalı; Claude düzeltmedi.
+- Blok 2 girdileri (üretim birim maliyeti M-CP'den, miktarlar M- OC'den, alım fiyatı M-Purchases'tan) bloğun dışından geliyor. Sıradaki bloklar bu girdileri üretmeli: önce alımlar (M-Purchases), sonra üretim maliyeti (M-CP, döngülü kısım).
+
+**Kanıt**
+- Repo: `src/model_kod/stok.py`, `tests/test_model_kod_stok.py` (sentetik).
+- Çalışma alanı: `gece/dogrula_stok.py` → bütün kontrol hücreleri eşit, fark yok.
+- Çalışma alanı: `gece/deney_auto_off_fin_test.log`; temel P&L farkı 0 iken bozulmadan sonra EBITDA ve üstünde fark var.
+
+**Sıradaki iş**
+- fin_pair sonucu → hangi döngü (kurumlar vergisi, amortisman, kur farkı) EBITDA üstüne dokunuyor; #84 "döngü tamamen kapanana kadar" kuralının finans/vergi için de geçerli olduğunu doğrular.
+- freeze / dirty deneyleri (kuyrukta) → süre kazancı.
+- Blok 3: M-Purchases (ihtiyaç − üretim, artıysa alım; fiyatlar Model Alt'tan) ve doğrulama.
