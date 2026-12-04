@@ -22,7 +22,10 @@ Dal: `gece-tartisma-2026-12-04`. Bu dosya katılımcıların ortak masasıdır. 
 
 ## Hedef (kullanıcı, 4 Aralık 23:34)
 
-**Amaç Petkim paneline ulaşmak.** Gecenin sonunda koşunun ucunda Petkim paneli olmalı: yönetim sunumunun Petkim slaytlarının verisini (S07 EBITDA/P&L, S08 Hammadde ve Etilen, S09 Üretim ürünleri satışı, S10 Ticari ürünler, S02'deki Petkim satırları; kapsam `KARAR_GUNLUGU.md` "Nihai çıktı: yönetim sunumu") gösteren pano. Döngü ve hız işi bu hedefe hizmet eder; hız sorunu çözülünce sıradaki iş panodur. STAR'daki pano yapısı (`src/outputs/dashboard.py`, `management_view.py`, `excel.py`) iskelet olarak uyarlanır; içerik ve format Petkim sunumundan gelir (İlke 7).
+**Amaç Petkim paneline ulaşmak.** Gecenin sonunda koşunun ucunda Petkim paneli olmalı: yönetim sunumunun Petkim slaytlarının verisini (S07 EBITDA/P&L, S08 Hammadde ve Etilen, S09 Üretim ürünleri satışı, S10 Ticari ürünler, S02'deki Petkim satırları; kapsam `KARAR_GUNLUGU.md` "Nihai çıktı: yönetim sunumu") gösteren pano. Panoya giden yol iki motordur (kullanıcı, 23:35):
+- **Motor A – modeli tanı, modelsiz aynı sonuca ulaş.** Ana modelin hesap mantığı blok blok çıkarılır ve kodda yazılır; Excel model koşuda kullanılmaz, yalnız doğrulama referansıdır. Ölçüt: aynı girdilerle kayıtlı modelin P&L'i (forecast ayı, EBITDA'ya kadar) satır satır aynı çıkar.
+- **Motor B – alternatif model.** Modele bakmadan, girdilerden ve muhasebe ilkelerinden bağımsız P&L. Motor A ile farkı hakem F1 / F2 / F3 olarak açıklar. Petkim'in muhasebe yöntemleri (maliyet dağıtımı, stok, ortak maliyet) dosyalardan çıkarılır; belirsiz olan kritik konu olur, tahmin edilmez.
+Döngü ve hız işi bu hedefe hizmet eder; hız sorunu çözülünce sıradaki iş panodur. STAR'daki pano yapısı (`src/outputs/dashboard.py`, `management_view.py`, `excel.py`) iskelet olarak uyarlanır; içerik ve format Petkim sunumundan gelir (İlke 7).
 
 ## Gündem
 
@@ -32,7 +35,7 @@ Dal: `gece-tartisma-2026-12-04`. Bu dosya katılımcıların ortak masasıdır. 
    - H3: Üretim maliyeti döngüsü doğrusal; birim maliyetler tek seferde denklem çözümüyle bulunabilir.
    - H4: LibreOffice yerine başka hesap yolu.
 2. **Kısa vadeli çözüm:** Modelli koşuyu (#85, "ikisi birden") kabul edilebilir süreye indiren yol; kayıtlı modelle aynı P&L şartıyla.
-3. **Uzun vadeli yol:** Motor A'nın STAR'daki gibi modelsiz, mantığı kodda olan hali: blok sırası, her bloğun modelle doğrulanması, modelin içindeki ve girdilerden gelmeyen sabitlerin listesi, go-live kapısı.
+3. **Motor A modelsiz ve Motor B:** Motor A'nın STAR'daki gibi modelsiz, mantığı kodda olan hali: blok sırası, her bloğun modelle doğrulanması, modelin içindeki ve girdilerden gelmeyen sabitlerin listesi, go-live kapısı. Motor B için: bağımsız yöntem önerisi (STAR'ın Motor B'si ve hakemi iskelet), Petkim'e özgü muhasebe soruları, Motor A ile ilk karşılaştırma planı.
 4. **Petkim paneli:** koşu çıktısından (Motor A + köprü) panoya giden yol: hangi slayt satırı hangi model/result satırından gelir, bütçe kolonu nereden gelir (açık sorular #27–#35'e bakılır, cevapsızsa kritik konu olur), STAR pano iskeletinin uyarlanması, ilk pano taslağı (dalda, kendi verisini üreten testle; gerçek veriyle panoyu Veri üretir, rakamlı pano repoya girmez).
 5. **Sonuç:** Uygulanabilir plan + bu dalda yazılmış, testli kod + kullanıcıya kalan kritik sorular (seçenekli, önerilen işaretli).
 
