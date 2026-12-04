@@ -12,3 +12,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 *.xlsb
+
+# Gerçek girdi ve rakamlı çıktı repoya girmez (docs/mimari.md)
+_inputs/
+_runs/
+_staging/

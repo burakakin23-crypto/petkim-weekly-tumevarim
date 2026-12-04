@@ -1,0 +1,59 @@
+# Mimari
+
+Petkim haftalık forecast sisteminin yapısı. STAR-Weekly-Forecast reposunun mimarisi, kod iskeleti, pano ve runbook yapısı Petkim'e uyarlanarak alındı (`KARAR_GUNLUGU.md` "STAR mimarisinin uyarlanması (04.12.2026)"). Kurulum sırası: `docs/faz2_plan.md`. Rakam içermez.
+
+## Ne alındı, ne alınmadı
+
+| STAR'dan alınan (yapı) | Alınmayan (Petkim'de yeniden çıkarılır) |
+|---|---|
+| Parçalar: intake, okuyucular, Motor A, Motor B, result katmanı ve bridge, hakem, çıktılar, tek komutla koşu | Eşikler ve toleranslar |
+| Okuyucu sözleşmesi: her değer kaynağını (dosya, sayfa, hücre, etiket) taşır; motorlar ham Excel okumaz | Hesap eşlemeleri (satır sözlüğü, kalem kataloğu, stok ve malzeme eşlemeleri) |
+| Bulgu sınıfları: Blocker / Warning / Info | Sayısal kurallar ve muhasebe yöntemleri |
+| Hakem sınıfları: F1 yöntem, F2 kapsam, F3 model-girdi hatası; hedef açıklanamayan fark sıfır | STAR'a özgü okuyucular, versiyon tipleri ve koşu seçenekleri |
+| "Ajan yorumlar, kod hesaplar" ilkesi; intake onay tablosu | Soru kayıtları, kararlar ve bilinen sorunlar |
+| Pano ve yönetim görünümü yapısı; runbook (iş sırası) yapısı | Pano içeriği: Petkim'de hedef yönetim sunumunun Petkim slaytlarıdır (Anayasa 4) |
+
+Petkim'e ait her eşik, eşleme ve kural Petkim dosyalarından çıkarılır; belirsiz olan kullanıcıya sorulur (Anayasa 1 ve 2).
+
+## Akış
+
+```
+_inputs/ (ham dosyalar, repo dışı)
+   → src/intake.py        dosyayı içeriğinden tanır, rol ve periyot verir, paketi denetler
+   → src/readers/         her rol için okuyucu: değer + kaynak hücre
+   → src/engine_a/        Motor A: model aynası (ekibin modelini aynı girdilerle yeniden üretir)
+   → src/engine_b/        Motor B: bağımsız P&L (modele bakmadan)
+   → src/bridge.py        result katmanı: Motor A + hesaplanan düzeltmeler + yönetim düzeltmeleri
+   → src/referee/         hakem: farkları F1 / F2 / F3 olarak sınıflar, teslim kapısı
+   → src/outputs/         koşu kaydı, Excel, pano, sunum beslemesi
+src/run.py = tek komut: intake onayı → okuyucular → Motor A → Motor B → bridge → hakem → çıktılar
+_staging/ (onaylı girdiler, repo dışı)   _runs/ (rakamlı çıktılar, repo dışı)
+```
+
+## Parçalar ve Petkim'deki durumu
+
+| Parça | Görevi | Durum |
+|---|---|---|
+| Intake | Dosya tanıma, periyot, paket kontrolleri, onay tablosu | Adım 2.1 – başladı |
+| Okuyucular | Rol başına okuyucu | İlgili adımla birlikte yazılır |
+| Motor A | Model aynası: girdi sayfaları → işletme maliyeti, üretim maliyeti ve stok döngüsü → P&L (EBITDA'ya kadar, forecast ayları) | Adım 2.2 – iskelet |
+| Bridge | Model EBITDA'sından result EBITDA'sına basamaklar | Adım 2.3 – iskelet |
+| Motor B | Ham girdilerden bağımsız P&L | Adım 2.4 – iskelet |
+| Hakem | F1 / F2 / F3 sınıflaması | Adım 2.5 – iskelet |
+| Pano ve sunum | Yönetim sunumunun Petkim slaytları ve aynı veriyi gösteren pano | İskelet; kapsamı `KARAR_GUNLUGU.md` "Nihai çıktının kapsamı" |
+| Runbook | Koşunun iş sırası | Şablon: `docs/runbooks/SABLON.md` |
+
+## Motor A için bilinen yapı
+
+04.12.2026 deneme koşularında dosyadan okunan yapı (`KARAR_GUNLUGU.md` "Deneme koşusu" bölümleri); ekip teyidi yoktur, kural değildir:
+
+- Model Alt Çalışması ana modelin üç girdi sayfasını besler; ilk aşamada hazır girdi olarak alınır.
+- İşletme maliyeti, üretim maliyeti ve stok sayfaları döngüsel bağlıdır; modeldeki makro bu döngüyü kopya alanını yapıştırma alanına yakınsayana kadar yazarak kırar. Motor A aynı yakınsamayı kendi hesabında yapar.
+- Financial Results modelin düz kopyası değildir; forecast aylarında model dışı düzeltmeler eklenir. Bunlar bridge'in basamaklarıdır.
+
+## Bulgu ve hakem sınıfları
+
+- **Blocker:** koşu teslim edilemez. **Warning:** teslim edilir, kullanıcıya gösterilir. **Info:** bilgi.
+- **F1 yöntem:** iki motor aynı kalemi farklı yöntemle hesaplıyor. **F2 kapsam:** bir motorda olan kalem diğerinde yok. **F3 model-girdi hatası:** model, girdisinden farklı bir değer taşıyor.
+
+Hangi bulgunun hangi sınıfa girdiği Petkim için tek tek kararlaştırılır; STAR'ın listesi alınmadı.

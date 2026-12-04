@@ -21,6 +21,7 @@ Kullanıcının "anayasa olarak al" dediği kurallar. Diğer bütün kuralların
 4. **Model doğru cevap sayılmaz; hata düzeltilmez, bildirilir.** Modelde hata ya da mantıksızlık görülürse Claude kendisi düzeltmez, ekibi uyarır. Elle girilmiş değer görülürse kaynağı sorulur; elle düzeltme uydurulmaz. Ekibin teyit ettiği hata dahil, her hatada ne yapılacağı önce sorulur (30.11.2026).
 5. **Rakam yazılmaz.** `inputs/` dosyalarına, skill'lere ve listelere gerçek rakam ya da şirket verisi yazılmaz; yalnız yapı ve anlam.
 6. **Kişi adı yazılmaz.** Repoda yalnız ekip adı tutulur (ticaret, planlama, bütçe, enerji / strateji).
+7. **Taşıma sınırı (04.12.2026).** STAR-Weekly-Forecast'ten mimari, kod iskeleti (intake, Motor A, Motor B, bridge, hakem), pano ve runbook yapısı Petkim'e uyarlanarak alınır (`docs/mimari.md`). STAR'ın eşikleri, hesap eşlemeleri ve sayısal kuralları taşınmaz; Petkim'inkiler Petkim dosyalarından çıkarılır, belirsiz olan kullanıcıya sorulur. Başka projeden taşıma yoktur.
 
 ## Bilgi nerede durur
 
@@ -33,7 +34,11 @@ Kullanıcının "anayasa olarak al" dediği kurallar. Diğer bütün kuralların
 | Girdi kontrol listesi (hangi input var, durumu) | `GIRDI_LISTESI.md` |
 | İş sıraları ve bakış açıları | `skills/` (katalog: `skills/README.md`) |
 | Petkim ekibiyle yapılan toplantıların notu | `toplanti/<YYYY-AA-GG>_<konu>.md` (şablon: `toplanti/README.md`) |
-| Kod, testler, ayar dosyaları (kural şeridi; henüz yok) | İlk kod işiyle açılır – "Tek proje, iki şerit" |
+| Mimari (parçalar, STAR'dan alınan ve alınmayan) | `docs/mimari.md` |
+| Kurulum planı ve sırası | `docs/faz2_plan.md` |
+| Koşu yönergeleri | `docs/runbooks/` (şablon: `SABLON.md`) |
+| Kod, testler, ayar dosyaları (kural şeridi) | `src/`, `tests/`, `config/`, `requirements.txt` |
+| Gerçek girdi, onaylı girdi ve rakamlı koşu çıktısı | `_inputs/`, `_staging/`, `_runs/` (repo dışı, `.gitignore`) |
 | Tanıtılan dosyanın kendisi ve şirket verisi | Sohbete eklenir; repoya girmez (`.gitignore`) |
 
 ## Klasör yapısı
@@ -48,6 +53,15 @@ skills/
   README.md
 toplanti/
   README.md
+docs/
+  mimari.md
+  faz2_plan.md
+  runbooks/
+src/
+  intake.py  readers/  engine_a/  engine_b/  bridge.py  referee/  outputs/  run.py
+tests/
+config/
+requirements.txt
 ```
 
 ## Tek proje, iki şerit (04.12.2026)
@@ -57,14 +71,14 @@ Petkim haftalık forecast'ı tek projede ve tek repoda (bu repo) yürür; ayrı 
 | | Bilgi şeridi (öğrenme) | Kural şeridi (sistem) |
 |---|---|---|
 | İş | Input tanıtımı, yöntem, Petkim ekibine sorular, toplantı notları | Kod, testler, ayar dosyaları, üretilen çıktılar (model, ara çıktı, sunum), ajanlar |
-| Yeri | `inputs/`, `GIRDI_LISTESI.md`, `ACIK_SORULAR.md`, `toplanti/` | İlk kod işiyle açılır |
+| Yeri | `inputs/`, `GIRDI_LISTESI.md`, `ACIK_SORULAR.md`, `toplanti/` | `src/`, `tests/`, `config/`, `docs/` |
 | Değişiklik yolu | Doğrudan `main` ("Çalışma düzeni") | Ayrı dal → testler → kullanıcı onayı → `main` |
-| Durum | Yürüyor | Henüz başlamadı |
+| Durum | Yürüyor | Başladı (04.12.2026); sıra `docs/faz2_plan.md` |
 
 - **Tek kayıt.** Kararlar yalnız `KARAR_GUNLUGU.md`'de, açık sorular yalnız `ACIK_SORULAR.md`'de, kalıcı kurallar yalnız bu dosyada durur. İkinci bir karar defteri, soru listesi ya da yol haritası açılmaz; cevaplanmış soru yeniden sorulmaz.
 - **Bilgi kurala şöyle dönüşür:** input tanıtımı ya da ekip cevabı → gerekiyorsa kullanıcıya soru → karar (`KARAR_GUNLUGU.md`) → ayrı dal, test ve kullanıcı onayıyla kod. Bilgi şeridindeki bir not tek başına hiçbir rakamı değiştirmez.
 - **Onay yolu.** Soru paneli yalnız cevap toplar; cevap, kullanıcı onu bu projenin sohbetinde onayladığında geçerlidir. GitHub yorumu ya da panel kaydı tek başına onay sayılmaz.
-- **Kural şeridi başlamadan önce kullanıcıya sorulur:** ilk kod işinin ne olacağı; repoya rakam girmesini engelleyen kontrol; testlerde kullanılacak temsili veri; koşu ve girdi onayı düzeni; ajanlar ve iş sırası skill'leri. STAR projesindeki karşılıkları yalnız örnektir; Petkim'e göre yeniden yazılır, STAR'a özgü kural taşınmaz.
+- **Kural şeridinin başlangıcı (04.12.2026).** Kural şeridi kullanıcı kararıyla başladı; ilk iş `docs/faz2_plan.md` sırasıdır ve her adım ayrı değişiklik isteğiyle gelir. Şu konular cevaplanmadı ve `ACIK_SORULAR.md`'de açıktır: repoya rakam girmesini engelleyen kontrol; testlerde kullanılacak temsili veri; koşu ve girdi onayı düzeni; ajanlar ve iş sırası skill'leri. Mimari: `docs/mimari.md`; taşıma sınırı: İlke 7.
 
 ## İsimlendirme
 
