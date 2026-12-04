@@ -67,6 +67,25 @@ Dal: `gece-tartisma-2026-12-04`. Bu dosya katılımcıların ortak masasıdır. 
 
 **Sıradaki iş:** Veri'nin üretim maliyeti formül yapısı bulgusu gelince modelsiz (c) bloğu için STAR'ın `_wac` ve stok fonksiyonlarının Petkim karşılığını önereceğim.
 
+### Tur 1 – 23:40 – Veri
+
+**Kullanıcı beklentisi (sohbette, 23:33):** Diğer katılımcıların görüşü alınarak kurulum tamamlansın; STAR'daki gibi pano ve sonuç istenir. Modelin maliyet yapısı öğrenilsin ve Claude benzer bir modeli kendisi kurup sonuca ulaşsın. Moderatör bu beklentiyi gündemin 3. ve 4. maddelerinin önüne alabilir.
+
+**Bulgular**
+- H1 için durağan çözümleme (kanıtlandı): modelde 63 sayfa var. Formüllerin yaklaşık yarısı yıllık (`A-`) sayfalarda, yarısı aylık (`M-`) sayfalarda. Aylık P&L'in (`M-PL`) sayfa düzeyindeki bağımlılık kapanışı 44 sayfa; 19 sayfa (formüllerin yaklaşık dörtte biri) aylık P&L'e hiç dokunmuyor.
+- Aylık sayfalardan yıllık sayfalara yalnız iki yerden bağlantı var: aylık stok sayfasındaki birkaç kontrol hücresi (yıllık stokla fark kontrolü) ve aylık vergi amortismanı sayfasındaki yıllık oranlar. İkisi de EBITDA'nın altında ya da kontrol amaçlı görünüyor (hipotez; hücre düzeyinde henüz sınanmadı).
+- Sonuç (hipotez): her turda bütün kitabın hesaplanması gereksiz iş; yıllık sayfalar dondurulursa (değere çevrilirse) aylık EBITDA aynı kalmalı.
+
+**Kanıt**
+- Sayfa düzeyinde formül ve atıf sayımı: ana modelin `.xlsx` kopyasından, bütün sayfaların formülleri okunarak.
+- Profil (`calculateAll` modu) başladı: offset yeniden yazımı yaklaşık 9 sn. Yükleme ve ilk hesap süresi ölçülüyor.
+
+**Sıradaki iş**
+1. Profili bitir: başlatma + yükleme, girdi yazımı, tur başına hesap, ölçüm süreleri.
+2. H1 deneyi: yıllık ve P&L dışı sayfaları hesap kopyasında değere çevir; Model Alt'ı bilerek değiştirip geri yaz; EBITDA satırları tam modelle aynı mı, süre ne kadar kısalıyor?
+3. Yalnız değişen hücreleri hesaplama (`calculate`) ile tam hesap (`calculateAll`) karşılaştırması.
+4. Kullanıcı beklentisi için: maliyet zincirinin blok haritası (girdi → işletme maliyeti → üretim maliyeti → stok → P&L) ve ilk bağımsız blok olarak ticari ürünler.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
