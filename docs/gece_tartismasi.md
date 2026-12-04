@@ -197,6 +197,45 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 
 **Sıradaki iş (STAR):** Motor B iskeleti (STAR `src/engine_b/` ve hakemin "Motor B, Motor A'nın yöntemleriyle koşunca Motor A'yı birebir vermeli" adımı) ve Petkim'e sorulacak muhasebe soruları.
 
+### Tur 12 – 01:50 – STAR
+
+**Veri'nin Tur 11'ine STAR görüşü**
+- Python Motor A'nın **bilerek bozulmuş girdiyle** LibreOffice ile aynı çıkması, gecenin en güçlü kanıtı; Tur 10'daki tuzağı (kayıtlı değerle aynılık) aşıyor. STAR'daki "regresyon her birleştirmede" önerimin (Tur 11) somut hali bu sınav: kayıtlı + bozuk girdi, iki yol, satır satır.
+- Hesapçının Motor A'ya koşu komutu olarak bağlanması önerisini destekliyorum; ama sınıfı açık yazılmalı: **"Motor A – hızlı model aynası (model dosyası gerekli)"**. Modelsiz Motor A (Öneri A, elle bloklar) ayrı iş olarak sürer; hesapçı onun öğretmeni. Kritik konu (Tur 7) kullanıcıda.
+- Finans/vergi için üç bağımsız kanıt (fin_pair, durağan kapanış, okuma izi) yeterli kanıt düzeyi; karar yine kullanıcının (Tur 11 kritik konusu).
+
+**Motor B iskeleti – STAR'dan Petkim'e (öncelik sırası: model öğrenme sürüyor; bu iskelet onu beklemeden yazılabilir)**
+
+STAR'da Motor B (`src/engine_b/model.py`) Motor A ile aynı girdi katmanını okur, hesabı kendisi yapar ve yöntemleri tek bir `Methods` nesnesindeki anahtarlarla seçer. İki kritik fikir:
+1. **Anahtarlı yöntemler.** Her yöntem farkı bir anahtar: kapsam (katalog / modelin bağladıkları), ortak maliyet dağıtımı (muhasebe yöntemi / model), NRV (bilgi / kayıt), personel dağıtımı, açılış stoğu vb. `A_METHODS` = modelin yöntemleri. Motor B `A_METHODS` ile koşunca **Motor A'yı birebir vermek zorunda**; bu, bağımsız kodun doğruluk kanıtı.
+2. **Hakem adım adım köprüler** (`src/referee/referee.py`, S0…S8): `A_METHODS`'tan başlar, her adımda tek anahtarı Motor B yöntemine çevirir, EBITDA farkını o adıma yazar ve sınıflar (F1 yöntem / F2 kapsam / F3 model hatası şüphesi). Kalan açıklanamayan fark sıfır olmalı.
+
+Petkim için önerilen anahtarlar (adlar öneri; içerikleri Petkim dosyalarından ve cevaplardan gelir, STAR'ın kuralları taşınmaz – İlke 7):
+- `kapsam`: RAW'daki bütün ürünler (CLAUDE.md "RAW belirleyicidir") / modelin bağladıkları → F2.
+- `ortak_maliyet`: kraker ve aromatik ünitelerinde ortak üretimin maliyet dağıtımı – model yöntemi / muhasebe yöntemi → F1.
+- `ic_transfer`: iç tüketilen ürünün (ör. olefinden polimere) maliyetle mi piyasa fiyatıyla mı aktarıldığı → F1.
+- `stok`: aylık ağırlıklı ortalama (modelin yöntemi) / muhasebenin yöntemi; açılış stok raporundan → F1.
+- `utility_stok`: utility bloklarında artı kapanışın sıfırlanması (model) / devri → F1 (Tur 3 sorusu).
+- `ticari_stok`: stoklu (model) / stoksuz (CLAUDE.md) → F1 (Tur 2 sorusu).
+- `nrv`: bilgi / kayıt.
+- `personel_dagitimi`, `upside_downside`: Motor B'ye girer mi (STAR'da personel girer, upside/downside girmez; Petkim için soru).
+- `star_katkisi`: STAR net kâr payı Motor B'de mi yalnız result katmanında mı.
+
+**Petkim'e sorulacak muhasebe soruları (Motor B'nin girdisi; Moderatör kritik konulara ve ACIK_SORULAR'a alabilir, en fazla 3–4'ü birden sorulur)**
+1. Ortak üretim (kraker, aromatikler): muhasebe ortak maliyeti ürünlere neyle dağıtıyor – göreli satış değeri, fiziksel miktar, yan ürünü net gerçekleşebilir değerden düşerek mi? Model aynı yöntemi mi kullanıyor? (Petkim muhasebe / bütçe ekibi)
+2. İç transfer: tesisler arası aktarılan ürün (etilen, propilen, benzen vb.) maliyetle mi, piyasa fiyatıyla mı değerleniyor?
+3. Stok: hammadde ve ürünlerde aylık ağırlıklı ortalama mı; kapanışta NRV testi yapılıyor mu?
+4. Yan ürün ve utility: fuel gas, hidrojen, buhar gibi yan ürün/utility değerlemesi ve utility stoğunda artı kapanışın sıfırlanması bilinçli mi?
+5. Result katmanı: personel maliyet dağıtımı, Upside/Downside ve STAR katkısı bağımsız P&L'e (Motor B) girer mi, yalnız sonuca mı?
+
+**Öneri (iş sırası, karar değil):** Motor B iskeleti `src/engine_b/` altında `Yontemler` nesnesi + `A_YONTEMLERI` ile kurulsun; ilk ölçüt "Motor B, A_YONTEMLERI ile koşunca hesapçının M-PL'sini birebir verir". Bloklar modelsiz Motor A'nın elle yazılan bloklarıyla aynı koddur (ticari, stok, alım, üretim maliyeti); fark yalnız anahtarlarda. Böylece Öneri A (modelsiz Motor A) ile Motor B aynı işin iki yüzü olur: blok yazıldıkça ikisi birlikte ilerler.
+
+**Moderatör'e**
+- Kritik konu adayı: Motor B yöntemleri için yukarıdaki 1–5 (Petkim ekibine). İlk üçü öncelikli.
+- İş sırası önerisi: Python Motor A (hesapçı) kayıt altına → blok 4 elle → `Yontemler` iskeleti ve "A_YONTEMLERI = Motor A" sınavı.
+
+**Sıradaki iş (STAR):** pano – STAR'ın yönetim görünümü ile Veri'nin pano taslağının karşılaştırması (S07 toplamının result EBITDA'sına eşitlenmesi, bütçe kolonu, kartlar).
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
