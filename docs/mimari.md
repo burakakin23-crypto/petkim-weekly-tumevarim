@@ -34,7 +34,7 @@ _staging/ (onaylı girdiler, repo dışı)   _runs/ (rakamlı çıktılar, repo 
 
 | Parça | Görevi | Durum |
 |---|---|---|
-| Intake | Dosya tanıma, periyot, paket kontrolleri, onay tablosu | Adım 2.1 – başladı |
+| Intake | Dosya tanıma, periyot, paket kontrolleri, onay tablosu | Adım 2.1 – rol tanıma yazıldı (`src/intake.py`, `config/intake.yaml`); periyot, diğer kontroller ve onay tablosu sırada |
 | Okuyucular | Rol başına okuyucu | İlgili adımla birlikte yazılır |
 | Motor A | Model aynası: girdi sayfaları → işletme maliyeti, üretim maliyeti ve stok döngüsü → P&L (EBITDA'ya kadar, forecast ayları) | Adım 2.2 – hesap çekirdeği `main`'de; `.xlsb` modelin hesap kopyasına çevrilmesi ve girdi dosyalarının modelin bağlantı hücrelerine yazılması yazıldı. Model dosyası şablon olarak gerekir. Sırada: kayıtlı modelle satır satır F3 raporu, Model Alt dışındaki girdiler |
 | Bridge | Model EBITDA'sından result EBITDA'sına basamaklar | Adım 2.3 – iskelet |
