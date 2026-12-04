@@ -73,8 +73,26 @@ def test_run_converges_and_reads_month(tmp_path):
     _model(p)
     out = engine_a.run(p, 2030, 3)
     codes = {i.code for i in out["issues"]}
-    assert "yakinsamadi" not in codes and "model_yakinsamamis" in codes and "offset_yeniden_yazildi" in codes
+    assert "dongu_kapanmadi" not in codes and "model_yakinsamamis" in codes and "offset_yeniden_yazildi" in codes
     lines = {l["label"]: l["value"] for l in out["lines"]}
     assert abs(lines["Birim maliyet"] - 20.0) < 0.01
     assert lines["Üç aylık toplam"] == 7.0
     assert out["pairs"] == 1 and out["rounds"] >= 1
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="hesap motoru yok")
+def test_loop_that_cannot_close_stops_and_is_reported(tmp_path):
+    pytest.importorskip("uno")
+    p = tmp_path / "model.xlsx"
+    _model(p)
+    wb = openpyxl.load_workbook(p)
+    wb["Hesap"]["B1"] = "=A1+1"          # hiçbir zaman kapanmayan döngü
+    wb.save(p)
+    cfg = dict(engine_a.load_config(), blocking_pairs=["z_copy_m"], max_rounds=50, stall_rounds=2)
+    out = engine_a.run(p, 2030, 3, cfg)
+    stuck = [i for i in out["issues"] if i.code == "dongu_kapanmadi"]
+    assert [i.severity for i in stuck] == ["Blocker"] and stuck[0].location == "z_copy_m"
+    assert out["rounds"] == 2
+    cfg["blocking_pairs"] = []
+    out = engine_a.run(p, 2030, 3, cfg)
+    assert [i.severity for i in out["issues"] if i.code == "dongu_kapanmadi"] == ["Warning"]

@@ -71,11 +71,13 @@ def run(model_xlsx, year: int, month: int, config: dict | None = None) -> dict:
         with recalc.Session(work) as s:
             tol = s.number(cfg["tolerance_name"])
             first = s.gap(pairs, tol)
-            rounds, left = s.converge(pairs, tol, cfg["max_rounds"])
-            if first:
-                issues.append(Issue(WARNING, "model_yakinsamamis", f"gelen modelde döngü kapalı değildi; {rounds} turda yakınsatıldı"))
-            if left:
-                issues.append(Issue(BLOCKER, "yakinsamadi", f"döngü {rounds} turda kapanmadı"))
+            rounds, state = s.converge(pairs, tol, cfg["max_rounds"], cfg.get("stall_rounds", 3))
+            if first and rounds:
+                issues.append(Issue(WARNING, "model_yakinsamamis", f"gelen modelde döngü kapalı değildi; {rounds} tur çalıştırıldı"))
+            for name, n in state.items():
+                if n:
+                    sev = BLOCKER if name in cfg.get("blocking_pairs", []) else WARNING
+                    issues.append(Issue(sev, "dongu_kapanmadi", f"{n} hücrede kopya ile yapıştırma alanı farklı kaldı", name))
             rows = s.sheet_values(cfg["pl_sheet"])
     found = month_column(rows, cfg["period_label"], year, month)
     if found is None:

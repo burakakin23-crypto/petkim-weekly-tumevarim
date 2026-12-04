@@ -5,3 +5,7 @@ period_label: Start of period     # ay başlangıçlarının durduğu satırın 
 tolerance_name: Tolerance         # yakınsama toleransı modelin kendi adlandırılmış hücresinden okunur
 scope: m                          # m = aylık model; yıllık model (a) ilk kapsamın dışında
 max_rounds: 200                   # döngü bu kadar turda kapanmazsa Blocker
+stall_rounds: 3                   # toplam fark bu kadar tur üst üste küçülmezse döngü durur
+# Bu çiftler kapanmadan P&L teslim edilmez (Blocker). Diğer çiftlerde açık kalan hücre Warning'dir.
+# Hangi çiftlerin bu listede olacağı kararlaştırılmadı (ACIK_SORULAR.md); şimdilik yalnız üretim maliyeti.
+blocking_pairs: [prodcost_copy_area_m]

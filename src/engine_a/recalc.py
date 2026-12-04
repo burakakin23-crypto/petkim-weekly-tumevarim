@@ -77,29 +77,43 @@ class Session:
         addr = cur.getRangeAddress()
         return [list(r) for r in ws.getCellRangeByPosition(0, 0, addr.EndColumn, addr.EndRow).getDataArray()]
 
-    def gap(self, pairs, tol: float) -> int:
-        """Kopya ile yapıştırma alanı arasında toleransı aşan hücre sayısı."""
-        n = 0
+    def _measure(self, pairs, tol: float) -> tuple[dict[str, int], float]:
+        """Çift başına toleransı aşan hücre sayısı ve bütün çiftlerdeki toplam mutlak fark."""
+        out, total = {}, 0.0
         for copy, paste in pairs:
+            n = 0
             for ra, rb in zip(self.values(copy), self.values(paste)):
                 for x, y in zip(ra, rb):
                     if isinstance(x, float) and isinstance(y, float) and abs(x - y) >= tol:
                         n += 1
-        return n
+                        total += abs(x - y)
+            out[copy] = n
+        return out, total
 
-    def converge(self, pairs, tol: float, max_rounds: int) -> tuple[int, int]:
-        """Makronun yaptığını yapar: kopya → yapıştırma, fark kalmayana kadar. (tur, açık hücre) döndürür."""
-        open_cells = self.gap(pairs, tol)
-        rounds = 0
-        while open_cells and rounds < max_rounds:
+    def open_by_pair(self, pairs, tol: float) -> dict[str, int]:
+        return self._measure(pairs, tol)[0]
+
+    def gap(self, pairs, tol: float) -> int:
+        return sum(self.open_by_pair(pairs, tol).values())
+
+    def converge(self, pairs, tol: float, max_rounds: int, stall_rounds: int = 3) -> tuple[int, dict[str, int]]:
+        """Makronun yaptığını yapar: kopya → yapıştırma, fark kalmayana kadar.
+
+        Toplam fark stall_rounds tur üst üste küçülmezse durur. (tur, çift başına açık hücre) döndürür.
+        """
+        state, best = self._measure(pairs, tol)
+        stalled, rounds = 0, 0
+        while sum(state.values()) and rounds < max_rounds and stalled < stall_rounds:
             for copy, paste in pairs:
                 new = [[x if isinstance(x, float) and isinstance(y, float) else y for x, y in zip(ra, rb)]
                        for ra, rb in zip(self.values(copy), self.values(paste))]
                 self.write(paste, new)
             self.calculate()
             rounds += 1
-            open_cells = self.gap(pairs, tol)
-        return rounds, open_cells
+            state, now = self._measure(pairs, tol)
+            stalled = 0 if now < best else stalled + 1
+            best = min(best, now)
+        return rounds, state
 
     def close(self) -> None:
         try:
