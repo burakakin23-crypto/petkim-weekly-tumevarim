@@ -38,6 +38,7 @@ Kullanıcının "anayasa olarak al" dediği kurallar. Diğer bütün kuralların
 | Kurulum planı ve sırası | `docs/faz2_plan.md` |
 | Koşu yönergeleri | `docs/runbooks/` (şablon: `SABLON.md`) |
 | Kod, testler, ayar dosyaları (kural şeridi) | `src/`, `tests/`, `config/`, `requirements.txt` |
+| Rakam kontrolü (guard) ve izin listesi | `tools/guard.py`; `tools/guard_allow.txt` (gerekirse açılır) |
 | Gerçek girdi, onaylı girdi ve rakamlı koşu çıktısı | `_inputs/`, `_staging/`, `_runs/` (repo dışı, `.gitignore`) |
 | Tanıtılan dosyanın kendisi ve şirket verisi | Sohbete eklenir; repoya girmez (`.gitignore`) |
 
@@ -61,6 +62,8 @@ src/
   intake.py  readers/  engine_a/  engine_b/  bridge.py  referee/  outputs/  run.py
 tests/
 config/
+tools/
+  guard.py
 requirements.txt
 ```
 
@@ -133,6 +136,8 @@ Her input için `inputs/<dosya_adı>.md` açılır. Başlıklar:
 **Başlangıç**
 1. Repoyu oturuma ekle ve klonla (klonluysa `git pull --rebase`).
 2. `CLAUDE.md`, ardından `KARAR_GUNLUGU.md` oku.
+3. Paketleri ve kancaları kur: `pip install -r requirements.txt`, sonra `python3 tools/guard.py install`. Kancalar klonla gelmez; her yeni klonda kurulur.
+4. Gerçek dosya geldiyse `_inputs/` altına koy ve `python3 tools/guard.py index` çalıştır. Okunamayan içerik çıkarsa kullanıcıya bildir.
 
 **Bitiş**
 1. Oturumda alınan kararları tarih ve kısa gerekçeyle `KARAR_GUNLUGU.md`'ye yaz.
@@ -148,6 +153,7 @@ Her input için `inputs/<dosya_adı>.md` açılır. Başlıklar:
   - Dosya baştan yazılmaz; yalnız ilgili satır eklenir ya da değiştirilir (özellikle `KARAR_GUNLUGU.md`).
   - Push reddedilirse yeniden `git pull --rebase`.
   - Çakışmada diğer kişinin satırı silinmez; iki satır birleştirilir. Anlamca çelişiyorsa kullanıcıya sorulur.
+- **Guard:** `tools/guard.py` her commit'i ve commit mesajını tarar; gerçek dosyayı ve gerçek rakamı (yuvarlanmışı ve ölçeklenmişi dahil) engeller. `--no-verify` kullanılmaz. Guard bir rakamı engellerse rakam çıkarılır; rakam gerçek veriden gelmiyorsa ve çakışma tesadüfse `tools/guard_allow.txt`'ye gerekçesiyle eklenir ve değişiklik isteğinde görünür.
 - **Devir paketi:** Eski hesaptaki Petkim çalışması (20.11.2026 devir paketi) yalnız arka plan bilgisidir; ondan bir şey ancak kullanıcı teyidiyle kayda girer (`KARAR_GUNLUGU` "Devir paketi").
 
 ## Dil
