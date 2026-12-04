@@ -225,7 +225,8 @@ def run(model, year: int, month: int, config: dict | None = None, sources=(), lo
             rows[r - 1][c0] = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
     if hesaplanamayan:
         issues.append(Issue(WARNING, "py_pl_hata", f"{pl}: {hesaplanamayan} satır Excel hatası verdi (modelde de hata olabilir)."))
-    return {"lines": pl_lines(rows, c0, r0), "issues": issues, "rounds": tur, "open": acik}
+    return {"lines": pl_lines(rows, c0, r0), "issues": issues, "rounds": tur, "open": acik,
+            "hesapci": h, "sayfalar": sayfalar, "kolon": n2col(c0 + 1)}
 
 
 def main(argv=None) -> int:

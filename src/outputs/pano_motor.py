@@ -1,0 +1,159 @@
+"""Pano – Motor A (Python yolu) sonucundan; Financial Results gerekmez (gece denemesi).
+
+Kaynak yalnız Motor A'nın hesapladığı model hücreleridir: P&L (S07) M-PL'nin ana satırları, üretimden satış
+(S09) M-PL gelir ve satış maliyeti satırları + M- OC satış miktarları, ticari ürünler (S10) M-PL "Trade Goods"
+bölümü + M-Traded G.Calc miktarları. Ürün gruplaması modelin kendi fabrika başlıklarıdır.
+Hammadde (S08) ve bütçe kolonları henüz yok; pano bunu açıkça yazar.
+Rakamlı çıktı yalnız _runs/ altına yazılır; bu dosya rakam içermez.
+
+Kullanım: python -m src.outputs.pano_motor --model MODEL.xlsx --source GIRDI.xlsx … --year Y --month M --version "…" --out _runs/<koşu>/pano.html
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import re
+import sys
+import threading
+from collections import defaultdict
+from pathlib import Path
+
+import yaml
+
+from ..model_kod.hesapci import XErr
+from .pano import AYLAR, CONFIG, render
+
+
+def _sayi(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _etiketler(cells: dict, kolon: str = "D") -> list[tuple[int, str]]:
+    return sorted((int(k[len(kolon):]), " ".join(v.split())) for k, (_, v) in cells.items()
+                  if re.fullmatch(rf"{kolon}\d+", k) and isinstance(v, str) and v.strip())
+
+
+def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg: dict) -> dict:
+    m = cfg["motor"]
+    pl = m["pl_sheet"]
+    et = _etiketler(sayfalar[pl])
+    satir = {}
+    for r, ad in et:
+        satir.setdefault(ad, r)
+    deger = lambda r: _sayi(h.cell(pl, f"{kolon}{r}"))
+
+    pl_rows = [{"ad": ad, "lf": (None if ad not in satir or deger(satir[ad]) is None else deger(satir[ad]) / 1e6),
+                "toplam": ad in m["toplam_satirlari"]} for ad in m["pl_rows"]]
+
+    # miktarlar: "<ürün> Domestic/Export - Sales Quantity"
+    miktar = defaultdict(float)
+    for sh in m["miktar_sayfalari"]:
+        for r, ad in _etiketler(sayfalar.get(sh, {})):
+            mm = re.fullmatch(r"(.+?) (?:Domestic|Export) - Sales Quantity", ad)
+            if mm:
+                miktar[(sh, mm.group(1))] += _sayi(h.cell(sh, f"{kolon}{r}")) or 0.0
+
+    # gelir ve maliyet bölümleri: fabrika başlığı → ürün satırları
+    son_gelir, son_maliyet = satir[m["satis_bolumu_sonu"]], satir[m["maliyet_bolumu_sonu"]]
+    def bolum(bas, son, ek):
+        out, baslik = defaultdict(dict), None
+        for r, ad in et:
+            if not (bas < r < son):
+                continue
+            if ad.endswith(ek):
+                out[baslik][ad[: -len(ek)]] = r
+            elif not ad.startswith("USD"):
+                baslik = ad
+        return out
+    gelir = bolum(0, son_gelir, " - Sales Revenue")
+    maliyet = bolum(son_gelir, son_maliyet, " - Cost of Sales")
+
+    def urun(fab, ad, ticari):
+        ciro = deger(gelir[fab][ad]) or 0.0
+        smm_r = maliyet.get(fab, {}).get(ad)
+        smm = deger(smm_r) if smm_r else None
+        sh = m["miktar_sayfalari"][1 if ticari else 0]
+        hacim = miktar.get((sh, ad))
+        brut = None if smm is None else ciro + smm            # modelde maliyet eksi işaretli
+        return {"ad": ad, "hacim": hacim, "ciro": ciro, "smm": None if smm is None else -smm, "brut": brut,
+                "fiyat": ciro / hacim if hacim else None,
+                "maliyet": (-smm / hacim) if hacim and smm is not None else None}
+
+    uretim, ticari = {}, []
+    for fab, urunler in gelir.items():
+        if fab is None:
+            continue
+        liste = [urun(fab, ad, fab == m["ticari_baslik"]) for ad in urunler]
+        liste = [u for u in liste if u["ciro"] or u["smm"] or u["hacim"]]
+        if fab == m["ticari_baslik"]:
+            ticari = liste
+        elif liste:
+            uretim[fab] = liste
+    get = lambda ad: next((r["lf"] for r in pl_rows if r["ad"] == ad), None)
+    toplam_ciro = sum(u["ciro"] for g in uretim.values() for u in g) + sum(u["ciro"] for u in ticari)
+    toplam_smm = sum(u["smm"] or 0.0 for g in uretim.values() for u in g) + sum(u["smm"] or 0.0 for u in ticari)
+    mutabakat = []
+    ts, tc = get(m["satis_bolumu_sonu"]), get(m["maliyet_bolumu_sonu"])
+    if ts:
+        mutabakat.append(f"Ürün satırlarının cirosu toplam satışların %{100 * toplam_ciro / 1e6 / ts:.1f}'i")
+    if tc:
+        mutabakat.append(f"satış maliyetinin %{100 * -toplam_smm / 1e6 / tc:.1f}'i; kalan ürün dışı satırlar (Petlim, WPP, liman, duruş ve bakım giderleri vb.).")
+    ticari_brut = sum(u["brut"] or 0.0 for u in ticari) if ticari else None
+    ticari_hacim = sum(u["hacim"] or 0.0 for u in ticari) if ticari else None
+    kart = [{"ad": k["ad"], "deger": (deger(satir[k["satir"]]) / 1e6 if k["satir"] in satir and deger(satir[k["satir"]]) is not None else None),
+             "birim": "mUSD"} for k in m["kartlar"]]
+    kart += [{"ad": "Ticari brüt kâr", "deger": None if ticari_brut is None else ticari_brut / 1e3, "birim": "kUSD"},
+             {"ad": "Ticari hacim", "deger": ticari_hacim, "birim": "ton"}]
+    return {
+        "baslik": f"Petkim EBITDA Performance – {AYLAR[month - 1]} {year} Forecast (Motor A)",
+        "pl": [{"ad": r["ad"], "lf": r["lf"]} for r in pl_rows],
+        "toplam_satirlari": m["toplam_satirlari"],
+        "kartlar": kart,
+        "uretim": uretim,
+        "gruplanmamis": [],
+        "ticari": sorted(ticari, key=lambda u: -abs(u["brut"] or 0.0)),
+        "kopru": None,
+        "notlar": ["Kaynak: Motor A (Python yolu); Financial Results kullanılmadı.",
+                   "Ürün grupları modelin fabrika başlıklarıdır.",
+                   "Hammadde (S08) ve bütçe kolonları henüz yok.", ", ".join(mutabakat)],
+        "bulgular": [{"sinif": i.severity, "kod": i.code, "metin": i.message, "yer": i.location or ""} for i in issues],
+        "olusturma": dt.datetime.now().strftime("%d.%m.%Y %H:%M"),
+    }
+
+
+def main(argv=None) -> int:
+    from ..engine_a import py_motor
+    ap = argparse.ArgumentParser(prog="python -m src.outputs.pano_motor")
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--source", action="append", default=[])
+    ap.add_argument("--year", type=int, required=True)
+    ap.add_argument("--month", type=int, required=True)
+    ap.add_argument("--version", required=True)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    sys.setrecursionlimit(200000)
+    threading.stack_size(1 << 29)
+    sonuc = {}
+
+    def is_():
+        r = py_motor.run(a.model, a.year, a.month, sources=a.source, log=lambda x: print(x, flush=True))
+        if r.get("hesapci") is not None:
+            sonuc["data"] = build_data(r["hesapci"], r["sayfalar"], r["kolon"], a.year, a.month, r["issues"], cfg)
+        sonuc["issues"] = r["issues"]
+    th = threading.Thread(target=is_)
+    th.start()
+    th.join()
+    if "data" not in sonuc:
+        for i in sonuc.get("issues", []):
+            print(f"{i.severity:8} {i.code}: {i.message}")
+        return 1
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render(sonuc["data"], f"{out.parent.name} · {a.version}"), encoding="utf-8")
+    print(f"yazıldı: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

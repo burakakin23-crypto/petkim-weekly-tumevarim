@@ -74,10 +74,10 @@ tabs.forEach(([id, ad], i) => {
 // EBITDA / P&L (S07)
 {
   const cards = D.kartlar.map((c) => `<div class="card"><div class="k">${esc(c.ad)}</div><div class="v">${fmt(c.deger, c.birim === "ton" ? 0 : 1)}<span class="u">${esc(c.birim)}</span></div></div>`).join("");
-  const rows = D.pl.map((r) => `<tr class="${["Gross Profit", "EBITDA"].includes(r.ad) ? "total" : ""}"><td>${esc(r.ad)}</td>${td(r.lf, 1)}<td class="na">–</td><td class="na">–</td><td class="na">n.m.</td></tr>`).join("");
+  const rows = D.pl.map((r) => `<tr class="${(D.toplam_satirlari || ["Gross Profit", "EBITDA"]).includes(r.ad) ? "total" : ""}"><td>${esc(r.ad)}</td>${td(r.lf, 1)}<td class="na">–</td><td class="na">–</td><td class="na">n.m.</td></tr>`).join("");
   document.getElementById("s-ozet").innerHTML = `<div class="cards">${cards}</div>
   <div class="box"><h2>P&L (mUSD)</h2><table><tr><th>Kalem</th><th>Latest Forecast</th><th>Budget</th><th>Change</th><th>Change %</th></tr>${rows}</table>
-  <div class="note">Kaynak: Financial Results, gelir tablosu sayfası, koşu ayı kolonu. Sunumdaki ayrıntılı kırılım (hammadde, utility, operasyon gideri; üretim ve ticari EBITDA ayrımı) bağımsız Motor A'nın ilgili blokları kurulunca gelecek.</div></div>`;
+  <div class="note">${D.notlar ? D.notlar.map(esc).join(" ") : "Kaynak: Financial Results, gelir tablosu sayfası, koşu ayı kolonu. Sunumdaki ayrıntılı kırılım (hammadde, utility, operasyon gideri; üretim ve ticari EBITDA ayrımı) bağımsız Motor A'nın ilgili blokları kurulunca gelecek."}</div></div>`;
 }
 
 // Üretim satışı (S09)

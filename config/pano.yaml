@@ -17,3 +17,31 @@ groups:
   Plastics: [PA, PVC]
   Ethylene: [ETILEN, AROMATİK YAĞ, C4, PS PROPİLEN (PSP)]
   Other: [ACN]
+
+# Motor A (Python yolu) panosu – gece denemesi. Etiketler modelin M-PL sayfasındaki adlarıdır (rakam yok).
+# Ürün gruplaması modelin kendi fabrika başlıklarıdır (M-PL), Claude'un gruplaması değildir.
+motor:
+  pl_sheet: M-PL
+  pl_rows:
+    - Total Sales
+    - Total Cost of Sales
+    - Gross Profit/Loss
+    - Marketing, Selling & Distribution Expenses
+    - General Administrative Expenses
+    - Other Income/Expense, net
+    - Petlim - Operating Expenses
+    - WPP - Operating Expenses
+    - Port - Operating Expenses
+    - Equity Pickup - STAR Rafineri
+    - Operating Profit/Loss
+    - Total Depreciation
+    - EBITDA
+  toplam_satirlari: [Gross Profit/Loss, Operating Profit/Loss, EBITDA]
+  satis_bolumu_sonu: Total Sales          # gelir bölümü bu satırda biter
+  maliyet_bolumu_sonu: Total Cost of Sales
+  ticari_baslik: Trade Goods
+  miktar_sayfalari: [M- OC, M-Traded G.Calc]
+  kartlar:
+    - {ad: Toplam EBITDA, satir: EBITDA}
+    - {ad: Brüt kâr, satir: Gross Profit/Loss}
+    - {ad: STAR katkısı, satir: Equity Pickup - STAR Rafineri}
