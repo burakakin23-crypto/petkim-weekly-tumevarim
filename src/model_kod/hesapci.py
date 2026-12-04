@@ -41,9 +41,9 @@ def n2col(n: int) -> str:
 
 _TOK = re.compile(r"""\s*(?:
  (?P<str>"(?:[^"]|"")*")
-|(?P<ref>(?:(?:'(?:[^']|'')+'|\[\d+\][\w .\-]*|[A-Za-z_][\w .\-]*)!)?\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)
+|(?P<ref>(?:(?:'(?:[^']|'')+'|\[\d+\][\w .\-]*|[A-Za-z_][\w .\-]*)!)?(?:\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?[A-Z]{1,3}:\$?[A-Z]{1,3}(?![\w(])))
 |(?P<num>\d+(?:\.\d*)?(?:[Ee][+-]?\d+)?|\.\d+)
-|(?P<fn>[A-Z][A-Z0-9.]*)\(
+|(?P<fn>(?:_xlfn\.)?[A-Z][A-Z0-9.]*)\(
 |(?P<name>[A-Za-z_][\w.]*)
 |(?P<op><=|>=|<>|[-+*/^&=<>(),:%])
 )""", re.X)
@@ -80,6 +80,25 @@ class Range:
     @property
     def shape(self):
         return self.r2 - self.r1 + 1, self.c2 - self.c1 + 1
+
+
+def _pmt(r, n, pv, fv, typ):
+    try:
+        if r == 0:
+            return -(pv + fv) / n
+        return -(pv * (1 + r) ** n + fv) * r / ((1 + r * typ) * ((1 + r) ** n - 1))
+    except ZeroDivisionError:
+        raise XErr("#NUM!")
+
+
+def _seri(d):
+    return float((d - _EXCEL_SIFIR).days)
+
+
+def _tarih(v):
+    if isinstance(v, _dt.datetime):
+        return v
+    return _EXCEL_SIFIR + _dt.timedelta(days=int(_num(v)))
 
 
 def _num(v):
@@ -148,7 +167,10 @@ class Hesapci:
         self.sabit = dict(sabitle or {})
         self.memo = {}
         self.adlar = {}          # tanımlı adlar: ad -> değer
+        self.ad_ref = {}         # tanımlı adlar: ad -> başvuru metni (aralık)
         self._tokcache = {}
+        self._maxrows = {}
+        self.cur = None          # hesaplanan hücre (sayfa, satır, sütun) – ROW() için
 
     def cell(self, sheet, ref):
         ref = ref.replace("$", "")
@@ -158,8 +180,11 @@ class Hesapci:
         if key in self.memo:
             return self.memo[key]
         f, v = self.S.get(sheet, {}).get(ref, (None, None))
-        if sheet in self.hesaplanan and isinstance(f, str) and f.startswith("="):
+        if sheet in self.hesaplanan and isinstance(f, str) and f.startswith("=") and f.strip() != "=":
             self.memo[key] = None        # döngü koruması
+            onceki = self.cur
+            m0 = re.match(r"([A-Z]+)(\d+)", ref)
+            self.cur = (sheet, int(m0.group(2)), col2n(m0.group(1)))
             try:
                 v = self.formul(f[1:], sheet)
                 v = _scalar(v)
@@ -169,7 +194,9 @@ class Hesapci:
                 pass                       # dış bağlantı: önbellek değeri
             except Exception:
                 self.memo.pop(key, None)
+                self.cur = onceki
                 raise
+            self.cur = onceki
             if v is None:
                 v = 0.0
         self.memo[key] = v
@@ -293,10 +320,20 @@ class Hesapci:
                 return t.upper() == "TRUE"
             if t in self.adlar:
                 return self.adlar[t]
+            if t in self.ad_ref:
+                return self.ref(self.ad_ref[t], ham=True) if ":" not in self.ad_ref[t] else self.ref(self.ad_ref[t])
             raise ValueError(f"bilinmeyen ad: {t}")
         raise ValueError(f"beklenmeyen parça: {t}")
 
-    def ref(self, t):
+    def _maxrow(self, sh):
+        m = self._maxrows.get(sh)
+        if m is None:
+            m = max((int(re.sub(r"[A-Z]+", "", k)) for k in self.S.get(sh, {})), default=1)
+            self._maxrows[sh] = m
+        return m
+
+    def ref(self, t, ham=False):
+        """ham=True: değeri değil, aralığı (Range) döndürür – ROW / OFFSET için."""
         if "!" in t:
             sh, a = t.rsplit("!", 1)
             sh = sh[1:-1].replace("''", "'") if sh.startswith("'") else sh
@@ -305,6 +342,12 @@ class Hesapci:
         if re.match(r"\[\d+\]", sh):
             raise _Dis(t)
         a = a.replace("$", "")
+        mc = re.fullmatch(r"([A-Z]+):([A-Z]+)", a)
+        if mc:
+            return Range(self, sh, 1, col2n(mc.group(1)), self._maxrow(sh), col2n(mc.group(2)))
+        if ham and ":" not in a:
+            m1 = re.match(r"([A-Z]+)(\d+)", a)
+            return Range(self, sh, int(m1.group(2)), col2n(m1.group(1)), int(m1.group(2)), col2n(m1.group(1)))
         if ":" in a:
             p, q = a.split(":")
             m1, m2 = re.match(r"([A-Z]+)(\d+)", p), re.match(r"([A-Z]+)(\d+)", q)
@@ -345,6 +388,7 @@ class Hesapci:
                 depth -= 1
 
     def call(self, fn):
+        fn = fn.replace("_xlfn.", "")
         if fn == "IFERROR":
             bas = self.i
             try:
@@ -383,6 +427,28 @@ class Hesapci:
                 v = False
             self.take(")")
             return v
+        if fn in ("ROW", "COLUMN", "OFFSET"):
+            if self.peek()[1] == ")":
+                self.take()
+                return float(self.cur[1] if fn == "ROW" else self.cur[2])
+            if self.peek()[0] != "ref":
+                raise ValueError(f"{fn} yalnız doğrudan başvuruyla destekli")
+            rng = self.ref(self.take()[1], ham=True)
+            if fn != "OFFSET":
+                self.take(")")
+                return float(rng.r1 if fn == "ROW" else rng.c1)
+            rest = []
+            while self.take()[1] == ",":
+                rest.append(None if self.peek()[1] in (",", ")") else _num(_scalar(self.expr())))
+            dr, dc = int(rest[0] or 0), int(rest[1] or 0) if len(rest) > 1 else 0
+            h = int(rest[2]) if len(rest) > 2 and rest[2] is not None else rng.shape[0]
+            w = int(rest[3]) if len(rest) > 3 and rest[3] is not None else rng.shape[1]
+            r1, c1 = rng.r1 + dr, rng.c1 + dc
+            r1, h = (r1 + h + 1, -h) if h < 0 else (r1, h)
+            c1, w = (c1 + w + 1, -w) if w < 0 else (c1, w)
+            if r1 < 1 or c1 < 1 or h == 0 or w == 0:
+                raise XErr("#REF!")
+            return Range(self, rng.sheet, r1, c1, r1 + h - 1, c1 + w - 1)
         a = self.args_raw()
         if fn == "SUM":
             s = 0.0
@@ -401,10 +467,78 @@ class Hesapci:
             for x in a:
                 vals += [v for v in x.flat() if isinstance(v, (int, float))] if isinstance(x, Range) else [_num(x)]
             return (max if fn == "MAX" else min)(vals) if vals else 0.0
-        if fn == "YEAR":
-            v = _scalar(a[0])
-            d = v if isinstance(v, _dt.datetime) else _EXCEL_SIFIR + _dt.timedelta(days=_num(v))
-            return float(d.year)
+        if fn in ("YEAR", "MONTH", "DAY"):
+            d = _tarih(_scalar(a[0]))
+            return float({"YEAR": d.year, "MONTH": d.month, "DAY": d.day}[fn])
+        if fn == "DATE":
+            y, m, g = (int(_num(_scalar(x))) for x in a[:3])
+            y += (m - 1) // 12
+            m = (m - 1) % 12 + 1
+            return _seri(_dt.datetime(y, m, 1)) + g - 1
+        if fn in ("EOMONTH", "EDATE"):
+            d = _tarih(_scalar(a[0]))
+            k = int(_num(_scalar(a[1])))
+            y, m = d.year + (d.month - 1 + k) // 12, (d.month - 1 + k) % 12 + 1
+            if fn == "EOMONTH":
+                y2, m2 = y + m // 12, m % 12 + 1
+                return _seri(_dt.datetime(y2, m2, 1)) - 1
+            gun = min(d.day, (_dt.datetime(y + m // 12, m % 12 + 1, 1) - _dt.timedelta(days=1)).day)
+            return _seri(_dt.datetime(y, m, gun))
+        if fn == "MOD":
+            x, y = _num(_scalar(a[0])), _num(_scalar(a[1]))
+            if y == 0:
+                raise XErr("#DIV/0!")
+            return x - y * (x // y)
+        if fn == "AVERAGE":
+            vals = []
+            for x in a:
+                if isinstance(x, Range):
+                    for v in x.flat():
+                        if isinstance(v, XErr):
+                            raise v
+                        if isinstance(v, (int, float)) and not isinstance(v, bool):
+                            vals.append(float(v))
+                else:
+                    vals.append(_num(_scalar(x)))
+            if not vals:
+                raise XErr("#DIV/0!")
+            return sum(vals) / len(vals)
+        if fn == "SUMPRODUCT":
+            cols = [x.flat() if isinstance(x, Range) else [x] for x in a]
+            s = 0.0
+            for vals in zip(*cols):
+                p = 1.0
+                for v in vals:
+                    if isinstance(v, XErr):
+                        raise v
+                    p *= float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
+                s += p
+            return s
+        if fn in ("PMT", "IPMT", "PPMT"):
+            v = [_num(_scalar(x)) if x is not None else 0.0 for x in a]
+            if fn == "PMT":
+                r, n, pv, fv, typ = (v + [0.0, 0.0])[:5]
+                return _pmt(r, n, pv, fv, typ)
+            r, per, n, pv, fv, typ = (v + [0.0, 0.0])[:6]
+            if typ:
+                raise ValueError("IPMT/PPMT yalnız dönem sonu (type 0) destekli")
+            pmt = _pmt(r, n, pv, fv, 0.0)
+            if per < 1 or per > n:
+                raise XErr("#NUM!")
+            ip = 0.0 if r == 0 else -(pv * (1 + r) ** (per - 1) + pmt * ((1 + r) ** (per - 1) - 1) / r) * r
+            return ip if fn == "IPMT" else pmt - ip
+        if fn in ("ROUNDUP", "ROUNDDOWN"):
+            import math
+            x, k = _num(_scalar(a[0])), int(_num(_scalar(a[1])))
+            f = 10.0 ** k
+            y = abs(x) * f
+            y = math.ceil(y - 1e-9) if fn == "ROUNDUP" else math.floor(y + 1e-9)
+            return math.copysign(y / f, x)
+        if fn in ("RRI", "_xlfn.RRI"):
+            n, pv, fv = (_num(_scalar(x)) for x in a[:3])
+            if n <= 0 or pv == 0:
+                raise XErr("#NUM!")
+            return (fv / pv) ** (1 / n) - 1
         if fn == "ABS":
             return abs(_num(_scalar(a[0])))
         if fn == "ROUND":

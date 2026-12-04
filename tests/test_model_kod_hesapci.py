@@ -35,3 +35,8 @@ def test_sabitle():
 def test_hata_degeri():
     h = _h({"A1": ("=1/0", None)})
     assert isinstance(h.cell("A", "A1"), XErr)
+
+
+def test_ppmt_ipmt():
+    h = _h({"A1": ("=PPMT(0.1,1,1,1000)", None), "A2": ("=IPMT(0.1,1,1,1000)", None), "A3": ("=PMT(0,4,100)", None)})
+    assert abs(h.cell("A", "A1") + 1000) < 1e-9 and abs(h.cell("A", "A2") + 100) < 1e-9 and h.cell("A", "A3") == -25
