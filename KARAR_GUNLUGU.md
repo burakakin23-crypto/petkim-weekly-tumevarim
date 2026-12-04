@@ -262,3 +262,17 @@ Yapılanlar:
 - **Repo görünürlüğü (#48):** repo özel yapılacak; ayarı kullanıcı değiştirir. *Gerekçe:* kullanıcı cevabı.
 - **Kural şeridinin başlangıcı (#49):** kural şeridi input tanıtımı bitince başlar. İlk işin ne olacağı cevaplanmadı; `ACIK_SORULAR.md` #49'da açık. *Gerekçe:* kullanıcı cevabı.
 - **Eski kola atıfların düzeltilmesi (ilk tur):** kullanıcı satırları tek tek soruyor. `CLAUDE.md` giriş paragrafında "tümevarım kolu" yerine "tek projesi" yazıldı; `CLAUDE.md` "Tek repo" maddesi kaldırıldı; 30.11.2026 panel cevaplarındaki "bu repo … koldur; modeli öğrenen kol …" satırı (K5, #25) silindi. Kalan satırlar sorulacak. *Gerekçe:* kullanıcı cevabı.
+
+## Deneme koşusu, ilk halka (04.12.2026)
+
+Kullanıcı Aralık 2026 0+31 v2 setini (RAW dosyaları, Planned dosyaları, Model Alt Çalışması, Gas Power Prices, ana model, Financial Results, STAR modeli ve sonuçları) gönderdi. *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Deneme koşusu:** hesap yalnız oturumda yapılır; repoya kod ya da çıktı girmez. Kural şeridi başlamış sayılmaz; #49'un cevabı (input tanıtımı bitince) geçerlidir.
+- **Adım adım:** ilk halka RAW → Planned → Model Alt Çalışması'dır; sonraki halka ayrıca sorulur.
+- **Sette olmayan dosyalar (deneme koşusu için):** değerleri ana modelin kayıtlı halinden okunur ve çıktıda "modelden alındı" diye işaretlenir.
+- **Ana modelin "Checks" sayfasındaki uyarılar** (stok, üretim maliyeti, ticari ürün stoğu, bilanço) bilinen durumdur; soru açılmadı.
+
+Yapılanlar (kural yazılmadı):
+- Model Alt Çalışması'nın Planned dosyalarına ve Gas Power Prices'a giden doğrudan bağlantıları ile toplam, ortalama ve bölme biçimindeki bağlantıları kaynak dosyalardan yeniden okundu; hepsi dosyadaki kayıtlı değerle aynı. Ağırlıklı ortalama biçimindeki bağlantılar henüz kontrol edilmedi.
+- Satış ve Ticari Bütçe'nin Cost Model RAW'a giden arama bağlantıları ve Hammadde Planı ile Üretim Planı'nın RAW bağlantıları aynı yolla okundu; bir hücre dışında hepsi aynı (`ACIK_SORULAR.md` #68).
+- Model Alt Çalışması'ndaki formüllerin büyük bölümü sette olmayan bütçe modeline bağlı; ayrıca elle girilmiş çok sayıda değer var (`ACIK_SORULAR.md` #69).
