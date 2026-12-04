@@ -32,6 +32,8 @@ Kullanıcının "anayasa olarak al" dediği kurallar. Diğer bütün kuralların
 | Input tanımları | `inputs/<dosya_adı>.md` (input başına tek dosya) |
 | Girdi kontrol listesi (hangi input var, durumu) | `GIRDI_LISTESI.md` |
 | İş sıraları ve bakış açıları | `skills/` (katalog: `skills/README.md`) |
+| Petkim ekibiyle yapılan toplantıların notu | `toplanti/<YYYY-AA-GG>_<konu>.md` (şablon: `toplanti/README.md`) |
+| Kod, testler, ayar dosyaları (kural şeridi; henüz yok) | İlk kod işiyle açılır – "Tek proje, iki şerit" |
 | Tanıtılan dosyanın kendisi ve şirket verisi | Sohbete eklenir; repoya girmez (`.gitignore`) |
 
 ## Klasör yapısı
@@ -44,7 +46,25 @@ GIRDI_LISTESI.md
 inputs/
 skills/
   README.md
+toplanti/
+  README.md
 ```
+
+## Tek proje, iki şerit (04.12.2026)
+
+Petkim haftalık forecast'ı tek projede ve tek repoda (bu repo) yürür; ayrı bir tümden gelim kolu ve ikinci bir repo yoktur. Repo adı değişmez. İki iş türü şeritle ayrılır:
+
+| | Bilgi şeridi (öğrenme) | Kural şeridi (sistem) |
+|---|---|---|
+| İş | Input tanıtımı, yöntem, Petkim ekibine sorular, toplantı notları | Kod, testler, ayar dosyaları, üretilen çıktılar (model, ara çıktı, sunum), ajanlar |
+| Yeri | `inputs/`, `GIRDI_LISTESI.md`, `ACIK_SORULAR.md`, `toplanti/` | İlk kod işiyle açılır |
+| Değişiklik yolu | Doğrudan `main` ("Çalışma düzeni") | Ayrı dal → testler → kullanıcı onayı → `main` |
+| Durum | Yürüyor | Henüz başlamadı |
+
+- **Tek kayıt.** Kararlar yalnız `KARAR_GUNLUGU.md`'de, açık sorular yalnız `ACIK_SORULAR.md`'de, kalıcı kurallar yalnız bu dosyada durur. İkinci bir karar defteri, soru listesi ya da yol haritası açılmaz; cevaplanmış soru yeniden sorulmaz.
+- **Bilgi kurala şöyle dönüşür:** input tanıtımı ya da ekip cevabı → gerekiyorsa kullanıcıya soru → karar (`KARAR_GUNLUGU.md`) → ayrı dal, test ve kullanıcı onayıyla kod. Bilgi şeridindeki bir not tek başına hiçbir rakamı değiştirmez.
+- **Onay yolu.** Soru paneli yalnız cevap toplar; cevap, kullanıcı onu bu projenin sohbetinde onayladığında geçerlidir. GitHub yorumu ya da panel kaydı tek başına onay sayılmaz.
+- **Kural şeridi başlamadan önce kullanıcıya sorulur:** ilk kod işinin ne olacağı; repoya rakam girmesini engelleyen kontrol; testlerde kullanılacak temsili veri; koşu ve girdi onayı düzeni; ajanlar ve iş sırası skill'leri. STAR projesindeki karşılıkları yalnız örnektir; Petkim'e göre yeniden yazılır, STAR'a özgü kural taşınmaz.
 
 ## İsimlendirme
 
@@ -107,14 +127,14 @@ Her input için `inputs/<dosya_adı>.md` açılır. Başlıklar:
 
 ## Çalışma düzeni
 
-- **Git:** Tek dal, `main`. Değişiklik doğrudan `main`'e gider; açık dal bırakılmaz.
+- **Git:** Tek dal, `main`. Değişiklik doğrudan `main`'e gider; açık dal bırakılmaz. Tek istisna kural şerididir ("Tek proje, iki şerit"): kod, test ve ayar dosyası değişikliği ayrı dalda hazırlanır, kullanıcı onayıyla `main`'e girer ve dal silinir.
 - **Eşzamanlı çalışma:** Aynı anda iki oturum çalışabilir.
   - Her yazmadan hemen önce `git pull --rebase`.
   - Değişiklik küçük commit'lerle hemen push edilir.
   - Dosya baştan yazılmaz; yalnız ilgili satır eklenir ya da değiştirilir (özellikle `KARAR_GUNLUGU.md`).
   - Push reddedilirse yeniden `git pull --rebase`.
   - Çakışmada diğer kişinin satırı silinmez; iki satır birleştirilir. Anlamca çelişiyorsa kullanıcıya sorulur.
-- **Birleşme uyumu:** Tümden gelim kolu `petkim-weekly` reposudur ("Petkim Weekly Forecast Automation - Engine"); modeli öğrenen kol odur, bu repo girdilerden sonucu üreten koldur. Başlıklar ve tarih biçimi (GG.AA.YYYY) onunla uyumlu tutulur.
+- **Tek repo (04.12.2026):** Petkim'de tek proje bu repodur ("Tek proje, iki şerit"). Eski tümden gelim reposu (`petkim-weekly`) kaldırılacaktır; oradan bir karar, kayıt ya da kod ancak kullanıcı teyidiyle bu repoya alınır.
 - **Devir paketi:** Eski hesaptaki Petkim çalışması (20.11.2026 devir paketi) yalnız arka plan bilgisidir; ondan bir şey ancak kullanıcı teyidiyle kayda girer (`KARAR_GUNLUGU` "Devir paketi").
 
 ## Dil
