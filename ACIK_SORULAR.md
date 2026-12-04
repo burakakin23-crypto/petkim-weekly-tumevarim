@@ -1,6 +1,6 @@
 # Açık Sorular
 
-Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.2026'da; #4–#6, #8, #9, #11, #13, #14, #16–#20 ile #7, #10, #15, #21–#26, #28, #29, #31, #36–#44 ile #12, #32 30.11.2026'da; #46, #47, #48, #49, #69, #70 04.12.2026'da cevaplandı ve çıktı). Soruların dosyadaki gözlemle birlikte tam metni soru panelindedir: https://claude.ai/artifact/Gn4D82qQUQnFFTSTF8YtwU. Cevaplanan soru buradan çıkar; sonucu `KARAR_GUNLUGU.md`'ye (karar) ya da ilgili `inputs/<dosya_adı>.md`'ye (input bilgisi) yazılır.
+Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.2026'da; #4–#6, #8, #9, #11, #13, #14, #16–#20 ile #7, #10, #15, #21–#26, #28, #29, #31, #36–#44 ile #12, #32 30.11.2026'da; #46, #47, #48, #49, #69, #70, #71, #73, #75 04.12.2026'da cevaplandı ve çıktı). Soruların dosyadaki gözlemle birlikte tam metni soru panelindedir: https://claude.ai/artifact/Gn4D82qQUQnFFTSTF8YtwU. Cevaplanan soru buradan çıkar; sonucu `KARAR_GUNLUGU.md`'ye (karar) ya da ilgili `inputs/<dosya_adı>.md`'ye (input bilgisi) yazılır.
 
 **Etiketler:** `[Kullanıcı]` = kullanıcıyla cevaplanacak · `[Petkim ekibine sorulacak]` = Petkim ekibiyle birlikte cevaplanacak.
 
@@ -27,9 +27,7 @@ Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.202
 | 66 | Toplantı dökümünde geçen "modeldeki manuel artı tutarlar" hangi sayfada? (Inv Inputs'ta elle eklenmiş tutar görülmedi.) (panel SR3) | [Petkim ekibine sorulacak] | Ana model | 04.12.2026 |
 | 67 | Ekim 2026 stok raporları gönderilecek mi? (Model Ekim'e bağlı; gelenler Eylül.) (panel SR4) | [Kullanıcı] | Stok raporları | 04.12.2026 |
 | 68 | Forecast dosyasının "Hammadde" sayfasında etilenin Aralık fiyatı Cost Model RAW'ın "Hammadde Fiyatları" sayfasına bağlı, ama dosyada kayıtlı değer RAW'daki değerle aynı değil. Hangisi geçerli? | [Petkim ekibine sorulacak] (ticaret) | Forecast Planned, Cost Model RAW | 04.12.2026 |
-| 71 | Repoya rakam girmesini engelleyen kontrol (guard) hangisi olsun: STAR'daki yapı mı, eski Petkim reposundaki mi, yeni mi? Eşiklerini kim belirler? | [Kullanıcı] | Kural şeridi | 04.12.2026 |
 | 72 | Testlerde kullanılacak temsili (sentetik) veri nasıl üretilsin; gerçek dosyaların yapısını taşıyan boş kalıplar repoya girebilir mi? | [Kullanıcı] | Kural şeridi | 04.12.2026 |
-| 73 | Koşu ve girdi onayı düzeni nasıl olsun: intake tablosunu kim, hangi ifadeyle onaylar; değişiklik isteklerini kim birleştirir? | [Kullanıcı] | Kural şeridi | 04.12.2026 |
 | 74 | Petkim'de hangi ajanlar ve iş sırası skill'leri açılsın? (STAR'da haftalık koşu, yeni kalem onayı ve motor değişikliği skill'leri ile bağımsız not yazan bir ajan ve bir intake yardımcısı var; yalnız örnektir.) | [Kullanıcı] | Kural şeridi | 04.12.2026 |
-| 75 | Bir koşu için hangi roller zorunlu? (Intake eksik dosyada Blocker verecek; liste şu an boş.) | [Kullanıcı] | Intake | 04.12.2026 |
 | 76 | Intake iki ayrımı içerikten yapamıyor: Üretim Planı'nda RAW ile Planned (sayfa yapıları aynı görünüyor) ve Hammadde Planı Planned (sabit bir işaret bulunamadı). Bu dosyaları birbirinden ayıran kalıcı işaret ne? | [Petkim ekibine sorulacak] (planlama) | Üretim Planı, Hammadde Planı | 04.12.2026 |
+| 77 | Guard kısa rakamları taramıyor (aynı ölçekte dört, ölçekli gösterimde beş anlamlı haneden kısa olanlar). Bu eşikler böyle kalsın mı? | [Kullanıcı] | Guard | 04.12.2026 |

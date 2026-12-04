@@ -16,7 +16,7 @@ Alınan kararlar, tarih ve kısa gerekçeyle. Eski karar silinmez; değiştiğin
 
 ## Devir paketi (24.11.2026)
 
-- Petkim devir paketi (20.11.2026, eski hesaptaki 11.11 çalışması) STAR'daki gibi kullanılır: ham hali repoya girmez. Eski kararlar (K-01…K-20) kullanıcıya tek tek teyit ettirilip bu günlüğe yazılır; eski bulgular ve açık sorular (S-01…S-19) ilgili input tanıtılırken açık soru olur. Eski `ortak-forecast-metodolojisi` skill'i ve CONFIRMED/LIKELY/UNKNOWN/ASSUMPTION etiketleri alınmaz. *Gerekçe:* kullanıcı kararı; STAR tümevarım kolunda aynı yol izlendi.
+- Petkim devir paketi (20.11.2026, eski hesaptaki 11 Kasım çalışması) STAR'daki gibi kullanılır: ham hali repoya girmez. Eski kararlar (K-01…K-20) kullanıcıya tek tek teyit ettirilip bu günlüğe yazılır; eski bulgular ve açık sorular (S-01…S-19) ilgili input tanıtılırken açık soru olur. Eski `ortak-forecast-metodolojisi` skill'i ve CONFIRMED/LIKELY/UNKNOWN/ASSUMPTION etiketleri alınmaz. *Gerekçe:* kullanıcı kararı; STAR tümevarım kolunda aynı yol izlendi.
 
 ## Dönem ve ufuk (24.11.2026)
 
@@ -336,3 +336,15 @@ Yapılanlar:
 - STAR-Weekly-Forecast reposu okundu (yapı, okuyucu sözleşmesi, intake, motorlar, hakem, çıktılar, haftalık koşu skill'i, ajanlar). Kod kopyalanmadı; yalnız parça yapısı ve sözleşmeler Petkim için yeniden yazıldı.
 - İskelet kuruldu: `src/` (ortak sözleşme, intake, okuyucular, Motor A, Motor B, bridge, hakem, çıktılar, koşu), `tests/`, `docs/mimari.md`, `docs/faz2_plan.md`, `docs/runbooks/SABLON.md`. Parçalar henüz hesap yapmaz; hangi adımda kurulacaklarını söyler.
 - **Adım 2.1 başladı (intake, ilk parça):** dosya rolü içerikten tanınır (sayfa adları ve ilk sayfadaki metin işaretleri; dosya adı kullanılmaz), rol tablosu ve paket bulguları üretilir. İmzalar `config/intake.yaml`'da; bugünkü paketten okundu, ekip teyidi yok. Paketteki dosyaların biri dışında hepsi tanındı; yapılamayan iki ayrım ve zorunlu rol listesi açık (`ACIK_SORULAR.md` #75, #76). Periyot okuma ve plandaki diğer intake kontrolleri henüz yazılmadı.
+
+## Kural şeridinin düzeni (04.12.2026)
+
+Kullanıcı cevapları (seçenekli soru paneli, bu projenin sohbeti). *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Mimari isteği onaylandı:** değişiklik isteği 2 kullanıcının açık onayıyla `main`'e birleştirildi.
+- **Onay düzeni (#73):** değişiklik isteğini kullanıcı sohbette açık "onaylıyorum" ifadesiyle onaylar; Claude birleştirir. Onay gelmeden hiçbir istek birleştirilmez. Dalı silmek kullanıcıya kalır (oturumun dal silme yetkisi yok).
+- **Rakam kontrolü (#71):** eski `Petkim-Weekly` reposundaki guard kullanılır (Petkim için yazılmış, testli).
+  - yerine geçer: 04.12.2026 – "eski repodan hiçbir şey alınmaz (#47)" cevabı; Faz 2 planından sonra guard kodu için de değişti. Başka bir şey alınmadı.
+- **Guard kuruldu:** `tools/guard.py` eski repodan değiştirilmeden alındı; testlerindeki bir sentetik değer gerçek bir değerle çakıştığı için değiştirildi. Guard'ın ilk taramada yakaladığı bir tarih yazımı (gün.ay) karar günlüğünde ay adıyla yeniden yazıldı. Gerçek dosyalardan yerel rakam indeksi kurulur (`_staging/`, repo dışı); her commit ve commit mesajı taranır. Bilinen sınırı: kısa (az haneli) rakamlar taranmaz; eşiklerin böyle kalıp kalmayacağı açık (`ACIK_SORULAR.md` #77). Ana modelin `.xlsx` kopyasındaki bir form denetimi ikili olduğu için okunamadı; rakam taşımadığı için indeks bu içerik kabul edilerek kuruldu.
+- **Zorunlu roller (#75):** öğrenme döneminde bir koşu için girdi zinciri (Cost Model RAW, Forecast Planned, Hammadde ve Üretim planları, Gas Power Prices, Model Alt Çalışması) ile ana model ve Financial Results zorunludur; biri gelmezse intake Blocker verir. Model ve sonuç dosyası verilmeyeceği gün liste yeniden sorulur. Hammadde Planı Planned ile Üretim Planı'nın RAW / Planned ayrımı henüz tanınamadığı için bu ikisinin eksikliği yakalanamıyor (`ACIK_SORULAR.md` #76). *Gerekçe:* kullanıcı cevabı.
+

@@ -78,6 +78,7 @@ def test_unreadable_file_is_blocker(tmp_path):
 
 def test_repo_config_loads_and_has_no_figures():
     cfg = intake.load_config()
-    assert "ana_model" in cfg["roles"] and cfg["required_roles"] == []
+    assert "ana_model" in cfg["roles"]
+    assert cfg["required_roles"] and set(cfg["required_roles"]) <= set(cfg["roles"])
     for sig in cfg["roles"].values():
         assert set(sig) <= {"title", "sheets_all", "sheets_none", "sheet_prefix_any", "first_sheet_cells"}

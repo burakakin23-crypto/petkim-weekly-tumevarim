@@ -38,5 +38,14 @@ roles:
     title: STAR Financial Results
     sheets_all: [PL, Margin Template, Crack Margin]
 
-# Bir koşu için zorunlu roller. Boş: hangi rollerin zorunlu olduğu kararlaştırılmadı (ACIK_SORULAR.md #75).
-required_roles: []
+# Bir koşu için zorunlu roller (kullanıcı cevabı, 04.12.2026; öğrenme dönemi).
+# Hammadde Planı Planned ve Üretim Planı'nın RAW / Planned ayrımı henüz tanınamıyor (ACIK_SORULAR.md #76).
+required_roles:
+  - cost_model_raw
+  - forecast_planned
+  - hammadde_raw
+  - uretim_plani
+  - gas_power
+  - model_alt
+  - ana_model
+  - financial_results
