@@ -406,3 +406,12 @@ Değişiklik isteği 8 (intake isteği 3'ün değişikliklerini de içerir). Kur
   - yerine geçer: 04.12.2026 – "ana model yalnız `.xlsb` gelir (#82)".
 - **Nihai amaç (kullanıcı, 04.12.2026):** model ve result verilmez; Claude girdilerden modeli ve result'ı kendisi kurar. Şimdilik modelli denenir; amaç budur.
 
+## Modelli koşu: Aralık 2026 0+31 v2, run3 (04.12.2026)
+
+Kullanıcı: "şimdi modelli çalış, sonra öğreniriz". Koşu modelin `.xlsx` kopyasıyla yapıldı (`.xlsb` dışarıda bırakıldı). Rakamlı çıktı kullanıcıya dosya olarak verildi; repoya girmedi.
+
+- Intake: Blocker yok; Hammadde Planı Planned tanınmadı (#76), Üretim Planı'nda iki dosya (bilinen).
+- Motor A: Model Alt'ın değerleri modele yazıldı, döngü yedi turda modelin toleransıyla kapandı.
+- Köprü: açıklanamayan kalan sıfır.
+- Bulgu: result'ın satış maliyeti satırındaki model terimi Motor A'dan çok küçük bir farkla ayrılıyor (EBITDA'da milyonda birin altında). Döngünün toleransla kapanmasından kaynaklanıyor görünüyor; model hatası değil. Böyle bir farkın nasıl sınıflanacağı açık soru (`ACIK_SORULAR.md` #86).
+
