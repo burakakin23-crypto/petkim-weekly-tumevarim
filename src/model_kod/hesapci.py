@@ -1,0 +1,470 @@
+"""Küçük Excel formül hesaplayıcısı (bağımsız Motor A için).
+
+Kayıtlı modelin formüllerini Python'da hesaplar; LibreOffice gerekmez.
+- `sayfalar`: {sayfa: {hücre: (formül|None, değer)}} – modelden okunan formül ve önbellek değerleri.
+- `hesaplanan`: formülü hesaplanacak sayfalar; diğer sayfaların hücreleri önbellek değeriyle okunur.
+- `sabitle`: {(sayfa, hücre): değer} – hücreyi verilen değere sabitler (ör. döngü yapıştırma alanı).
+Desteklenen işlevler modelde kullanılan alt kümedir; bilinmeyen işlev hata verir (sessiz tahmin yok).
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import re
+
+
+# Excel tarih seri numarasının başlangıcı (1900 sisteminin artık yıl hatası dahil)
+_EXCEL_SIFIR = _dt.datetime(1900, 1, 1) - _dt.timedelta(days=2)
+
+
+class _Dis(Exception):
+    """Dış bağlantı: hücrenin önbellek değeri kullanılır (girdi)."""
+
+
+class XErr(Exception):
+    """Excel hata değeri (#N/A, #DIV/0!, #REF! …)."""
+
+
+def col2n(c: str) -> int:
+    n = 0
+    for ch in c:
+        n = n * 26 + ord(ch) - 64
+    return n
+
+
+def n2col(n: int) -> str:
+    s = ""
+    while n:
+        n, r = divmod(n - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+_TOK = re.compile(r"""\s*(?:
+ (?P<str>"(?:[^"]|"")*")
+|(?P<ref>(?:(?:'(?:[^']|'')+'|\[\d+\][\w .\-]*|[A-Za-z_][\w .\-]*)!)?\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)
+|(?P<num>\d+(?:\.\d*)?(?:[Ee][+-]?\d+)?|\.\d+)
+|(?P<fn>[A-Z][A-Z0-9.]*)\(
+|(?P<name>[A-Za-z_][\w.]*)
+|(?P<op><=|>=|<>|[-+*/^&=<>(),:%])
+)""", re.X)
+
+
+def tokenize(f: str):
+    i, out = 0, []
+    f = f.strip()
+    while i < len(f):
+        m = _TOK.match(f, i)
+        if not m or m.end() == i:
+            if f[i:].strip() == "":
+                break
+            raise ValueError(f"çözülemeyen formül parçası: {f[i:i+30]!r}")
+        for k in ("str", "ref", "num", "fn", "name", "op"):
+            if m.group(k) is not None:
+                out.append((k, m.group(k)))
+                break
+        i = m.end()
+    return out
+
+
+class Range:
+    def __init__(self, ev, sheet, r1, c1, r2, c2):
+        self.ev, self.sheet, self.r1, self.c1, self.r2, self.c2 = ev, sheet, r1, c1, r2, c2
+
+    def rows(self):
+        return [[self.ev.cell(self.sheet, f"{n2col(c)}{r}") for c in range(self.c1, self.c2 + 1)]
+                for r in range(self.r1, self.r2 + 1)]
+
+    def flat(self):
+        return [v for row in self.rows() for v in row]
+
+    @property
+    def shape(self):
+        return self.r2 - self.r1 + 1, self.c2 - self.c1 + 1
+
+
+def _num(v):
+    if isinstance(v, _dt.datetime):
+        return float((v - _EXCEL_SIFIR).days)
+    if isinstance(v, XErr):
+        raise v
+    if isinstance(v, bool):
+        return float(v)
+    if v is None or v == "":
+        return 0.0
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        return float(v)
+    except ValueError:
+        raise XErr("#VALUE!")
+
+
+def _scalar(v):
+    if isinstance(v, Range):
+        if v.shape == (1, 1):
+            return v.ev.cell(v.sheet, f"{n2col(v.c1)}{v.r1}")
+        raise XErr("#VALUE!")
+    return v
+
+
+def _eq(a, b):
+    if isinstance(a, str) or isinstance(b, str):
+        return str(a if a is not None else "").lower() == str(b if b is not None else "").lower()
+    return _num(a) == _num(b)
+
+
+def _crit(c):
+    c = c if c is not None else ""
+    if isinstance(c, str):
+        m = re.match(r"(<=|>=|<>|=|<|>)(.*)", c)
+        if m:
+            op, val = m.groups()
+            try:
+                val = float(val)
+            except ValueError:
+                pass
+        else:
+            op, val = "=", c
+    else:
+        op, val = "=", c
+
+    def t(x):
+        try:
+            if op == "=":
+                return _eq(x, val)
+            if op == "<>":
+                return not _eq(x, val)
+            xv, vv = _num(x), _num(val)
+            return {"<": xv < vv, ">": xv > vv, "<=": xv <= vv, ">=": xv >= vv}[op]
+        except XErr:
+            return False
+    return t
+
+
+class Hesapci:
+    def __init__(self, sayfalar, hesaplanan, sabitle=None):
+        self.S = sayfalar
+        self.hesaplanan = set(hesaplanan)
+        self.sabit = dict(sabitle or {})
+        self.memo = {}
+        self.adlar = {}          # tanımlı adlar: ad -> değer
+        self._tokcache = {}
+
+    def cell(self, sheet, ref):
+        ref = ref.replace("$", "")
+        key = (sheet, ref)
+        if key in self.sabit:
+            return self.sabit[key]
+        if key in self.memo:
+            return self.memo[key]
+        f, v = self.S.get(sheet, {}).get(ref, (None, None))
+        if sheet in self.hesaplanan and isinstance(f, str) and f.startswith("="):
+            self.memo[key] = None        # döngü koruması
+            try:
+                v = self.formul(f[1:], sheet)
+                v = _scalar(v)
+            except XErr as e:
+                v = e
+            except _Dis:
+                pass                       # dış bağlantı: önbellek değeri
+            except Exception:
+                self.memo.pop(key, None)
+                raise
+            if v is None:
+                v = 0.0
+        self.memo[key] = v
+        return v
+
+    # --- ayrıştırma (özyinelemeli iniş) ---
+    def formul(self, text, sheet):
+        kayit = getattr(self, "toks", None), getattr(self, "i", 0), getattr(self, "sh", None)
+        toks = self._tokcache.get(text)
+        if toks is None:
+            toks = self._tokcache[text] = tokenize(text)
+        self.toks, self.i, self.sh = toks, 0, sheet
+        try:
+            v = self.expr()
+            if self.i != len(self.toks):
+                raise ValueError(f"fazla parça: {text[:60]}")
+            return v
+        finally:
+            self.toks, self.i, self.sh = kayit
+
+    def peek(self):
+        return self.toks[self.i] if self.i < len(self.toks) else (None, None)
+
+    def take(self, val=None):
+        t = self.toks[self.i]
+        if val is not None and t[1] != val:
+            raise ValueError(f"beklenen {val}, gelen {t[1]}")
+        self.i += 1
+        return t
+
+    def expr(self):
+        a = self.concat()
+        while self.peek()[1] in ("=", "<>", "<", ">", "<=", ">="):
+            op = self.take()[1]
+            b = self.concat()
+            a, b = _scalar(a), _scalar(b)
+            if isinstance(a, XErr):
+                raise a
+            if isinstance(b, XErr):
+                raise b
+            if op == "=":
+                a = _eq(a, b)
+            elif op == "<>":
+                a = not _eq(a, b)
+            else:
+                x, y = _num(a), _num(b)
+                a = {"<": x < y, ">": x > y, "<=": x <= y, ">=": x >= y}[op]
+        return a
+
+    def concat(self):
+        a = self.add()
+        while self.peek()[1] == "&":
+            self.take()
+            b = self.add()
+            a, b = _scalar(a), _scalar(b)
+            for x in (a, b):
+                if isinstance(x, XErr):
+                    raise x
+            fmt = lambda x: ("" if x is None else (str(int(x)) if isinstance(x, float) and x.is_integer() else str(x)))
+            a = fmt(a) + fmt(b)
+        return a
+
+    def add(self):
+        a = self.mul()
+        while self.peek()[1] in ("+", "-"):
+            op = self.take()[1]
+            b = self.mul()
+            a = _num(_scalar(a)) + _num(_scalar(b)) if op == "+" else _num(_scalar(a)) - _num(_scalar(b))
+        return a
+
+    def mul(self):
+        a = self.pow()
+        while self.peek()[1] in ("*", "/"):
+            op = self.take()[1]
+            b = self.pow()
+            x, y = _num(_scalar(a)), _num(_scalar(b))
+            if op == "*":
+                a = x * y
+            else:
+                if y == 0:
+                    raise XErr("#DIV/0!")
+                a = x / y
+        return a
+
+    def pow(self):
+        a = self.unary()
+        while self.peek()[1] == "^":
+            self.take()
+            a = _num(_scalar(a)) ** _num(_scalar(self.unary()))
+        return a
+
+    def unary(self):
+        if self.peek()[1] == "-":
+            self.take()
+            return -_num(_scalar(self.unary()))
+        if self.peek()[1] == "+":
+            self.take()
+            return self.unary()
+        v = self.atom()
+        if self.peek()[1] == "%":
+            self.take()
+            v = _num(_scalar(v)) / 100
+        return v
+
+    def atom(self):
+        k, t = self.take()
+        if k == "num":
+            return float(t)
+        if k == "str":
+            return t[1:-1].replace('""', '"')
+        if k == "ref":
+            return self.ref(t)
+        if k == "op" and t == "(":
+            v = self.expr()
+            self.take(")")
+            return v
+        if k == "fn":
+            return self.call(t)
+        if k == "name":
+            if t.upper() in ("TRUE", "FALSE"):
+                return t.upper() == "TRUE"
+            if t in self.adlar:
+                return self.adlar[t]
+            raise ValueError(f"bilinmeyen ad: {t}")
+        raise ValueError(f"beklenmeyen parça: {t}")
+
+    def ref(self, t):
+        if "!" in t:
+            sh, a = t.rsplit("!", 1)
+            sh = sh[1:-1].replace("''", "'") if sh.startswith("'") else sh
+        else:
+            sh, a = self.sh, t
+        if re.match(r"\[\d+\]", sh):
+            raise _Dis(t)
+        a = a.replace("$", "")
+        if ":" in a:
+            p, q = a.split(":")
+            m1, m2 = re.match(r"([A-Z]+)(\d+)", p), re.match(r"([A-Z]+)(\d+)", q)
+            return Range(self, sh, int(m1.group(2)), col2n(m1.group(1)), int(m2.group(2)), col2n(m2.group(1)))
+        return self.cell(sh, a)
+
+    # --- işlevler ---
+    def args_raw(self):
+        """Argümanları tembel (ayrıştırma konumu) değil, sırayla hesaplar; IF/IFERROR için ayrı yol."""
+        args = []
+        if self.peek()[1] == ")":
+            self.take()
+            return args
+        while True:
+            if self.peek()[1] in (",", ")"):
+                args.append(None)
+            else:
+                bas = self.i
+                try:
+                    args.append(self.expr())
+                except XErr as e:
+                    self.i = bas
+                    self.skip_arg()
+                    args.append(e)
+            if self.take()[1] == ")":
+                return args
+
+    def skip_arg(self):
+        depth = 0
+        while True:
+            k, t = self.peek()
+            if depth == 0 and t in (",", ")"):
+                return
+            self.i += 1
+            if k == "fn" or t == "(":
+                depth += 1
+            elif t == ")":
+                depth -= 1
+
+    def call(self, fn):
+        if fn == "IFERROR":
+            bas = self.i
+            try:
+                v = _scalar(self.expr())
+                if isinstance(v, XErr):
+                    raise v
+                self.take(",")
+                self.skip_arg()
+                self.take(")")
+                return v
+            except XErr:
+                self.i = bas
+                self.skip_arg()
+                self.take(",")
+                v = 0.0 if self.peek()[1] == ")" else self.expr()
+                self.take(")")
+                return v
+        if fn == "IF":
+            c = _scalar(self.expr())
+            if isinstance(c, XErr):
+                raise c
+            cond = bool(_num(c)) if not isinstance(c, str) else bool(c)
+            self.take(",")
+            if cond:
+                v = 0.0 if self.peek()[1] in (",", ")") else self.expr()
+                if self.peek()[1] == ",":
+                    self.take(",")
+                    self.skip_arg()
+                self.take(")")
+                return v
+            self.skip_arg()
+            if self.peek()[1] == ",":
+                self.take(",")
+                v = 0.0 if self.peek()[1] == ")" else self.expr()
+            else:
+                v = False
+            self.take(")")
+            return v
+        a = self.args_raw()
+        if fn == "SUM":
+            s = 0.0
+            for x in a:
+                if isinstance(x, Range):
+                    for v in x.flat():
+                        if isinstance(v, XErr):
+                            raise v
+                        if isinstance(v, (int, float)) and not isinstance(v, bool):
+                            s += v
+                elif x is not None:
+                    s += _num(x)
+            return s
+        if fn in ("MAX", "MIN"):
+            vals = []
+            for x in a:
+                vals += [v for v in x.flat() if isinstance(v, (int, float))] if isinstance(x, Range) else [_num(x)]
+            return (max if fn == "MAX" else min)(vals) if vals else 0.0
+        if fn == "YEAR":
+            v = _scalar(a[0])
+            d = v if isinstance(v, _dt.datetime) else _EXCEL_SIFIR + _dt.timedelta(days=_num(v))
+            return float(d.year)
+        if fn == "ABS":
+            return abs(_num(_scalar(a[0])))
+        if fn == "ROUND":
+            return round(_num(_scalar(a[0])), int(_num(_scalar(a[1]))))
+        if fn == "N":
+            v = _scalar(a[0])
+            return float(v) if isinstance(v, (int, float)) else 0.0
+        if fn in ("ISERROR", "ISERR"):
+            return isinstance(_scalar(a[0]), XErr)
+        if fn == "AND":
+            return all(_num(_scalar(x)) for x in a)
+        if fn == "OR":
+            return any(_num(_scalar(x)) for x in a)
+        if fn == "LEFT":
+            s = str(_scalar(a[0]) or "")
+            n = int(_num(_scalar(a[1]))) if len(a) > 1 else 1
+            return s[:n]
+        if fn == "SEARCH":
+            i = str(_scalar(a[1]) or "").lower().find(str(_scalar(a[0])).lower(),
+                                                       int(_num(_scalar(a[2]))) - 1 if len(a) > 2 else 0)
+            if i < 0:
+                raise XErr("#VALUE!")
+            return float(i + 1)
+        if fn == "MATCH":
+            look, rng = _scalar(a[0]), a[1]
+            if isinstance(look, XErr):
+                raise look
+            if len(a) < 3 or _num(_scalar(a[2])) != 0:
+                raise ValueError("MATCH yalnız tam eşleşme (0) destekli")
+            for i, v in enumerate(rng.flat()):
+                if not isinstance(v, XErr) and v is not None and _eq(v, look):
+                    return float(i + 1)
+            raise XErr("#N/A")
+        if fn == "INDEX":
+            rng = a[0]
+            r = int(_num(_scalar(a[1]))) if len(a) > 1 and a[1] is not None else 0
+            c = int(_num(_scalar(a[2]))) if len(a) > 2 and a[2] is not None else 0
+            h, w = rng.shape
+            if h == 1 and c == 0 and w > 1:
+                r, c = 1, r
+            r, c = r or 1, c or 1
+            if not (1 <= r <= h and 1 <= c <= w):
+                raise XErr("#REF!")
+            return rng.ev.cell(rng.sheet, f"{n2col(rng.c1 + c - 1)}{rng.r1 + r - 1}")
+        if fn in ("SUMIFS", "SUMIF"):
+            if fn == "SUMIF":
+                cr, crit = a[0], a[1]
+                sr = a[2] if len(a) > 2 else a[0]
+                pairs = [(cr, crit)]
+            else:
+                sr, pairs = a[0], [(a[i], a[i + 1]) for i in range(1, len(a), 2)]
+            tests = [(r.flat(), _crit(_scalar(c))) for r, c in pairs]
+            s = 0.0
+            svals = None
+            for i in range(len(tests[0][0])):
+                if all(t(vals[i]) for vals, t in tests):
+                    if svals is None:
+                        svals = sr
+                    v = svals.ev.cell(svals.sheet, f"{n2col(svals.c1 + i % svals.shape[1])}{svals.r1 + i // svals.shape[1]}")
+                    if isinstance(v, (int, float)) and not isinstance(v, bool):
+                        s += v
+            return s
+        raise ValueError(f"desteklenmeyen işlev: {fn}")
