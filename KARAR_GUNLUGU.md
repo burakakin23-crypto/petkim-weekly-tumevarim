@@ -319,3 +319,20 @@ Yapılanlar (deneme; repoya kod ya da çıktı girmedi, kural yazılmadı):
 - **Sonuç:** 2026'nın bütün aylarında, forecast ayları dahil, aylık modelin bütün sayfaları (girdi, işletme maliyeti, üretim maliyeti, stok, ticari ürün, P&L) dosyadaki kayıtlı değerlerle aynı çıktı. Kayıtlı model kendi formülleriyle tutarlı; elle hesaplama modundan kalan eski değer görülmedi.
 - **Kalan fark:** yalnız 2027'nin son aylarında, finansman ve vergi hesaplarında ve bunlara bağlı özet satırlarda. Kökü tek bir dizi formülü; motor farkı mı model farkı mı olduğu ayrılamadı. Forecast ayının P&L'ini etkilemiyor.
 - Başlık numaraları ve dosya adı okuyan hücreler motorda farklı çıkıyor; hesapla ilgisi yok.
+
+## STAR mimarisinin uyarlanması (04.12.2026)
+
+Kullanıcı kararı; açık onayla verildi. *Gerekçe (hepsi için):* kullanıcı kararı.
+
+- **Karar:** STAR-Weekly-Forecast reposunun mimarisi, kod iskeleti (intake, Motor A, Motor B, bridge, hakem), pano ve runbook yapısı Petkim'e uyarlanarak alınır. STAR'ın eşikleri, hesap eşlemeleri ve sayısal kuralları taşınmaz; Petkim'inkiler Petkim dosyalarından çıkarılır, belirsiz olan kullanıcıya sorulur. Kalıcı kural: `CLAUDE.md` İlke 7; yapı: `docs/mimari.md`.
+  - yerine geçer: eski `Petkim-Weekly` reposundaki K-014 ("STAR'dan yalnız o repoya yazdırılan kadarı benimsenir") ve o repodaki `CLAUDE.md` kural 8. Kullanıcı kararı bu repoya işletti; kayıt burada tutulur ("Tek kayıt").
+- **Kurulum bu repoda:** eski repodan yalnız K-014 ve Faz 2 planı okundu; kurulum ve değişiklik isteği bu repoda yapılır. Faz 2 planı `docs/faz2_plan.md` olarak alındı (kişi adı çıkarıldı; plandaki eski kodların kayıtları alınmadı, ilgili konu adım başında yeniden sorulur).
+  - yerine geçer: 04.12.2026 – "eski repodan hiçbir şey alınmaz (#47)" cevabı; yalnız Faz 2 planı için değişti, başka bir şey alınmadı.
+- **Kural şeridi başladı:** ilk iş `docs/faz2_plan.md` sırasıdır (intake → Motor A → bridge → Motor B → hakem); her adım ayrı değişiklik isteğiyle gelir.
+  - yerine geçer: 04.12.2026 – "kural şeridi input tanıtımı bitince başlar (#49)" ve "deneme koşusu: repoya kod ya da çıktı girmez". Rakamlı çıktı yine repoya girmez (`_runs/`).
+- **Açık kalanlar:** rakam kontrolü (guard), testlerde temsili veri, koşu ve girdi onayı düzeni, ajanlar ve skill'ler cevaplanmadı; `ACIK_SORULAR.md` #71–#74.
+
+Yapılanlar:
+- STAR-Weekly-Forecast reposu okundu (yapı, okuyucu sözleşmesi, intake, motorlar, hakem, çıktılar, haftalık koşu skill'i, ajanlar). Kod kopyalanmadı; yalnız parça yapısı ve sözleşmeler Petkim için yeniden yazıldı.
+- İskelet kuruldu: `src/` (ortak sözleşme, intake, okuyucular, Motor A, Motor B, bridge, hakem, çıktılar, koşu), `tests/`, `docs/mimari.md`, `docs/faz2_plan.md`, `docs/runbooks/SABLON.md`. Parçalar henüz hesap yapmaz; hangi adımda kurulacaklarını söyler.
+
