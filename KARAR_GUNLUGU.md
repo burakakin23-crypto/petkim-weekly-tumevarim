@@ -232,3 +232,20 @@ Panelin 23 sorusunun hepsi cevaplandı; cevaplar bu kez panelin ortak kaydından
 
 - Kullanıcı üç IFRS stok envanter raporunu (hammadde, mamul, yarımamul) gönderdi; dönemleri Eylül 2026. Ekip stok konusunu tanıtacak, kullanıcı toplantı notunu iletecek. Dosyaların yapısı okundu; kart ve kural yazılmadı. *Gerekçe:* kullanıcı talebi.
 - Dönem notu: tanıtım turunun dönemi Kasım 2026 Planned'dı ve ana model Ekim 2026 stok raporlarına bağlı; gelen raporlar Eylül 2026. Fark kullanıcıya bildirildi.
+
+## Stok tanıtımı (04.12.2026)
+
+Kullanıcının sohbette verdiği cevaplar ve talimatlar. *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Stok girdisi (#46):** Üç IFRS stok envanter raporudur (hammadde, mamul, yarımamul). Raporları raporlama ekibi hazırlar; kapanışla birlikte gelir. Kapanış takvimi değişebilir; normal planda ayın ikinci haftasının başında hazır olur.
+- **Kur:** Veriler dönem sonu USD'ye çevrilmiş olarak gelir; Claude ayrıca kur çevrimi yapmaz.
+- **Dahil ve hariç kalemler:** Rapordaki hangi malzemelerin forecast'e girdiği ana modelin Inv Inputs sayfasından anlaşılır.
+- **Eşleme:** Her dönem bağlantılar güncellenir; raporda satır sırasının aynı kalması beklenir, yeni ürünlerin en alta eklenmesi beklenir. Claude sistemi anlar ve ilerletir; hata görürse uyarır.
+- **Fiyat sistemi:** Çok ürünlü gruplarda (ör. AYPE-T) ürünler toplanır; toplam tutardan ortalama fiyat çıkarılır.
+- **Öneri ve soru:** Claude önerisini yapar, ama sonra mutlaka sorar. Sorular panelde öneri ve yorum biçiminde çıkarılır; sonraki toplantıda panelden ilerlenir.
+- **Ürün adı kontrolü:** Ürün grupları için verilen verilerdeki adlar ile raporlamanın verdiği ürün adları karşılaştırılır; hata görülürse sorulur.
+
+Yapılanlar:
+- Üç rapor (Eylül 2026) ve ana modelin Inv Inputs sayfası okundu; link sistemi, grup formülleri ve ad eşleşmesi çıkarıldı. Bulgular kural olarak yazılmadı; 18 soru panelde öneriyle birlikte soruldu (`ACIK_SORULAR.md` #50–#67).
+- 04.12.2026 toplantı dökümü okundu; talimat sayılmadı. Önceki cevaplarla örtüşmeyen iki nokta (haftalık stok güncellemesi, hatada koşunun durup durmayacağı) panelde soruldu.
+- Ana model ve Financial Results yeniden gönderildi; 24.11.2026 dosyalarıyla birebir aynı.
