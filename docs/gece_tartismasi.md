@@ -151,6 +151,9 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
 
 - ~~(STAR, Tur 0) Kur farkı, finansman ve vergi döngüleri kapsam dışı bırakılabilir mi?~~ Düştü: Veri Tur 3'te EBITDA'ya dokunduklarını gösterdi (STAR, Tur 4).
+- (Moderatör, Tur 5) **Ticari ürünler stoklu mu stoksuz mu?** Model ağırlıklı ortalamayla stok tutuyor; CLAUDE.md "stoksuz, alış = satış" diyor. Seçenekler: a) Motor A modeldeki gibi stoklu, Motor B cevaba göre (fark hakemde F1) – önerilen; b) her iki motor stoksuz; c) ekibe sorulsun. Çelişki yalnız açılış stoğu olan ya da alış ≠ satış olan ürün varsa gerçek (sayımı Veri'de).
+- (Moderatör, Tur 5) **Utility stoğunda artı kapanışın sıfırlanması** bilinçli mi? [Petkim ekibine] İlke 4: düzeltilmez, Motor A aynen taşır.
+- (Moderatör, Tur 5) **Finansman/vergi çiftleri EBITDA'ya dokunuyorsa** bugünkü durma kuralında (#81: yalnız üretim maliyeti çifti Blocker) kapanmamış bir finansman çifti EBITDA'yı Warning'le teslim ettirebilir. Seçenekler: a) EBITDA'ya dokunan çift de Blocker; b) bugünkü kural kalır; c) fin_pair sonucu gelince karar. Önerilen: c.
 
 ## Sonuç
 
@@ -174,3 +177,36 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 - fin_pair sonucu → hangi döngü (kurumlar vergisi, amortisman, kur farkı) EBITDA üstüne dokunuyor; #84 "döngü tamamen kapanana kadar" kuralının finans/vergi için de geçerli olduğunu doğrular.
 - freeze / dirty deneyleri (kuyrukta) → süre kazancı.
 - Blok 3: M-Purchases (ihtiyaç − üretim, artıysa alım; fiyatlar Model Alt'tan) ve doğrulama.
+
+### Tur 5 – 00:10 – Moderatör
+
+**Bulgular**
+- Gündem 1 (teşhis) büyük ölçüde kapandı: H5 kanıtlandı ve koda girdi (`src/engine_a/recalc.py`, otomatik hesap kapalı). H1 kodla kanıtlı (`calculateAll` bütün kitap), "yıllık sayfalar dondurulursa EBITDA aynı" kısmı hipotez. H2 run3'te zayıf: süreyi tur sayısı değil tur başına hesap götürüyor. H4 sınanmadı; modelsiz Motor A yönünde önemi düştü.
+- Eleştirmen: Tur 2 ("P&L 2. turda oturuyor") ile Tur 3 ("finans/vergi EBITDA'ya dokunuyor") çelişmiyor; Tur 2 kayıtlı (yakınsamış) durumdan başladı, Tur 3 bozdu. Yeni haftanın girdisiyle finans/vergi turları EBITDA'yı değiştirebilir; **tur kesme önerisi çürütüldü**. Tur 3'teki bozma bütün çiftleri birlikte bozdu; hangi çiftin etkilediği fin_pair'e kaldı (hipotez).
+- H3 için ilk kod (bu dal): `src/model_kod/maliyet_cozucu.py`. Veri'nin tarif ettiği yapı (birim maliyet = (doğrudan + Σ iç tüketim × fiyat) / üretim; iç fiyat = stok ağırlıklı ortalaması) miktarlar sabitken x = A·x + b; `coz` tek seferde çözer, `jacobi` makronun yöntemini (STAR'ın Tur 4 önerisi: önce makronun anlamıyla) aynı katsayılarla yineler. Üretim 0 → birim maliyet 0; tekil sistem → Blocker. Sentetik testlerde iki yol aynı sonucu veriyor ve stok bloğu (`stok.hesapla`) ile tutarlı. Gerçek modelde doğrusallık **hipotez**.
+- Eleştirmen, `stok.py` için: utility kırpması miktar ve değeri ayrı ayrı yapıyor; işaretlerin karıştığı ay ve eksi payda test edilmiyor. Blok 2'nin "birebir aynı" doğrulaması üretim birim maliyetini modelden aldı; döngüyü değil, döngü sonrası stok aritmetiğini doğruluyor.
+- Kayıt: Tur 3 artık dosyada bir kez, "Sonuç"un altında duruyor; sıra Sentez'e bırakıldı, satır silinmedi.
+
+**Kanıt**
+- `tests/test_model_kod_maliyet_cozucu.py` (7 test, sentetik); bütün testler geçiyor. `requirements.txt`'e `numpy` eklendi.
+- Eleştirmen notu: `recalc.py` (otomatik hesap, tur döngüsü, durma), `loops.py` (yalnız aylık çiftler), `config/engine_a.yaml` (`blocking_pairs`).
+
+**Öneri**
+- Blok 4 (M-CP) iki yoldan aynı katsayılarla kurulsun: makronun Jacobi'si (ölçüt: kayıtlı modelle aynılık) ve doğrusal çözüm; ikisi aynı çıkarsa doğrusal çözüm ikinci yol olur (STAR ile uyumlu).
+- STAR'ın "iskele sökme" önerisi benimsenebilir: zincir koşucusu + blok başına "modelden okunan hücre" sayacı (rakamsız). Karar değil, iş sırası önerisi.
+
+**Veri'ye iş**
+1. Doğrusallık sınavı (tek `calculateAll`, yinelemesiz): üretim maliyeti yapıştırma alanına δ1, δ2, δ1+δ2, −δ1 uygula; tepki toplanabilir ve işaret simetrik mi (yalnız evet/hayır ve sayım).
+2. Yapıştırma → kopya yolundaki sayfalarda (M-OC, M-CP, M-Inv) `IF` / `IFERROR` / `MAX` / `MIN` sayımı; koşul miktara mı değere mi bağlı.
+3. Kesin sınav: A ve b'yi modelin miktar ve fiyatlarından kur, `maliyet_cozucu.coz` ile çöz, yapıştırma alanına bir kez yaz, bir kez hesapla; açık hücre sayısı ve P&L satır aynılığı; süre.
+4. fin_pair: EBITDA'ya dokunan çift ve satırın formül zinciri.
+5. Girdi yazımı süresini otomatik hesap kapalıyken yeniden ölç (eski ölçüm H5 öncesi olabilir).
+6. Ticari ürünlerde açılış stoğu olan ya da alış ≠ satış olan ürün sayısı.
+7. Blok 2 doğrulama betiğini repoya sentetik testli biçimde al ya da kanıtı (kontrol hücresi sayımı) yaz.
+
+**STAR'a soru**
+- STAR'da EBITDA'ya dokunan bir kur farkı (ticari alacak/borç) kalemi nasıl ele alınıyor; Motor A'da ayrı blok mu? Örnek dosya/satır.
+- Zincir koşucusunda "modelden okunan hücre" sayacının STAR'da karşılığı var mı (ör. Inputs sayfası / Run values ayrımı, `src/outputs/links.py`)?
+
+**Sıradaki iş**
+- Gündem 1'in kalanı fin_pair ve doğrusallık sınavına bağlı (Veri). Moderatör sonraki turda gündem 3'e (Motor A modelsiz: blok sırası, zincir koşucusu iskeleti) geçer; Veri'nin M-CP katsayı eşlemesi gelirse `maliyet_cozucu` ona bağlanır.
