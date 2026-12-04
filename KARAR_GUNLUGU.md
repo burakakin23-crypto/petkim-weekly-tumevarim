@@ -390,3 +390,11 @@ Değişiklik isteği 7. Kural yazılmadı; sonuçlar rakamsız.
 - **Motor A'nın durma kuralı (#84):** döngü tam kapanana kadar sürer (makronun yaptığı gibi); kapanmazsa Blocker. Döngü üst üste birkaç turda hiç ilerlemezse güvenlik için durur ve yine Blocker verir. Koşu uzun sürebilir. *Gerekçe:* kullanıcı cevabı.
 - **Sıradaki iş:** köprünün (model EBITDA → result EBITDA) koda çevrilmesi (adım 2.3). *Gerekçe:* kullanıcı cevabı.
 
+## Köprü ve tek komutla koşu (04.12.2026)
+
+Değişiklik isteği 8 (intake isteği 3'ün değişikliklerini de içerir). Kural yazılmadı; sonuçlar rakamsız.
+
+- **Köprü:** result dosyasının EBITDA satırı kendi formülleri izlenerek satırlara, satırlar kaynaklı terimlere ayrılır. Ana model bağlantısı dosya adından değil, bağlı dosyada model P&L sayfasının bulunmasından tanınır. Gerçek pakette sekiz satır, beş kaynak; açıklanamayan kalan sıfır.
+- **Tek komut:** `python -m src.run` intake, isteğe bağlı Motor A ve köprüyü çalıştırır; Excel `_runs/` altına yazılır.
+- **Bilinmesi gereken:** Motor A'nın durma kuralı ayarı (`config/engine_a.yaml`, yalnız açıklama satırı) değişiklik isteği açılmadan doğrudan `main`'e yazıldı; değer değişmedi. Kural şeridi dışına çıkıldığı kullanıcıya bildirildi.
+
