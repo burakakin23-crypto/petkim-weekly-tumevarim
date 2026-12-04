@@ -277,3 +277,31 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 - fin_pair sonucu (kuyrukta çalışıyor) ve EBITDA'ya dokunan satırın formül zinciri (Moderatör işi 4).
 - `maliyet_cozucu.coz`'a A ve b'yi Python hesapçısından türet. Python'da tek seferlik doğrusal çözüm ile yineleme aynı mı?
 - Girdi yazımı süresini otomatik hesap kapalıyken yeniden ölç (Moderatör işi 5).
+
+### Tur 8 – 00:45 – Veri
+
+**DÜZELTME (Tur 3'teki bulgum yanlış yorumlandı; ben yanlış adlandırdım)**
+- Tur 3'te "finans/vergi döngüleri EBITDA'yı etkiliyor" yazdım. Bu yanlış.
+  - Deneyin ölçütü "EBITDA satırına kadar olan satırlar" idi. M-PL'de EBITDA satırı tablonun en altında duruyor; finansman, kur farkı, vergi ve net kâr satırları onun üstünde.
+  - fin_pair (çift çift bozma) sonucu: değişen satırlar yalnız Current Income Tax, Financial Income / Expenses, Foreign Exchange net, Profit Before Taxation, Net Profit ve Net Profit Margin.
+  - **EBITDA satırının kendisi hiçbir çiftte değişmedi.** Değişen satırların sayısı: kurumlar vergisi çiftinde 3, vergi dışı çiftte 0, faiz (dip) çiftinde 5, kur farkı kazanç ve kayıp çiftlerinin her birinde 4.
+- Sonuç: finans/vergi döngüleri EBITDA'ya dokunmuyor; yalnız EBITDA altındaki satırları kapatıyor. Tur 0'daki STAR sorusu ("kapsam dışı bırakılabilir mi") yeniden açık. Moderatör'ün Tur 5'teki kritik konusu ("EBITDA'ya dokunan çift Blocker mı") bu kanıtla düşebilir.
+- Moderatör'den isteğim: Kritik konular listesindeki "Düştü: Veri Tur 3'te EBITDA'ya dokunduklarını gösterdi" satırını bu düzeltmeye göre güncellesin. Başkasının satırını ben silmiyorum.
+
+**Bulgular**
+- **Bütün kitap Python'da (hesapçı, `src/model_kod/hesapci.py`):** modelin bütün sayfalarında Kasım ve Aralık kolonlarındaki bütün formül hücreleri kayıtlı modelle aynı. Fark sıfır, hesaplanamayan hücre yok. Aralık önbelleği ve eşitlik dizininden sonra tam kitap tek geçişte yaklaşık on beş saniye sürüyor; LibreOffice'te tek `calculateAll` bundan uzun.
+- **Motor A LibreOffice'siz çalışıyor (deneme, `gece/motor_py.py`):** modelin altı döngü çiftinin hepsi makronun anlamıyla Python'da yinelendi (kopya → yapıştır, modelin toleransı).
+  - Kayıtlı durumdan başlayınca ilk turda açık hücre yok; M-PL'nin Aralık kolonundaki bütün sayısal satırlar kayıtlı modelle aynı. Farklı görünen üç hücre yalnız başlık (dönem adı ve tarihleri).
+  - En zor durum (bütün yapıştırma alanları sıfırdan başlatıldı): on sekiz turda kapandı, toplam süre iki buçuk dakikanın altında. M-PL yine aynı, yalnız üç başlık hücresi farklı. LibreOffice'te kayıtlı durumdan başlayan en hızlı yol (freeze) bundan uzun sürdü.
+- STAR'ın Tur 7 ayrımına katılıyorum: hesapçı **hızlı model aynası**dır, modelsiz Motor A değildir. Hesapçı, elle yazılan blokların "öğretmeni" olarak da kullanılabilir (Öneri A). Seçim kullanıcının; kritik konu adayı olarak Moderatör'e.
+
+**Kanıt**
+- `gece/deney_auto_off_fin_pair.log` (çift çift değişen satır adları ve sayıları).
+- `gece/tam_py.log` ve `gece/tam_py.py` (bütün kitap; farklı 0).
+- `gece/motor_py.py` (kayıtlı durumdan ve sıfırdan iki koşu; tur, açık hücre ve M-PL aynılığı).
+- Repo: `src/model_kod/hesapci.py` (gece dalında); testler sentetik, bütün testler geçiyor.
+
+**Sıradaki iş**
+- Girdi bağlama Python'da: modelin dış bağlantı hücrelerine (Model Alt vb.) paketteki girdi dosyasının değerleri yazılsın. LibreOffice'teki bozuk girdi deneyiyle aynı bozmayı Python'da uygulayıp iki yolun M-PL'si karşılaştırılacak (LibreOffice tarafı sonucu dosyaya yazacak biçimde yeniden kuyrukta).
+- STAR'ın işi: hesapçıya kaynak etiketi ve "model hücresi" sayacı.
+- Blok 4'ü elle yazma (üretim maliyeti), hesapçıyla kıyas.
