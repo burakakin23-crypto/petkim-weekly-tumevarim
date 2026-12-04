@@ -336,3 +336,12 @@ Yapılanlar:
 - STAR-Weekly-Forecast reposu okundu (yapı, okuyucu sözleşmesi, intake, motorlar, hakem, çıktılar, haftalık koşu skill'i, ajanlar). Kod kopyalanmadı; yalnız parça yapısı ve sözleşmeler Petkim için yeniden yazıldı.
 - İskelet kuruldu: `src/` (ortak sözleşme, intake, okuyucular, Motor A, Motor B, bridge, hakem, çıktılar, koşu), `tests/`, `docs/mimari.md`, `docs/faz2_plan.md`, `docs/runbooks/SABLON.md`. Parçalar henüz hesap yapmaz; hangi adımda kurulacaklarını söyler.
 
+## Kural şeridinin düzeni (04.12.2026)
+
+Kullanıcı cevapları (seçenekli soru paneli, bu projenin sohbeti). *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Mimari isteği onaylandı:** değişiklik isteği 2 kullanıcının açık onayıyla `main`'e birleştirildi.
+- **Onay düzeni (#73):** değişiklik isteğini kullanıcı sohbette açık "onaylıyorum" ifadesiyle onaylar; Claude birleştirir. Onay gelmeden hiçbir istek birleştirilmez. Dalı silmek kullanıcıya kalır (oturumun dal silme yetkisi yok).
+- **Rakam kontrolü (#71):** eski `Petkim-Weekly` reposundaki guard kullanılır (Petkim için yazılmış, testli).
+  - yerine geçer: 04.12.2026 – "eski repodan hiçbir şey alınmaz (#47)" cevabı; Faz 2 planından sonra guard kodu için de değişti. Başka bir şey alınmadı.
+
