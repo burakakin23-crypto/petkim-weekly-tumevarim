@@ -276,3 +276,17 @@ Yapılanlar (kural yazılmadı):
 - Model Alt Çalışması'nın Planned dosyalarına ve Gas Power Prices'a giden doğrudan bağlantıları ile toplam, ortalama ve bölme biçimindeki bağlantıları kaynak dosyalardan yeniden okundu; hepsi dosyadaki kayıtlı değerle aynı. Ağırlıklı ortalama biçimindeki bağlantılar henüz kontrol edilmedi.
 - Satış ve Ticari Bütçe'nin Cost Model RAW'a giden arama bağlantıları ve Hammadde Planı ile Üretim Planı'nın RAW bağlantıları aynı yolla okundu; bir hücre dışında hepsi aynı (`ACIK_SORULAR.md` #68).
 - Model Alt Çalışması'ndaki formüllerin büyük bölümü sette olmayan bütçe modeline bağlı; ayrıca elle girilmiş çok sayıda değer var (`ACIK_SORULAR.md` #69).
+
+## Deneme koşusu, ikinci tur (04.12.2026)
+
+Kullanıcı cevapları. *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Model dosyaları öğrenmek içindir:** ana model ve sonuç dosyaları şimdilik yalnız öğrenmek için verildi; normal koşuda yalnız girdiler verilecek. Aylık girdi de girdi sayılır. (#69'un bütçe modeliyle ilgili kısmı cevaplanmadı; açık.)
+- **Sıra:** önce Model Alt Çalışması yeniden hesaplanır, sonra diğer halkalara geçilir.
+- **Yapı bağlantılardan öğrenilir:** Cost Model RAW'daki "Actual" sayfasının nasıl okunacağını Claude dosyanın bağlantılarından çıkarır.
+
+Yapılanlar (deneme; repoya kod ya da çıktı girmedi, kural yazılmadı):
+- Cost Model RAW'ın iç yapısı formüllerden okundu: toplam sayfa, "Actual" ile "Forecast" sayfalarının miktarlarını toplar ve fiyatı miktar ağırlıklı ortalamayla alır; "Actual" sevkiyat sayfasından, "Forecast" ürün grubu sayfalarından beslenir. Planned dosyası yalnız toplam sayfayı ve hammadde fiyatları sayfasını okur.
+- Model Alt Çalışması bağımsız bir hesap motoruyla baştan hesaplandı. Fark yalnız tek türde çıktı: sette olmayan bütçe modelini arama ve koşullu toplama formülleriyle okuyan hücreler dosyada sıfır kayıtlı. Ana model bu hücrelerin hiçbirine bağlı değil. Diğer bütün formüller kayıtlı değerle aynı.
+- Model Alt → ana model: ana model Model Alt'ı yalnız üç girdi sayfasında okur (alımlar ve operasyon girdilerinde forecast ayları, ticari ürünlerde yılın bütün ayları); doğrudan bağlantıların hepsi Model Alt'taki değerle aynı.
+- Ana modelin diğer dış bağlantıları sayfa sayfa çıkarıldı (stok, sabit gider, gerçekleşen finansallar, ekonomik varsayımlar, işletme sermayesi tarafı); bunlar `GIRDI_LISTESI.md` #18–#26 ile örtüşüyor, yeni satır eklenmedi.
