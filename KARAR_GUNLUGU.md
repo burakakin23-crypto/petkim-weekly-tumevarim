@@ -378,3 +378,12 @@ Kullanıcı kurulumun sürmesini istedi ("Petkim'in kendi modeline göre motorla
 - **Koşu mevcut verilerle (kullanıcı cevabı):** sıradaki iş sorusuna kullanıcı "mevcut verilerle koşuyu yapamıyor musun, geçen haftayı da bu kabul et" dedi. Yeni haftanın girdisini modele yazan adım bu yüzden bugünkü paketle sınanıyor; ayrı bir geçen hafta seti beklenmiyor. *Gerekçe:* kullanıcı cevabı.
 - **Model biçimi (#82):** ana model yalnız `.xlsb` gelir. Motor A'nın `.xlsb` dosyasını hesaplayabilmesi gerekiyor; çeviride adlandırılmış alanlar kayboluyor, adlar ham kayıtlardan geri yazılarak çözülecek. *Gerekçe:* kullanıcı cevabı.
 
+## Motor A: girdi yazımı ve xlsb model (04.12.2026)
+
+Değişiklik isteği 7. Kural yazılmadı; sonuçlar rakamsız.
+
+- **xlsb:** ana model `.xlsb` olarak verildiğinde Motor A onu hesap kopyasına çevirir; adlandırılmış alanlar özgün dosyanın ham kayıtlarından geri yazılır. Çözülen adlar kullanıcının `.xlsx` kopyasındakilerle karşılaştırıldı: bir ondalık yazımı dışında hepsi aynı.
+- **Girdi yazımı:** Model Alt'ın değerleri modelin bağlantı hücrelerine yazılır; hangi bağlantının Model Alt'ı gösterdiği içerikten bulunur.
+- **Mevcut verilerle koşu:** Model Alt değerleri önce bilerek değiştirilerek yazıldı (P&L'in yüzü aşkın satırı değişti), sonra dosyadaki gerçek değerleri yazıldı. Model yakınsatılınca on turda P&L'in bütün satırları kayıtlı modelle aynı çıktı.
+- **Gözlem (soru açıldı, `ACIK_SORULAR.md` #84):** P&L tuttuktan sonra da üretim maliyeti döngüsünde birkaç düzine hücre modelin toleransının üstünde kalıyor ve yavaş kapanıyor. Bugünkü ayarla Motor A bu döngü tam kapanmadan teslim etmez; koşu uzar.
+
