@@ -400,4 +400,6 @@ Değişiklik isteği 8 (intake isteği 3'ün değişikliklerini de içerir). Kur
 - **Tek komut:** `python -m src.run` intake, isteğe bağlı Motor A ve köprüyü çalıştırır; Excel `_runs/` altına yazılır.
 - **Bilinmesi gereken:** Motor A'nın durma kuralı ayarı (`config/engine_a.yaml`, yalnız açıklama satırı) değişiklik isteği açılmadan doğrudan `main`'e yazıldı; değer değişmedi. Kural şeridi dışına çıkıldığı kullanıcıya bildirildi.
 - **Tam koşu (Motor A ile) ve xlsb sorunu:** `.xlsb` modelle tam koşu denendi. Köprü kapandı, ama Motor A sonuç vermedi: hesap motoru `.xlsb`'yi çevirirken adlandırılmış alan kullanan formüllerin içine adın yerine hata yazıyor; adları sonradan geri yazmak bu formülleri düzeltmiyor. Motor A bu durumu artık Blocker olarak bildiriyor. `.xlsx` kopyasıyla Motor A çalışıyor. Çözüm yolu açık soru (`ACIK_SORULAR.md` #85).
+- **Köprü isteği onaylandı:** değişiklik isteği 8 (intake isteği 3'ün değişiklikleri dahil) kullanıcının açık onayıyla `main`'e birleştirildi.
+- **#85 cevaplanmadı:** kullanıcı yol seçmek yerine "model vermezsem girdisini mi vermem lazım?" diye sordu; cevap sohbette verildi, #85 açık kaldı.
 
