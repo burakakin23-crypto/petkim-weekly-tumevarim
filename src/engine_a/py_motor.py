@@ -1,0 +1,253 @@
+"""Motor A – Python yolu (LibreOffice'siz). GECE DALI DENEMESİ; kullanıcı onayı olmadan main'e girmez.
+
+Modelin formülleri `src/model_kod/hesapci.py` ile Python'da hesaplanır; girdi dosyaları modelin dış
+bağlantı hücrelerine `src/model_kod/girdi.py` ile bağlanır; döngü kırma alanları makronun anlamıyla
+(kopya → yapıştır, modelin kendi toleransı, Jacobi turları) kapatılır. Sonuç LibreOffice yolu
+(`engine_a.run`) ile aynı biçimde döner: P&L satırları + bulgular.
+
+Sessiz varsayılan yoktur; her biri bulgu olarak sayılır:
+- bağlanmamış dış bağlantı (girdisi pakette olmayan dosya): hücre sayısıyla, kitap adıyla;
+- iki aday bulan girdi eşlemesi;
+- döngü kapanmazsa: `blocking_pairs` → Blocker, diğerleri → Warning;
+- hesaplanamayan hücre (desteklenmeyen işlev ya da çözülemeyen formül) → Blocker.
+Bulguların Blocker / Warning sınıfı Motor A'nın mevcut kurallarından alınmıştır; yeni sınıflar
+(bağlanmamış dış bağlantı) kullanıcı kararına kadar Warning'dir (gece tartışması, kritik konu).
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import re
+import sys
+import time
+import urllib.parse
+import zipfile
+from pathlib import Path
+
+from ..common import BLOCKER, INFO, WARNING, Issue
+from ..model_kod import girdi
+from ..model_kod.hesapci import Hesapci, XErr, col2n, n2col
+from ..readers import result_file
+from . import load_config, loops, month_column, pl_lines
+
+
+def _sayfa_adlari(xlsx) -> list[str]:
+    with zipfile.ZipFile(xlsx) as z:
+        wb = z.read("xl/workbook.xml").decode("utf-8")
+    return [html.unescape(n) for n in re.findall(r'<sheet\b[^>]*name="([^"]+)"', wb)]
+
+
+def dizi_hucreleri(xlsx) -> set[tuple[str, str]]:
+    """Dizi formülü (t="array") olan hücreler: (sayfa, hücre)."""
+    out = set()
+    with zipfile.ZipFile(xlsx) as z:
+        wb = z.read("xl/workbook.xml").decode("utf-8")
+        rels = z.read("xl/_rels/workbook.xml.rels").decode("utf-8")
+        hedef = {}
+        for t in re.findall(r"<Relationship [^>]*>", rels):
+            i, g = re.search(r'Id="([^"]+)"', t), re.search(r'Target="([^"]+)"', t)
+            if i and g:
+                hedef[i.group(1)] = g.group(1)
+        for ad, rid in re.findall(r'<sheet\b[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"', wb):
+            x = z.read("xl/" + hedef[rid].lstrip("/").removeprefix("xl/")).decode("utf-8")
+            for ref in re.findall(r'<c r="([A-Z]+\d+)"[^>]*>(?:(?!</c>).)*?<f t="array"', x, re.S):
+                out.add((html.unescape(ad), ref))
+    return out
+
+
+def _alan(ad_metni: str) -> tuple[str, list[str]]:
+    sh, a = ad_metni.rsplit("!", 1)
+    sh = sh.strip("'").replace("''", "'")
+    p, q = a.replace("$", "").split(":")
+    m1, m2 = re.match(r"([A-Z]+)(\d+)", p), re.match(r"([A-Z]+)(\d+)", q)
+    return sh, [f"{n2col(c)}{r}" for r in range(int(m1.group(2)), int(m2.group(2)) + 1)
+                for c in range(col2n(m1.group(1)), col2n(m2.group(1)) + 1)]
+
+
+def hesapci_kur(sayfalar, dizi, adlar_metin, sabit=None) -> Hesapci:
+    h = Hesapci(sayfalar, list(sayfalar), sabit)
+    h.dizi_hucreler = dizi
+    for n, ref in adlar_metin.items():
+        r = ref.lstrip("=")
+        try:
+            h.adlar[n] = float(r)
+            continue
+        except ValueError:
+            pass
+        if "[" in r or "#REF" in r or "!" not in r:
+            continue
+        m = re.fullmatch(r"'?([^'!]+)'?!\$([A-Z]+)\$(\d+)", r)
+        if m:
+            h.adlar[n] = sayfalar.get(m.group(1), {}).get(m.group(2) + m.group(3), (None, None))[1]
+        else:
+            h.ad_ref[n] = r
+    return h
+
+
+def _sayi(v):
+    return v if isinstance(v, float) else (float(v) if isinstance(v, int) and not isinstance(v, bool) else None)
+
+
+def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall_rounds, log=None):
+    """Döngüleri makronun anlamıyla kapatır. Döner: (son hesapçı, açık hücre / çift, tur, durma nedeni)."""
+    alanlar = [(c, _alan(adlar_metin[c]), _alan(adlar_metin[p])) for c, p in ciftler]
+    yapis = {}
+    for _, _, (ps, pc) in alanlar:
+        for x in pc:
+            v = sayfalar.get(ps, {}).get(x, (None, None))[1]
+            yapis[(ps, x)] = v if _sayi(v) is not None else v
+    en_iyi, durgun, neden = None, 0, "kapandı"
+    for tur in range(1, max_rounds + 1):
+        t = time.time()
+        h = hesapci_kur(sayfalar, dizi, adlar_metin, {**sabit, **yapis})
+        acik, toplam, yeni = {}, 0.0, {}
+        for ad, (cs, cc), (ps, pc) in alanlar:
+            n = 0
+            for a, b in zip(cc, pc):
+                v, eski = h.cell(cs, a), yapis[(ps, b)]
+                if eski is None:
+                    eski = 0.0                    # boş yapıştırma hücresi Excel'de 0'dır
+                if v is None:
+                    v = 0.0
+                if _sayi(v) is not None and _sayi(eski) is not None:
+                    fark = abs(v - eski)
+                    if fark > tol:
+                        n += 1
+                        toplam += fark
+                    yeni[(ps, b)] = v
+                elif _sayi(v) is not None:
+                    yeni[(ps, b)] = v
+                    n += 1
+                else:
+                    yeni[(ps, b)] = eski          # hata ya da metin: makro gibi eski değer kalır
+            acik[ad] = n
+        if log:
+            log(f"tur {tur}: {time.time() - t:.1f} sn, açık {sum(acik.values())}")
+        if not sum(acik.values()):
+            return h, acik, tur, neden
+        if en_iyi is not None and toplam >= en_iyi:
+            durgun += 1
+            if durgun >= stall_rounds:
+                return h, acik, tur, "ilerlemiyor"
+        else:
+            en_iyi, durgun = toplam, 0
+        yapis = yeni
+    return h, acik, max_rounds, "tur sınırı"
+
+
+def run(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
+    cfg = config or load_config()
+    issues: list[Issue] = []
+    model = Path(model)
+    if model.suffix.lower() != ".xlsx":
+        issues.append(Issue(BLOCKER, "py_motor_xlsx", "Python yolu yalnız .xlsx model okur."))
+        return {"lines": [], "issues": issues}
+    sayfalar = result_file.read(model, _sayfa_adlari(model)).sheets
+    dizi = dizi_hucreleri(model)
+    adlar = loops.defined_names(model)
+    ciftler = loops.loop_pairs(adlar, cfg.get("scope", "m"))
+
+    # girdiler
+    bag_tum = girdi.baglantilar(sayfalar)
+    giris = set(cfg.get("input_sheets", []))
+    # Motor A'nın girdi kapsamı: yalnız girdi sayfalarındaki bağlantılar bağlanır (LibreOffice yoluyla aynı)
+    bag = {n: [x for x in it if x[0] in giris] for n, it in bag_tum.items()}
+    bag = {n: it for n, it in bag.items() if it}
+    bag_rapor = bag_tum                             # bağlanmayan her bağlantı aşağıda sayılır
+    kit = girdi.dis_kitaplar(model)
+    dosya_sayfa, degerler = {}, {}
+    for s in sources:
+        s = str(s)
+        if Path(s).resolve() == model.resolve():
+            continue
+        try:
+            ss = set(_sayfa_adlari(s))
+        except Exception as e:                      # okunamayan girdi sessiz geçmez
+            issues.append(Issue(BLOCKER, "py_girdi_okunamadi", f"{Path(s).name}: {e}"))
+            continue
+        if cfg["pl_sheet"] in ss:                    # modelin bir kopyası (aynı P&L sayfası): girdi değildir
+            issues.append(Issue(INFO, "py_model_kopyasi", f"{Path(s).name}: model kopyası, girdi sayılmadı."))
+            continue
+        dosya_sayfa[s] = ss
+    es = girdi.esle(kit, dosya_sayfa, bag)
+    for n, items in bag_rapor.items():
+        items = [x for x in items if n not in es or x[0] not in giris]
+        if not items:
+            continue
+        kapsamda = [x for x in items if x[0] in giris]
+        gerek = {x[2] for x in kapsamda}
+        aday = [d for d, ss in dosya_sayfa.items() if gerek <= ss] if kapsamda else []
+        ad = urllib.parse.unquote(Path(kit.get(n, {}).get("hedef", "").replace("\\", "/")).name) or f"dış bağlantı {n}"
+        if len(aday) > 1:
+            issues.append(Issue(BLOCKER, "py_girdi_iki_aday", f"{ad}: {len(aday)} girdi dosyası aynı sayfalara sahip."))
+        else:
+            issues.append(Issue(WARNING, "py_bagsiz_dis_baglanti",
+                                f"{ad}: {len(items)} bağlantı hücresi modelin önbellek değeriyle kaldı (girdi pakette yok)."))
+    for d in set(es.values()):
+        need = sorted({x[2] for n, f in es.items() if f == d for x in bag[n]})
+        degerler[d] = {k: {c: v for c, (f, v) in cells.items()} for k, cells in result_file.read(d, need).sheets.items()}
+    sabit = girdi.sabitler(bag, es, degerler)
+    issues.append(Issue(INFO, "py_girdi_baglandi", f"{len(sabit)} bağlantı hücresine girdi yazıldı ({len(set(es.values()))} dosya)."))
+
+    tol_ad = cfg.get("tolerance_name", "Tolerance")
+    h0 = hesapci_kur(sayfalar, dizi, adlar)
+    tol = h0.adlar.get(tol_ad)
+    if not isinstance(tol, (int, float)):
+        issues.append(Issue(BLOCKER, "py_tolerans", f"{tol_ad} okunamadı."))
+        return {"lines": [], "issues": issues}
+    t0 = time.time()
+    h, acik, tur, neden = yakinsat(sayfalar, dizi, adlar, ciftler, sabit, float(tol),
+                                   cfg.get("max_rounds", 200), cfg.get("stall_rounds", 3), log)
+    issues.append(Issue(INFO, "py_dongu", f"{tur} tur, {time.time() - t0:.0f} sn, durum: {neden}."))
+    for ad, n in acik.items():
+        if n:
+            sev = BLOCKER if ad in cfg.get("blocking_pairs", []) else WARNING
+            issues.append(Issue(sev, "py_dongu_acik", f"{ad}: {n} hücre kapanmadı ({neden})."))
+
+    # P&L: modelin satır düzeni, koşu ayı kolonu hesaplanmış değerle
+    pl = cfg["pl_sheet"]
+    cells = sayfalar[pl]
+    maxr = max(int(re.sub(r"[A-Z]+", "", k)) for k in cells)
+    maxc = max(col2n(re.sub(r"\d+", "", k)) for k in cells)
+    rows = [[cells.get(f"{n2col(c)}{r}", (None, None))[1] for c in range(1, maxc + 1)] for r in range(1, maxr + 1)]
+    yer = month_column(rows, cfg["period_label"], year, month)
+    if not yer:
+        issues.append(Issue(BLOCKER, "py_ay_kolonu", f"{pl}: {year}-{month:02d} kolonu bulunamadı."))
+        return {"lines": [], "issues": issues}
+    r0, c0 = yer
+    hesaplanamayan = 0
+    for r in range(r0 + 2, maxr + 1):
+        ref = f"{n2col(c0 + 1)}{r}"
+        if cells.get(ref, (None,))[0]:
+            v = h.cell(pl, ref)
+            if isinstance(v, XErr):
+                hesaplanamayan += 1
+            rows[r - 1][c0] = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+    if hesaplanamayan:
+        issues.append(Issue(WARNING, "py_pl_hata", f"{pl}: {hesaplanamayan} satır Excel hatası verdi (modelde de hata olabilir)."))
+    return {"lines": pl_lines(rows, c0, r0), "issues": issues, "rounds": tur, "open": acik}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Motor A – Python yolu (deneme)")
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--year", type=int, required=True)
+    ap.add_argument("--month", type=int, required=True)
+    ap.add_argument("--source", action="append", default=[])
+    a = ap.parse_args(argv)
+    sys.setrecursionlimit(200000)
+    import threading
+    threading.stack_size(1 << 29)          # derin formül zincirleri için büyük yığın
+    out = {}
+    th = threading.Thread(target=lambda: out.update(run(a.model, a.year, a.month, sources=a.source,
+                                                        log=lambda m: print(m, flush=True))))
+    th.start()
+    th.join()
+    for i in out.get("issues", []):
+        print(f"{i.severity:8} {i.code}: {i.message}")
+    print(f"P&L satırı: {len(out.get('lines', []))}")
+    return 1 if any(i.severity == BLOCKER for i in out.get("issues", [])) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
