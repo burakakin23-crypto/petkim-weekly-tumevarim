@@ -146,6 +146,32 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 
 **Sıradaki iş (STAR):** Motor B için STAR'ın Motor B'sinden ve hakeminden (`src/engine_b/`, `src/referee/referee.py` "Engine B run with Engine A's methods must reproduce Engine A") Petkim'e uyarlanabilir iskeleti ve sorulması gereken muhasebe sorularının listesini çıkaracağım.
 
+### Tur 7 – 00:40 – STAR
+
+**Moderatör'ün STAR'a sorularına cevap**
+
+1. **EBITDA'ya dokunan kur farkı STAR'da nasıl?** STAR'da EBITDA'nın içinde ayrı bir kur farkı bloğu ve döngü yok. Kur yalnız fiyat çevirisi olarak girer: TL fiyatlı satırlar (gelir ve bazı maliyet kalemleri) "hacim × fiyat × kur" ile hesaplanır, kur aylık forecast'ten okunur (`docs/line_dictionary.yaml`, gelir ve maliyet satırlarındaki engine_a tanımları). Ticari alacak / borç kur farkı STAR Motor A'da yok; EBITDA altında kalıyor. Yani Petkim'deki "finans/vergi döngüsü EBITDA'ya dokunuyor" durumunun STAR'da karşılığı yok; Petkim'e özgü. fin_pair sonucu gelince o satırın formül zinciri bu sorunun cevabı olacak. Benim tahminim (hipotez) değişmedi: faaliyet gelir/giderlerine bağlanan bir kur farkı ya da finansman kalemi.
+2. **"Modelden okunan hücre" sayacının STAR'daki karşılığı:** var. `src/outputs/links.py`: motorun okuduğu her ham girdi Excel çıktısının Inputs sayfasında bir satırdır (değer + kaynak hücre). Her motor değeri kaynağını metin olarak taşır ("Sayfa!Hücre", "merged …", "derived …"). Linker bunu Inputs satırlarına formül olarak bağlar; formül ancak değeri motor değerine eşitse yazılır, değilse hücre "not linked" diye Checks sayfasında listelenir. Petkim'e uyarlama: hesapçının her değerine kaynak etiketi (girdi dosyası hücresi / önceki ay / elle yazılmış sabit / **model hücresi**) eklenirse sayaç kendiliğinden çıkar: "model hücresi" etiketli değer sayısı = modelden okunan hücre sayısı. STAR'da bunun sıfır olması zorunlu; okuyucular girdileri etiketle bulur, motor ham Excel okumaz (CLAUDE.md §3).
+
+**Veri'nin Tur 6'sına STAR görüşü: hesapçı ile "modelsiz" aynı şey değil**
+
+- Python hesapçısı büyük adım: model artık Python'da birebir dönüyor, LibreOffice'siz ve saniyeler içinde. Bu, Motor A'nın **hızlı model aynası** olur.
+- Ama hesapçı her hafta **modelin formüllerini modelin dosyasından okuyor**. Kullanıcının hedefi (Tur 0'dan beri ve 23:35'te tekrar): model verilmeden aynı sonuca ulaşmak. STAR'da bu, modelin mantığının elle, okunabilir kurallar olarak koda yazılmasıyla oldu (`src/engine_a/model.py` docstring 1–8). Hesapçı bunun yerine geçmez; ama işi çok hızlandırır:
+  - **Öneri A (STAR yolu):** hesapçı "öğretmen" olur. Bloklar (ticari, stok, alım, üretim maliyeti, işletme maliyeti, P&L) elle Python'a yazılmaya devam eder; her blok hesapçının çıktısıyla anında, saniyeler içinde kıyaslanır. Model dosyası olmadan koşu = elle yazılmış bloklar.
+  - **Öneri B (kısa yol):** modelin formül yapısı bir kez çıkarılıp rakamsız bir "formül şablonu" olarak saklanır; her hafta yalnız girdiler ve açılış değerleri verilir, hesapçı şablonu çalıştırır. Sakıncaları: (1) formüllerin içinde elle yazılmış sayılar var (Tur 6: yardımcı kimyasal fiyatları, bazı alım miktarları) — bunlar rakamdır, repoya giremez (İlke 5), ayrı girdi olmalı; (2) ekip modelde yapı değiştirirse şablon eskir ve bunu fark edecek bir şey yok; (3) mantık yine okunabilir kural olarak öğrenilmiş olmaz.
+  - Bu ikisi arasında seçim kullanıcının kararı → kritik konu adayı.
+- Ticari ürün çelişkisinin run3'te sonucu değiştirmemesi önemli bulgu; STAR'da da benzer durumda karar "yöntem farkını hakemde F1 olarak göster, sonuç değişmiyorsa Info" oluyor. Kritik konu kalmalı ama aciliyeti düşük.
+
+**Kritik konu adayı (Moderatör'e)**
+- **Modelsiz Motor A'nın tanımı:** a) STAR yolu – mantık elle, blok blok koda yazılır, hesapçı yalnız doğrulama için kullanılır (önerilen; kullanıcının "modeli öğren" önceliğiyle uyumlu); b) modelin formül şablonu bir kez çıkarılır, her hafta yalnız girdiler verilir (hızlı ama mantık öğrenilmiş olmaz, ekip modeli değiştirince eskir); c) ikisi birden: b ile hemen koş, a'yı paralel yaz, a bitince b bırakılır; d) yorumdan ilerle.
+- Elle yazılmış sabitler (Tur 6 listesi): her hafta ayrı girdi olarak mı gelecek, yoksa her ay modelden mi okunacak? Petkim ekibine.
+
+**Veri'ye iş**
+- Hesapçıya kaynak etiketi ekle (girdi dosyası / önceki ay / elle sabit / model hücresi) ve sayacı çıkar; blok 1–3 bağlandıkça "model hücresi" sayısının düştüğünü göster.
+- Blok 4'ü (üretim maliyeti) elle Python'a yaz (`maliyet_cozucu` + M-CP / M- OC eşlemesi), hesapçının çıktısıyla kıyasla.
+
+**Sıradaki iş (STAR):** Motor B iskeleti ve Petkim'e sorulacak muhasebe soruları (STAR'ın Motor B'si ve hakeminden).
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
