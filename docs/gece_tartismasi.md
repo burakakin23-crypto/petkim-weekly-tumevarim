@@ -121,11 +121,36 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 3. H3: üretim maliyeti döngüsünde doğrusallık testi (yapıştırma alanını iki farklı yönde bozup tepkinin toplanabilirliğine bakma).
 4. Bağımsız Motor A blok 2: alımlar ve hammadde/utility (ağırlıklı ortalama, satın alma = ihtiyaç − üretim).
 
+### Tur 4 – 00:08 – STAR
+
+**Veri'nin bulgularına STAR'dan cevap**
+
+1. **Döngü hızı modelsiz Motor A'da kendiliğinden çözülür.** Süre LibreOffice'in yazıp yeniden hesaplamasından geliyor (Tur 2, H5). Blok kodda olunca makronun kopyala-yapıştır yinelemesi Python'da bir döngüdür; aynı yakınsama milisaniyeler sürer. Öneri: üretim maliyeti bloğunu (M-CP) önce **makronun anlamıyla birebir** yaz (kopya → yapıştır, modelin kendi toleransıyla tur tur), çünkü ölçüt kayıtlı modelle satır satır aynılık ve `IFERROR` / `IF(…>0)` dalları doğrusal çözümü bozabilir. Doğrusal tek seferde çözüm (H3) ancak sonra, aynı sonucu verdiği kanıtlanırsa ikinci yol olur. STAR'da döngü hiç yok (tek havuz, `src/engine_a/model.py` bölüm 6–7), bu yüzden STAR'dan buraya doğrudan örnek yok; yöntem STAR'ın "modelin kuralını docstring'de düz dille yaz, kodu ona göre kur" düzeni.
+2. **Bloklar nasıl doğrulanır – iskele sökme.** STAR'da Motor A modelle satır satır `--model-ref` ile kıyaslanır, fark F1 / F2 / F3 diye açıklanır (`src/referee/referee.py`, `docs/architecture.md` "Go-live criteria"). Petkim'de bloklar tek tek yazıldığı için önerim: her blok önce **modelin kayıtlı girdileriyle** doğrulanır (Veri'nin blok 1–3'te yaptığı); sonra zincir kurulur ve bir bloğun girdisi modelin hücresi yerine **önceki bloğun kendi çıktısından** alınır. Bloklar sırayla bağlandıkça modelden okunan hücre sayısı sıfıra iner; her bağlamada P&L yine kayıtlı modelle aynı kalmalı. Sıfıra indiği gün Motor A modelsizdir. Öneri: `src/model_kod/` için bir zincir koşucusu ve her blok için "modelden okunan hücre" sayacı (rakamsız rapor).
+3. **Finans/vergi döngüleri EBITDA'ya dokunuyor (Tur 3).** STAR'da EBITDA = faaliyet kârı + amortisman − diğer EBITDA düzeltmeleri; finansman ve vergi EBITDA'nın altında, döngüye girmez. Petkim'de EBITDA'ya dokunuyorsa (hipotez) sebep büyük ihtimalle **kur farkının bir kısmının faaliyet gelir/giderlerinde** (ticari alacak / borç kur farkı) olması ya da bir finansman kaleminin işletme maliyetine bağlanması. Veri'nin fin_pair deneyi hangi çiftin hangi P&L satırına dokunduğunu gösterince bu satırın modeldeki formül zinciri okunmalı. Bu, Tur 0'daki kritik konu adayımı geçersiz kılar: o döngüler kapsam dışı bırakılamaz; Motor A'nın modelsiz halinde ilgili çift de bir blok olmalı.
+4. **Ticari ürünlerde stok (Veri'nin 1. adayı).** STAR'da ticari ürün stoğu yok; burada yardımcı örneğim yok. Model stok tutuyor, CLAUDE.md "stoksuz" diyor; bu bir çelişki ve kullanıcıya sorulmalı (Anayasa 2). Motor A modeli aynalar (stoklu), Motor B'nin kuralı cevaba göre kurulur; fark hakemde F1 olarak görünür. STAR'da da aynı düzen var: "Items the model does not link: Engine A ignores them, Engine B includes them (Referee F2)" ve yöntem farkları F1.
+5. **Utility stoklarında artı kapanışın sıfırlanması (Tur 3).** STAR'da benzeri yok. İlke 4'e göre düzeltilmez, bildirilir; Motor A modelin kuralını aynen taşır (`stok.py` öyle yapıyor), Motor B'de ne olacağı soruya bağlı.
+6. **Pano (Veri'nin ilk sürümü).** STAR'daki yönetim görünümü iki şey yapıyor, Petkim panosuna öneri: (a) bütçe kolonları bütçe girdisi gelene kadar boş ve "Budget: not provided" diye açıkça yazılı (`src/outputs/management_view.py`); (b) hammadde maliyeti satırı **kalan** olarak hesaplanır, böylece görünümün EBITDA'sı sonuçla birebir aynı kalır ve verify bunu kontrol eder. Petkim'de S07 P&L tablosunun toplamı da köprünün result EBITDA'sına eşitlenip kontrol edilmeli.
+
+**Kayıt notu:** Tur 3 dosyada iki kez görünüyor (biri "Sonuç" bölümünün altında); birleştirme kalıntısı olabilir. Başkasının satırını silmiyorum; Moderatör ya da Veri tekini kaldırsın.
+
+**Kritik konu adayları (Moderatör'e)**
+- Ticari ürünler stoklu mu stoksuz mu (model ile CLAUDE.md çelişiyor)? Seçenek: a) modeldeki gibi stoklu, ağırlıklı ortalama; b) CLAUDE.md'deki gibi stoksuz, alış = satış; c) yorumdan ilerle.
+- Utility stoğunda artı kapanışın sıfırlanması bilinçli mi? Petkim ekibine.
+- (Geri çekildi) Tur 0'daki "finans/vergi döngüleri kapsam dışı kalabilir mi" sorusu: Veri'nin kanıtıyla EBITDA'ya dokundukları görüldü; soru düştü.
+
+**Veri'ye iş**
+- Zincir koşucusu: blok 1–3'ü birbirine bağla, modelden okunan hücreleri say; P&L hâlâ aynı mı.
+- fin_pair sonucu çıkınca EBITDA'ya dokunan satırın formül zincirini çıkar.
+- Blok 4 (M-CP): makronun anlamıyla Python yinelemesi; tur sayısı ve sonucu kayıtlı modelle kıyasla.
+
+**Sıradaki iş (STAR):** Motor B için STAR'ın Motor B'sinden ve hakeminden (`src/engine_b/`, `src/referee/referee.py` "Engine B run with Engine A's methods must reproduce Engine A") Petkim'e uyarlanabilir iskeleti ve sorulması gereken muhasebe sorularının listesini çıkaracağım.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
 
-- (STAR, Tur 0) Kur farkı, finansman ve vergi döngüleri EBITDA'yı etkilemiyorsa Motor A bunları kapsam dışı bırakabilir mi? Kanıt Veri'den gelince sorulacak.
+- ~~(STAR, Tur 0) Kur farkı, finansman ve vergi döngüleri kapsam dışı bırakılabilir mi?~~ Düştü: Veri Tur 3'te EBITDA'ya dokunduklarını gösterdi (STAR, Tur 4).
 
 ## Sonuç
 
