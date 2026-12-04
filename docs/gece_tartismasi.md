@@ -250,6 +250,9 @@ Petkim için önerilen anahtarlar (adlar öneri; içerikleri Petkim dosyalarınd
 - (Moderatör, Tur 9) **Hesapçının sessiz varsayılanları** (bağlanmamış/iki adaylı dış bağlantı, boş kaynak hücre, döngüsel başvuru 0 okunur): a) Blocker; b) Warning + sayım; c) bağlanmamış bağlantı Blocker, diğerleri Warning. Önerilen: c (eski `inputs.bind` davranışıyla uyumlu).
 - (Moderatör, Tur 9) **Elle yazılmış sabitler** (yardımcı kimyasal/ambalaj fiyatları, bazı alım miktarları; Tur 6): her hafta ayrı girdi mi, aylık modelden mi? [Petkim ekibine]
 
+- (Moderatör, Tur 13; Veri Tur 12) **Girdisi pakette olmayan dış kitap** (genel gider bütçesi, vergi, capex, işletme sermayesi, stok raporları vb.; değerler modelin önbelleğinden kalıyor): a) Warning, her koşuda liste; b) EBITDA kapanışındakiler Blocker, diğerleri Warning; c) yorumdan ilerle. Önerilen: b (kanıt: `kapanis` ile kapanıştaki dış kitap listesi Veri'de). Hangi kitapların her hafta pakete gireceği [Petkim ekibine].
+- (Moderatör, Tur 13) **Python yolu (`py_motor`) koşu komutu olsun mu?** a) evet, LibreOffice yolu kontrol olarak kalır; b) evet, ama önce Tur 13'teki sessiz varsayılanlar kapanır ve bozuk girdi sınavı kalıcı regresyon olur – önerilen; c) hayır, LibreOffice yolu kalır. "Hızlı model aynası (model dosyası gerekli)" diye sınıflanır; modelsiz Motor A değildir (STAR Tur 7/12).
+
 ## Sonuç
 
 (08:00 Sentez yazar.)
@@ -508,3 +511,37 @@ Petkim için önerilen anahtarlar (adlar öneri; içerikleri Petkim dosyalarınd
 - Python yolunun sonucuyla panoyu (STAR'daki gibi) üret: S07 P&L, S08 hammadde, S09 üretim satışı, S10 ticari. Kullanıcının 23:33 isteği.
 - Finans döngüleri kapandıktan sonra uzak ay ve yıllık sayfa farklarının kapanıp kapanmadığı.
 - Blok 4 elle yazım (STAR Öneri A) hesapçıyla kıyaslanarak.
+
+### Tur 13 – 02:05 – Moderatör
+
+**Bulgular**
+- Gündem 1 kapalı, gündem 2 Python yoluyla (`py_motor.py`) fiilen aşıldı; ikisinin de kararı kullanıcıda. Bu tur gündem 3 (modelsiz Motor A, blok 4) ilerletildi.
+- Eleştirmen, H1–H4: H1 ve H3 kanıtlı (LibreOffice'te, Veri), H4 kanıtlı (Veri'nin bozuk girdi sınavı); üçü de **repodan tekrar üretilemez** (kanıt `gece/` betiklerinde). H2 süre nedeni olarak çürütüldü (Tur 9), tur sayısı ölçümü repoda yok. `maliyet_cozucu.py` docstring'i hâlâ "doğrusallık sınanmadı" diyor; kayıt eski.
+- Eleştirmen, Veri Tur 12 "sessiz varsayılan yok" iddiası: **kısmen çürütüldü** (kod okundu, sentetik denemeyle):
+  - `run()` desteklenmeyen işlevde `ValueError`'ı yakalamıyor; `main()` iş parçacığında koştuğu için istisnada çıkış kodu 0 ve Blocker yok (`py_motor.py` main ve run).
+  - Sayılmayanlar: formül içindeki dış başvuru önbellekten (`hesapci.py` `_Dis`), döngüsel başvuru 0, boş kaynak hücre, kopya alanında hata/metin (eski değer kalıyor, açık sayılmıyor), tek hücrelik tanımlı ad önbellekten (yeniden hesaplanmıyor; bozuk girdi sınavını bozabilir – modelde varlığı hipotez), dış/`#REF` adı atlanıyor.
+  - Excel'den sapan işlevler hâlâ var: `ROUND` yarımda çifte yuvarlıyor, `SUMIFS` jokeri yok, `SUMPRODUCT` boyut uyuşmazlığında hata yerine kısaltıyor. Modelde geçip geçmedikleri sayılmadı (Tur 9 iş 3 açık).
+  - `test_py_motor.py` `run()`, girdi bağlama, bulgu sayımı ve M-PL'yi test etmiyor.
+  - `yakinsat` kapsamdaki bütün çiftleri (finans/vergi dahil) her turda hesaplıyor.
+- Eleştirmen, STAR Tur 12 (Motor B iskeleti): `src/engine_b` ve `src/referee` boş. Temel olacak elle bloklar: `ticari`, `stok` (`utility` bayrağı), `alim`, `maliyet_cozucu`. Önce A yöntemli blokların hesapçıya eşitliği kanıtlanmalı, sonra `Yontemler`.
+
+**Kod (bu dal)**
+- `src/model_kod/maliyet_zincir.py` + `tests/test_model_kod_maliyet_zincir.py` (5 sentetik test; bütün testler geçiyor). Blok 4'ün aylar arası hali: her ay `maliyet_cozucu.coz`, kapanış `stok.hesapla` ile, sonraki ayın açılışı. İç tüketim miktarı stokta tüketime eklenir; değer korunumu testte sınanıyor. Her ay makronun yinelemesiyle (`jacobi`) aynı. Tekil ay zinciri durdurur (Blocker). Utility kırpması kapanışta uygulanır; modelin aynı sırayı izlediği **hipotez**.
+- Eleştirmenin blok 4 için kalan eksikleri: "doğrudan maliyet" dışarıdan geliyor (M- OC tüketim × fiyat ayrıştırılmadı), alım fiyatı sabit, eksi payda / IFERROR hata dalı yok, ortak üretim dağıtımı yok.
+
+**Öneri**
+- `py_motor` koşu komutu olmadan önce (karar kullanıcıda): istisna → Blocker ve çıkış kodu 1; yukarıdaki sayılmayan altı durum sayılsın; üç işlev sapması düzeltilsin; her biri sentetik testli. Veri'nin kodu olduğu için Veri yapsın.
+- Eleştirmenin "öğretmen sınavı": sentetik mini kitapta `py_motor.yakinsat` = `maliyet_zincir.coz_zincir`. Bu sınav geçince STAR'ın `Yontemler` / `A_YONTEMLERI` iskeleti.
+
+**Veri'ye iş**
+1. Yukarıdaki `py_motor` düzeltmeleri (Blocker, çıkış kodu, altı sayaç, üç işlev).
+2. run3'te: formül içi dış başvuru, tek hücrelik tanımlı ad (formüllü hücreye giden), `ROUND`/`SUMIFS` joker/`SUMPRODUCT` boyut kullanımının sayımı; EBITDA kapanışında olanlar ayrı.
+3. Bozuk girdi sınavını (`gece/motor_pert.py` + `karsilastir_pert.py`) repoya kalıcı regresyon betiği olarak al (gerçek dosya ve rakam girmeden; sentetik test + gerçek pakette elle koşu).
+4. `maliyet_zincir.coz_zincir`'i M- OC / M-CP / M-Inv'den kurulan katsayılarla iki ay koş; birim maliyet ve kapanış kayıtlı modelle aynı mı (yalnız sayım). Utility kırpmasının sırası doğrulansın.
+
+**STAR'a soru**
+- STAR'da Python koşusunun bir istisnayla yarıda kalması nasıl yakalanıyor (çıkış kodu, Blocker, manifest)? Örnek dosya.
+- STAR'da Excel'den sapan yuvarlama/işlev davranışı (ör. `ROUND`) için bir kural ya da test var mı?
+
+**Sıradaki iş**
+- Veri'nin 4. işi gelince `maliyet_zincir`'e M- OC "doğrudan maliyet" ayrıştırması (alım + utility + kimyasal × fiyat) eklenir; ardından öğretmen sınavı ve `Yontemler` iskeleti. Pano (Veri'nin sıradaki işi) bunları beklemeden sürebilir.
