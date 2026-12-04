@@ -50,6 +50,7 @@ STAR tümevarım reposundan (`star-weekly-tumevarim`) şunlar alındı; içerikl
 - **İki kol:** Petkim'in tümden gelim kolu (ana modeli tanıtıp modelden sonuca giden ayrı repo) vardır. Repo adı ve birleşme uyumu kullanıcıya soruldu. *Gerekçe:* kullanıcı cevabı.
   - yerine geçer: 24.11.2026 – tümden gelim kolu "Petkim Weekly Forecast Automation - Engine" adıyla yürüyor (kullanıcının verdiği ad). GitHub repo adı ve birleşme uyumu (başlıklar, tarih biçimi) henüz cevaplanmadı.
   - yerine geçer: 24.11.2026 – tümden gelim kolunun GitHub reposu `petkim-weekly` (kullanıcı "petkim weekly" yazdı; tireli yazım teyit edilmedi). Başlıklar ve tarih biçimi (GG.AA.YYYY) birleşme için o kolla uyumlu tutulur. *Gerekçe:* kullanıcı cevabı ("olabilir").
+  - yerine geçer: 04.12.2026 – Petkim tek projede ve tek repoda (bu repo) yürür; ayrı tümden gelim kolu yürütülmez, `petkim-weekly` reposu kaldırılacak. Bkz. "Tek proje, iki şerit (04.12.2026)". *Gerekçe:* kullanıcı kararı.
 
 ## İlk talimat (md. 1–32) (24.11.2026)
 
@@ -249,3 +250,11 @@ Yapılanlar:
 - Üç rapor (Eylül 2026) ve ana modelin Inv Inputs sayfası okundu; link sistemi, grup formülleri ve ad eşleşmesi çıkarıldı. Bulgular kural olarak yazılmadı; 18 soru panelde öneriyle birlikte soruldu (`ACIK_SORULAR.md` #50–#67).
 - 04.12.2026 toplantı dökümü okundu; talimat sayılmadı. Önceki cevaplarla örtüşmeyen iki nokta (haftalık stok güncellemesi, hatada koşunun durup durmayacağı) panelde soruldu.
 - Ana model ve Financial Results yeniden gönderildi; 24.11.2026 dosyalarıyla birebir aynı.
+
+## Tek proje, iki şerit (04.12.2026)
+
+- **Tek proje, tek repo:** Petkim haftalık forecast'ı yalnız bu repoda yürür; repo adı değişmez. Ayrı bir tümden gelim kolu ve ikinci repo yürütülmez; `petkim-weekly` reposu kaldırılacak. *Gerekçe:* kullanıcı kararı (04.12.2026; STAR projesinde aynı gün verilen "iki ayrı sistem geliştirilmez" kararının Petkim'e uygulanması). Bu kaydın `main`'e girmesi kullanıcının değişiklik isteğini birleştirmesiyle olur.
+- **İki şerit:** bilgi şeridi (input tanıtımı, yöntem, Petkim ekibine sorular, toplantı notları) bugünkü gibi doğrudan `main`'e yazılır; kural şeridi (kod, testler, ayar dosyaları, üretilen çıktılar, ajanlar) ayrı dalda, testlerle ve kullanıcı onayıyla ilerler. Kural şeridi henüz başlamadı. Kalıcı kural: `CLAUDE.md` "Tek proje, iki şerit". *Gerekçe:* kullanıcı kararı.
+- **Tek kayıt:** tek karar günlüğü, tek açık soru listesi, tek kural dosyası; cevaplanmış soru yeniden sorulmaz. *Gerekçe:* kullanıcı kararı.
+- **Onay yolu:** panel yalnız cevap toplar; cevap bu projenin sohbetinde onaylanınca geçerlidir. *Gerekçe:* kullanıcı kararı (STAR projesinde 04.12.2026).
+- **Toplantı notları:** `toplanti/` klasöründe, toplantı başına tek dosya (şablon `toplanti/README.md`). *Gerekçe:* kullanıcı kararı (toplantıların tek projede yazılması).
