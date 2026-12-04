@@ -397,4 +397,5 @@ Değişiklik isteği 8 (intake isteği 3'ün değişikliklerini de içerir). Kur
 - **Köprü:** result dosyasının EBITDA satırı kendi formülleri izlenerek satırlara, satırlar kaynaklı terimlere ayrılır. Ana model bağlantısı dosya adından değil, bağlı dosyada model P&L sayfasının bulunmasından tanınır. Gerçek pakette sekiz satır, beş kaynak; açıklanamayan kalan sıfır.
 - **Tek komut:** `python -m src.run` intake, isteğe bağlı Motor A ve köprüyü çalıştırır; Excel `_runs/` altına yazılır.
 - **Bilinmesi gereken:** Motor A'nın durma kuralı ayarı (`config/engine_a.yaml`, yalnız açıklama satırı) değişiklik isteği açılmadan doğrudan `main`'e yazıldı; değer değişmedi. Kural şeridi dışına çıkıldığı kullanıcıya bildirildi.
+- **Tam koşu (Motor A ile) ve xlsb sorunu:** `.xlsb` modelle tam koşu denendi. Köprü kapandı, ama Motor A sonuç vermedi: hesap motoru `.xlsb`'yi çevirirken adlandırılmış alan kullanan formüllerin içine adın yerine hata yazıyor; adları sonradan geri yazmak bu formülleri düzeltmiyor. Motor A bu durumu artık Blocker olarak bildiriyor. `.xlsx` kopyasıyla Motor A çalışıyor. Çözüm yolu açık soru (`ACIK_SORULAR.md` #85).
 
