@@ -227,3 +227,8 @@ Panelin 23 sorusunun hepsi cevaplandı; cevaplar bu kez panelin ortak kaydından
 
 - Kullanıcı ana modeli ve Financial Results'ı yeniden gönderdi; 24.11.2026'da gelen dosyalarla birebir aynı.
 - Ana modelin, Financial Results'ın, Model Alt'ın ve Planned dosyalarının dış bağlantıları çıkarıldı; `GIRDI_LISTESI.md`'ye #18–#26 eklendi, hepsi "kapsam kararı bekleniyor". Hangisinin haftalık girdi olduğuna Claude karar vermez. *Gerekçe:* kullanıcı eksik girdilerin listesini istedi; Anayasa 1.
+
+## Stok raporları geldi (04.12.2026)
+
+- Kullanıcı üç IFRS stok envanter raporunu (hammadde, mamul, yarımamul) gönderdi; dönemleri Eylül 2026. Ekip stok konusunu tanıtacak, kullanıcı toplantı notunu iletecek. Dosyaların yapısı okundu; kart ve kural yazılmadı. *Gerekçe:* kullanıcı talebi.
+- Dönem notu: tanıtım turunun dönemi Kasım 2026 Planned'dı ve ana model Ekim 2026 stok raporlarına bağlı; gelen raporlar Eylül 2026. Fark kullanıcıya bildirildi.

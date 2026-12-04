@@ -16,7 +16,7 @@ Petkim forecast zincirine giren dosyaların listesi. Tanıtım sırasında hiçb
 | 7 | PETKİM&STAR Gas Power Prices | Input | 🔍 | – |
 | 8 | Ana model (`Budget_Model_Planned.xlsb`) | Model | 🔍 (yalnız dönem ve stok bağlantısı okundu) | – |
 | 9 | Financial Results Planned | Çıktı | 🔍 (yalnız sayfa ve bağlantı listesi okundu) | – |
-| 10 | IFRS Hammadde / Mamul / Yarımamul stok envanter raporları | Stok | ⏳ (aylık çalışmadaki stok kullanılır; hangi dosyayla geleceği açık: `ACIK_SORULAR.md` #46) | – |
+| 10 | IFRS Hammadde / Mamul / Yarımamul stok envanter raporları | Stok | 🔍 (04.12.2026: Eylül 2026 raporları geldi, yapısı okundu; ekip tanıtacak. Ana model Ekim 2026 raporlarına bağlı) | – |
 | 11 | STAR Financial Model (Hammadde Planned'a STAR verisi) | Harici model | ⏳ (gönderilecek) | – |
 | 12 | Rapor 42 maliyet raporları, SATIŞLAR | Raporlama | ⏳ | – |
 | 13 | Results düzeltme dosyaları (Upside Downside Effects, Personnel CC Chargeback, STAR Results) | Results | ⏳ (Upside/Downside ayrıca tanıtılacak) | – |
