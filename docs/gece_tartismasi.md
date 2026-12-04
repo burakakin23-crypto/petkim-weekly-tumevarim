@@ -27,6 +27,12 @@ Dal: `gece-tartisma-2026-12-04`. Bu dosya katılımcıların ortak masasıdır. 
 - **Motor B – alternatif model.** Modele bakmadan, girdilerden ve muhasebe ilkelerinden bağımsız P&L. Motor A ile farkı hakem F1 / F2 / F3 olarak açıklar. Petkim'in muhasebe yöntemleri (maliyet dağıtımı, stok, ortak maliyet) dosyalardan çıkarılır; belirsiz olan kritik konu olur, tahmin edilmez.
 Döngü ve hız işi bu hedefe hizmet eder; hız sorunu çözülünce sıradaki iş panodur. STAR'daki pano yapısı (`src/outputs/dashboard.py`, `management_view.py`, `excel.py`) iskelet olarak uyarlanır; içerik ve format Petkim sunumundan gelir (İlke 7).
 
+## Öncelik (kullanıcı, 4 Aralık 23:41)
+
+1. **En öncelikli iş modeli öğrenmek:** ana modelin hesap mantığı blok blok çıkarılır, Motor A'ya modelsiz yazılır, kayıtlı modelle satır satır doğrulanır. Diğer işler bunu geciktirmez.
+2. Sonra: Motor B, skill'ler ve ajanlar (`.claude/skills/`, `.claude/agents/` iskeletlerinin Petkim'e göre doldurulması), Petkim paneli.
+Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
+
 ## Gündem
 
 1. **Teşhis:** Koşunun süresi neye gidiyor? (model açma/çevirme, LibreOffice başlatma, girdi yazımı, tur başına `calculateAll`, ölçüm, çıktı). Hipotezler:
@@ -36,7 +42,7 @@ Döngü ve hız işi bu hedefe hizmet eder; hız sorunu çözülünce sıradaki 
    - H4: LibreOffice yerine başka hesap yolu.
 2. **Kısa vadeli çözüm:** Modelli koşuyu (#85, "ikisi birden") kabul edilebilir süreye indiren yol; kayıtlı modelle aynı P&L şartıyla.
 3. **Motor A modelsiz ve Motor B:** Motor A'nın STAR'daki gibi modelsiz, mantığı kodda olan hali: blok sırası, her bloğun modelle doğrulanması, modelin içindeki ve girdilerden gelmeyen sabitlerin listesi, go-live kapısı. Motor B için: bağımsız yöntem önerisi (STAR'ın Motor B'si ve hakemi iskelet), Petkim'e özgü muhasebe soruları, Motor A ile ilk karşılaştırma planı.
-4. **Petkim paneli:** koşu çıktısından (Motor A + köprü) panoya giden yol: hangi slayt satırı hangi model/result satırından gelir, bütçe kolonu nereden gelir (açık sorular #27–#35'e bakılır, cevapsızsa kritik konu olur), STAR pano iskeletinin uyarlanması, ilk pano taslağı (dalda, kendi verisini üreten testle; gerçek veriyle panoyu Veri üretir, rakamlı pano repoya girmez).
+4. **Skill'ler, ajanlar ve Petkim paneli:** haftalık koşu, yeni kalem onayı, motor değişikliği skill'leri ile bağımsız not ve intake ajanlarının STAR'daki ayrıntı düzeyinde doldurulması (eşik ve sayısal kural taşınmaz); ardından pano: koşu çıktısından (Motor A + köprü) panoya giden yol: hangi slayt satırı hangi model/result satırından gelir, bütçe kolonu nereden gelir (açık sorular #27–#35'e bakılır, cevapsızsa kritik konu olur), STAR pano iskeletinin uyarlanması, ilk pano taslağı (dalda, kendi verisini üreten testle; gerçek veriyle panoyu Veri üretir, rakamlı pano repoya girmez).
 5. **Sonuç:** Uygulanabilir plan + bu dalda yazılmış, testli kod + kullanıcıya kalan kritik sorular (seçenekli, önerilen işaretli).
 
 ## Turlar
