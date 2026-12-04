@@ -33,6 +33,32 @@ def _etiketler(cells: dict, kolon: str = "D") -> list[tuple[int, str]]:
                   if re.fullmatch(rf"{kolon}\d+", k) and isinstance(v, str) and v.strip())
 
 
+def _hammadde(h, sayfalar, kolon, m):
+    """M-Inv özetinin "Raw Materials" alt bölümündeki her hammadde → kendi stok bloğu (stok.OFS düzeni)."""
+    from ..model_kod.stok import OFS
+    inv = sayfalar.get(m.get("stok_sayfasi", "M-Inv"), {})
+    sh = m.get("stok_sayfasi", "M-Inv")
+    et = _etiketler(inv)
+    bas = next((r for r, ad in et if ad == "Raw Materials"), None)
+    if bas is None:
+        return None
+    son = next((r for r, ad in et if r > bas and ad in ("By Products", "Utilities", "Products")), None)
+    out = []
+    for r, ad in et:
+        if not (bas < r < (son or bas)) or not ad.endswith(" EoP"):
+            continue
+        f = inv.get(f"{kolon}{r}", (None, None))[0] or ""
+        mm = re.fullmatch(rf"={kolon}(\d+)", f)
+        if not mm:
+            continue
+        b = int(mm.group(1)) - OFS["eop"]               # bloğun başlık satırı
+        v = lambda k: _sayi(h.cell(sh, f"{kolon}{b + OFS[k]}"))
+        out.append({"ad": " ".join(ad[:-4].split()), "tuketim": v("cons"), "birim": v("uc"), "tutar": v("v_cons"),
+                    "alim": v("purch"), "alim_fiyat": v("uc_purch"),
+                    "olcu": inv.get(f"H{b + OFS['cons']}", (None, None))[1]})
+    return sorted(out, key=lambda x: -(x["tutar"] or 0.0))
+
+
 def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg: dict) -> dict:
     m = cfg["motor"]
     pl = m["pl_sheet"]
@@ -89,6 +115,7 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
             ticari = liste
         elif liste:
             uretim[fab] = liste
+    hammadde = _hammadde(h, sayfalar, kolon, m)
     get = lambda ad: next((r["lf"] for r in pl_rows if r["ad"] == ad), None)
     toplam_ciro = sum(u["ciro"] for g in uretim.values() for u in g) + sum(u["ciro"] for u in ticari)
     toplam_smm = sum(u["smm"] or 0.0 for g in uretim.values() for u in g) + sum(u["smm"] or 0.0 for u in ticari)
@@ -113,6 +140,9 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
         "gruplanmamis": [],
         "ticari": sorted(ticari, key=lambda u: -abs(u["brut"] or 0.0)),
         "kopru": None,
+        "hammadde": hammadde,
+        "hammadde_not": "Kaynak: Motor A, model stok sayfasının (M-Inv) hammadde blokları; tüketim ağırlıklı ortalama maliyetle değerlenir. Birim, modelin etiketidir; farklı birimlerdeki miktarlar toplanmaz. Doğal gaz ve elektrik gibi kalemlerde miktar büyüklüğü etiketle uyumsuz görünebilir: birim ekibe sorulacak (açık soru adayı). Bütçe kolonları henüz yok.",
+        "ticari_not": "Kaynak: Motor A, M-PL Trade Goods bölümü ve ticari hesap sayfasının satış miktarları. Bütçe kolonları henüz yok.",
         "notlar": ["Kaynak: Motor A (Python yolu); Financial Results kullanılmadı.",
                    "Ürün grupları modelin fabrika başlıklarıdır.",
                    "Hammadde (S08) ve bütçe kolonları henüz yok.", ", ".join(mutabakat)],

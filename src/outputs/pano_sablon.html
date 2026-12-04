@@ -44,6 +44,7 @@
   <nav id="nav"></nav>
   <section id="s-ozet"></section>
   <section id="s-uretim"></section>
+  <section id="s-hammadde"></section>
   <section id="s-ticari"></section>
   <section id="s-kopru"></section>
   <section id="s-bulgu"></section>
@@ -63,7 +64,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 document.getElementById("baslik").textContent = D.baslik;
 document.getElementById("olusturma").textContent = D.olusturma;
 
-const tabs = [["s-ozet", "EBITDA / P&L"], ["s-uretim", "Üretim satışı"], ["s-ticari", "Ticari ürünler"], ["s-kopru", "Köprü"], ["s-bulgu", "Bulgular"]];
+const tabs = [["s-ozet", "EBITDA / P&L"], ["s-uretim", "Üretim satışı"], ...(D.hammadde ? [["s-hammadde", "Hammadde"]] : []), ["s-ticari", "Ticari ürünler"], ["s-kopru", "Köprü"], ["s-bulgu", "Bulgular"]];
 const nav = document.getElementById("nav");
 tabs.forEach(([id, ad], i) => {
   const b = document.createElement("button"); b.textContent = ad;
@@ -103,6 +104,17 @@ tabs.forEach(([id, ad], i) => {
   document.getElementById("s-uretim").innerHTML = h;
 }
 
+// Hammadde (S08)
+if (D.hammadde) {
+  const rows = D.hammadde.filter((r) => r.tuketim || r.alim);
+  const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const dp = (v) => (v !== null && v !== undefined && Math.abs(v) < 10 ? 3 : 0);
+  const body = rows.map((r) => `<tr><td>${esc(r.ad)}</td><td>${esc(r.olcu || "")}</td>${td(r.tuketim, 0)}${td(r.birim, dp(r.birim))}${td(r.tutar == null ? null : r.tutar / 1e3, 0)}${td(r.alim, 0)}${td(r.alim_fiyat, dp(r.alim_fiyat))}</tr>`).join("");
+  document.getElementById("s-hammadde").innerHTML = `<div class="box"><h2>Hammadde tüketimi (miktar modelin biriminde, USD/birim, kUSD)</h2><table><tr><th>Hammadde</th><th>Birim</th><th>Tüketim</th><th>Birim maliyet</th><th>Tüketim tutarı</th><th>Alım</th><th>Alım fiyatı</th></tr>${body}
+  <tr class="total"><td>Toplam</td><td></td><td></td><td></td>${td(sum("tutar") / 1e3, 0)}<td></td><td></td></tr></table>
+  <div class="note">${esc(D.hammadde_not || "")}</div></div>`;
+}
+
 // Ticari ürünler (S10)
 {
   const rows = D.ticari;
@@ -111,7 +123,7 @@ tabs.forEach(([id, ad], i) => {
   const body = rows.map((r) => `<tr><td>${esc(r.ad)}</td>${td(r.hacim, 0)}${td(r.ciro / 1e3, 0)}${td(r.smm / 1e3, 0)}${td(r.brut / 1e3, 0)}<td style="text-align:left"><span class="bar ${r.brut < 0 ? "neg" : ""}" style="width:${(80 * Math.abs(r.brut)) / max}px"></span></td></tr>`).join("");
   document.getElementById("s-ticari").innerHTML = rows.length ? `<div class="box"><h2>Ticari ürünler (ton, kUSD)</h2><table><tr><th>Ürün</th><th>Satış hacmi</th><th>Ciro</th><th>SMM</th><th>Brüt kâr</th><th></th></tr>${body}
   <tr class="total"><td>Toplam</td>${td(sum("hacim"), 0)}${td(sum("ciro") / 1e3, 0)}${td(sum("smm") / 1e3, 0)}${td(sum("brut") / 1e3, 0)}<td></td></tr></table>
-  <div class="note">Kaynak: bağımsız Motor A ticari ürün bloğu (Model Alt girdileri + ticari stok açılışı; ağırlıklı ortalama maliyet). Kayıtlı modelle ürün ve kalem bazında aynı. Bütçe kolonları henüz yok.</div></div>` : `<div class="box">Ticari ürün verisi bu koşuda üretilmedi.</div>`;
+  <div class="note">${esc(D.ticari_not || "Kaynak: bağımsız Motor A ticari ürün bloğu (Model Alt girdileri + ticari stok açılışı; ağırlıklı ortalama maliyet). Kayıtlı modelle ürün ve kalem bazında aynı. Bütçe kolonları henüz yok.")}</div></div>` : `<div class="box">Ticari ürün verisi bu koşuda üretilmedi.</div>`;
 }
 
 // Köprü
