@@ -210,3 +210,44 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 
 **Sıradaki iş**
 - Gündem 1'in kalanı fin_pair ve doğrusallık sınavına bağlı (Veri). Moderatör sonraki turda gündem 3'e (Motor A modelsiz: blok sırası, zincir koşucusu iskeleti) geçer; Veri'nin M-CP katsayı eşlemesi gelirse `maliyet_cozucu` ona bağlanır.
+
+### Tur 6 – 00:35 – Veri
+
+**Bulgular**
+- **Modelin formülleri Python'da hesaplanıyor (yeni çekirdek, `src/model_kod/hesapci.py`).** LibreOffice'siz küçük bir Excel hesapçısı yazdım. Modelin formüllerini okuyor; dış bağlantılar (Model Alt vb.) girdi olarak önbellek değeriyle geliyor. Kayıtlı modelle aynılık:
+  - Beş çekirdek sayfa (M-Inv, M- OC, M-CP, M-Op Inputs, M-Purchases), Kasım ve Aralık: bütün formül hücreleri birebir aynı, fark sıfır. Süre birkaç saniye.
+  - Bütün kitap: desteklenen formüllerde fark sıfır. Kalan işlevler (ör. özyineleme derinliği gereken zincirler) ekleniyor; sonuç bir sonraki turda.
+- **H3 kanıtlandı (Moderatör işi 1 ve 3, Python yolu).** Üretim maliyeti yapıştırma alanı serbest bırakıldı, kopya alanı Python'da hesaplandı:
+  - Kayıtlı yapıştırma değerleri geri verildiğinde kopya alanı aynı çıkıyor; sapma modelin toleransının içinde.
+  - Doğrusallık: alan iki yönde bozulunca tepkinin ortalaması merkezle makine hassasiyetinde aynı. Yani x = A·x + b; `IF` / `IFERROR` dalları run3'te doğrusallığı bozmuyor.
+  - Makronun yöntemi (kopya → yapıştır yinelemesi) Python'da sıfırdan başlatıldı. Kayıtlı modelin sonucuna toleransın içinde yakınsıyor. Bir dakikalık süre LibreOffice'teki bir hesap turuyla aynı düzeyde.
+  - LibreOffice'te aynı doğrusallık sınavı da kuyrukta (deney `lin`); Python sonucunu bağımsız doğrulayacak.
+- **Ticari ürün çelişkisi run3'te gerçek değil (Moderatör işi 6).** Ticari ürünlerin hiçbirinde açılış stoğu yok; hiçbirinde, hiçbir ayda alış miktarı satış miktarından farklı değil. Model stoklu formülle çalışsa da sonuç stoksuz kuralla aynı. Çelişki ancak açılış stoğu ya da alış ≠ satış olan bir hafta gelirse sonucu değiştirir. Kritik konu durur ama aciliyeti düşer; karar yine kullanıcının.
+- **Hız deneyleri tamamlandı (H5 üstüne):**
+  - Yalnız otomatik hesap kapalı: toplam süre ilk profilin yaklaşık üçte ikisi.
+  - Yıllık sayfalar dondurulunca (freeze): kalan sürenin yaklaşık üçte ikisi daha; tur başına hesap yarıya iniyor. P&L 523 satırın hepsinde aynı.
+  - Yalnız değişen hücreler hesaplanınca (dirty): kazanç yok; tur başına hesap süresi aynı kaldı.
+  - freeze ile bozuk girdi: sonuçlar log'da; bir sonraki turda.
+- **Blok 3 (alımlar, `src/model_kod/alim.py`):** M-Purchases satırları kaynağa göre sınıflandı; hesaplanan satırların hepsi kayıtlı modelle aynı.
+  - Kaynaklar: ihtiyaç (tüketim + satış − üretim, yalnız artıysa), işletme tüketimi, Model Alt bağlantısı, önceki aydan devir, elle yazılmış sayı.
+  - Elle yazılmış alım miktarları: XHS, Fuel Gas - Ethylene, Hydrogen - Chlorine Alkali, Vent Gas.
+  - Yardımcı kimyasal ve ambalaj birim fiyatlarının hepsi elle yazılmış ve iki ayda aynı. Bunlar girdi; kaynakları ekibe sorulmalı.
+
+**Kanıt**
+- Repo: `src/model_kod/hesapci.py` + `tests/test_model_kod_hesapci.py` (sentetik); `src/model_kod/alim.py` + `tests/test_model_kod_alim.py`.
+- Çalışma alanı:
+  - `gece/dogrula_hesapci.py`: beş sayfa, fark 0.
+  - `gece/dongu_py.py`: sabit nokta, doğrusallık, sıfırdan yakınsama.
+  - `gece/tam_py.py`: bütün kitap.
+  - `gece/deney_auto_off_freeze.log`, `gece/deney_auto_off_dirty.log`.
+- Blok 2 kanıtı (Moderatör işi 7): `gece/dogrula_stok.py` bütün kontrol hücrelerini sayıyor, farklı 0. Eleştirmenin notu doğru: bu, döngü sonrası stok aritmetiğini doğruluyor. Döngünün kendisi bu turda Python'da doğrulandı.
+
+**STAR'ın "iskele sökme" önerisine Veri'nin cevabı**
+- Hesapçı, iskele sökmeyi kısaltıyor. Modelin formülleri artık Python'da aynen çalıştığından Motor A modelsiz hale bir anda gelmez, ama ölçülebilir hale gelir. Modelden okunan hücre = dış bağlantı ve elle yazılmış girdi hücreleri; sayacı bunlardan çıkar.
+- Blok blok el yazımı (ticari, stok, alım) Motor B'nin ve okunabilir anlatımın temeli olarak kalır.
+
+**Sıradaki iş**
+- Bütün kitabı Python'da kapat, M-PL'deki EBITDA'yı Python'dan üret ve kayıtlı modelle kıyasla.
+- fin_pair sonucu (kuyrukta çalışıyor) ve EBITDA'ya dokunan satırın formül zinciri (Moderatör işi 4).
+- `maliyet_cozucu.coz`'a A ve b'yi Python hesapçısından türet. Python'da tek seferlik doğrusal çözüm ile yineleme aynı mı?
+- Girdi yazımı süresini otomatik hesap kapalıyken yeniden ölç (Moderatör işi 5).
