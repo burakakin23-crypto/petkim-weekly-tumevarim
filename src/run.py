@@ -81,7 +81,10 @@ def main(argv=None) -> int:
                     st["model_ebitda"] = stored / MODEL_USD_PER_RESULT_UNIT
                     st["result_satirlarina_tasinmayan_model"] = st["result_satirlarindaki_model_tutari"] - st["model_ebitda"]
                 st["motor_a_farki"] = ebitda[0]["value"] / MODEL_USD_PER_RESULT_UNIT - (st["model_ebitda"] or 0.0)
-            issues += bridge.motor_a_check(rf, out, rows, cfg["model_sheet"])
+            if rows:
+                issues += bridge.motor_a_check(rf, out, rows, cfg["model_sheet"])
+            else:
+                issues.append(Issue(WARNING, "motor_a_karsilastirilamadi", "Motor A satır vermedi; model terimleri karşılaştırılmadı"))
     elif not a.motor_a:
         issues.append(Issue(INFO, "motor_a_calismadi", "Motor A bu koşuda çalıştırılmadı (--motor-a)"))
     return _finish(a, issues, out)

@@ -164,3 +164,13 @@ def test_xlsb_name_formula_and_restore(tmp_path):
     n = xlsb.restore_names(p, {"Tolerance": "'Kontrol'!$F$12", "Dolu": "'Kontrol'!$B$2"})
     names = loops.defined_names(p)
     assert n == 1 and names["Tolerance"] == "'Kontrol'!$F$12" and names["Dolu"] == "Kontrol!$A$1"
+
+
+def test_broken_formulas_counts_lost_names(tmp_path):
+    import zipfile
+    from src.engine_a import xlsb
+    p = tmp_path / "k.xlsx"
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr("xl/worksheets/sheet1.xml", "<c r='A1'><f>IF(B1=#NAME?,1,2)</f></c><c r='A2'><f>B1+1</f></c>")
+        z.writestr("xl/worksheets/sheet2.xml", "<c r='A1'><f>#NAME?</f></c>")
+    assert xlsb.broken_formulas(p) == 2

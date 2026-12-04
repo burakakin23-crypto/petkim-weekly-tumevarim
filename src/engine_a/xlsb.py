@@ -120,8 +120,8 @@ def restore_names(xlsx, names: dict[str, str]) -> int:
             if item.filename == "xl/workbook.xml":
                 def rep(m):
                     head, name, body = m.group(1), html.unescape(m.group(2)), m.group(3)
-                    if (body or "").strip() or name not in names:
-                        return m.group(0)
+                    if (body or "").strip() or name not in names or "localSheetId" in head:
+                        return m.group(0)       # dolu ya da sayfa düzeyi ad: dokunulmaz
                     count[0] += 1
                     return f"{head}>{html.escape(names[name], quote=False)}</definedName>"
                 data = _DN.sub(rep, data.decode("utf-8")).encode("utf-8")
@@ -146,3 +146,13 @@ def to_xlsx(xlsb, out_dir) -> tuple[Path, int]:
     if not out.exists():
         raise RuntimeError("çeviri dosya üretmedi")
     return out, restore_names(out, binary_names(xlsb))
+
+
+def broken_formulas(xlsx) -> int:
+    """Çeviride adı kaybolmuş (#NAME? yazılmış) formül sayısı."""
+    n = 0
+    with zipfile.ZipFile(xlsx) as z:
+        for name in z.namelist():
+            if name.startswith("xl/worksheets/sheet"):
+                n += len(re.findall(r"<f[^>]*>[^<]*#NAME\?[^<]*</f>", z.read(name).decode("utf-8")))
+    return n

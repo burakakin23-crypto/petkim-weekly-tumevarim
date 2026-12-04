@@ -69,6 +69,9 @@ def run(model, year: int, month: int, config: dict | None = None, sources=()) ->
                 issues.append(Issue(BLOCKER, "model_cevrilemedi", f".xlsb hesap kopyasına çevrilemedi ({type(e).__name__})", model.name))
                 return {"issues": issues, "lines": []}
             issues.append(Issue(INFO, "xlsb_cevrildi", f".xlsb hesap kopyasına çevrildi; {restored} ad geri yazıldı"))
+            if xlsb.broken_formulas(model):
+                issues.append(Issue(BLOCKER, "xlsb_formul_kaybi", "çeviride ad kullanan formüller bozuldu; .xlsb ile Motor A henüz çalışmıyor", model.name))
+                return {"issues": issues, "lines": []}
         names = loops.defined_names(model)
         pairs = loops.loop_pairs(names, cfg["scope"])
         if cfg["tolerance_name"] not in names or not names[cfg["tolerance_name"]].strip():
