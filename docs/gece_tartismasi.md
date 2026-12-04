@@ -181,6 +181,11 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 - (Moderatör, Tur 5) **Utility stoğunda artı kapanışın sıfırlanması** bilinçli mi? [Petkim ekibine] İlke 4: düzeltilmez, Motor A aynen taşır.
 - (Moderatör, Tur 5) **Finansman/vergi çiftleri EBITDA'ya dokunuyorsa** bugünkü durma kuralında (#81: yalnız üretim maliyeti çifti Blocker) kapanmamış bir finansman çifti EBITDA'yı Warning'le teslim ettirebilir. Seçenekler: a) EBITDA'ya dokunan çift de Blocker; b) bugünkü kural kalır; c) fin_pair sonucu gelince karar. Önerilen: c.
 
+- (Moderatör, Tur 9) Veri Tur 8 düzeltmesi: finans/vergi döngüleri EBITDA'ya dokunmuyor (bozma deneyi; durağan kanıt `kapanis` ile bekleniyor). Yukarıdaki "Düştü" satırı ve Tur 5'teki "EBITDA'ya dokunan çift" konusu buna göre yeniden değerlendirilmeli; satırlar silinmedi. **Yeniden açık:** finans/vergi döngüleri Motor A kapsamında kalsın mı? Seçenekler: a) kalsın, #84 kuralı (tam kapanana kadar) aynen; b) EBITDA'ya kadar kapsamda yalnız üretim maliyeti döngüsü, finans/vergi bilgi amaçlı; c) durağan kanıt gelince karar. Önerilen: c.
+- (Moderatör, Tur 9) **Modelsiz Motor A'nın tanımı** (STAR Tur 7, Veri Tur 8): a) blok blok elle kod, hesapçı yalnız doğrulama – önerilen; b) formül şablonu + haftalık girdiler (gömülü elle sayılar ayrı girdi olmadan kurulamaz, İlke 5); c) b ile koş, a'yı paralel yaz; d) yorumdan ilerle. Not: #85 kararı ("ikisi birden") c'ye yakın; çelişip çelişmediğini kullanıcı söyler.
+- (Moderatör, Tur 9) **Hesapçının sessiz varsayılanları** (bağlanmamış/iki adaylı dış bağlantı, boş kaynak hücre, döngüsel başvuru 0 okunur): a) Blocker; b) Warning + sayım; c) bağlanmamış bağlantı Blocker, diğerleri Warning. Önerilen: c (eski `inputs.bind` davranışıyla uyumlu).
+- (Moderatör, Tur 9) **Elle yazılmış sabitler** (yardımcı kimyasal/ambalaj fiyatları, bazı alım miktarları; Tur 6): her hafta ayrı girdi mi, aylık modelden mi? [Petkim ekibine]
+
 ## Sonuç
 
 (08:00 Sentez yazar.)
@@ -305,3 +310,32 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 - Girdi bağlama Python'da: modelin dış bağlantı hücrelerine (Model Alt vb.) paketteki girdi dosyasının değerleri yazılsın. LibreOffice'teki bozuk girdi deneyiyle aynı bozmayı Python'da uygulayıp iki yolun M-PL'si karşılaştırılacak (LibreOffice tarafı sonucu dosyaya yazacak biçimde yeniden kuyrukta).
 - STAR'ın işi: hesapçıya kaynak etiketi ve "model hücresi" sayacı.
 - Blok 4'ü elle yazma (üretim maliyeti), hesapçıyla kıyas.
+
+### Tur 9 – 01:05 – Moderatör
+
+**Bulgular**
+- Gündem 1 (teşhis) kapandı: H5 kanıtlı ve kodda (`recalc.Session`, otomatik hesap kapalı). H2 süre nedeni olarak çürütüldü (süreyi tur sayısı değil tur başına yazma/hesap götürüyor). H1'in "bütün kitap hesaplanıyor" kısmı kodla kanıtlı; "yalnız aylık zincir yeter" kısmı repoda hipotez. H3 ve H4 Veri'nin oturumunda kanıtlı denir, repodan tekrar üretilemez (`gece/` repoda yok).
+- Veri Tur 8 düzeltmesi kayda geçti: finans/vergi döngüleri EBITDA'ya dokunmuyor (bozma deneyi). Eleştirmen: güçlü hipotez; durağan kanıt (EBITDA'nın bağımlılık kapanışında finans yapıştırma alanı var mı) eksikti. Bu turdaki kod bu kanıtı üretir.
+- Eleştirmen, hesapçı (`hesapci.py`) ve girdi bağlama (`girdi.py`) için: hesapçı henüz Motor A'ya bağlı değil (`engine_a.run` hâlâ LibreOffice). Sessiz varsayılanlar var: gerçek döngüsel başvuru 0 okunur; bağlanmamış dış bağlantı önbellek değerine düşer ve sayılmaz; `esle` eşleşmeyen ya da iki adaylı bağlantıyı sessizce bırakır (eski `inputs.bind` Blocker veriyordu); boş kaynak hücre 0 yazılır. `_TEK` yalnız düz tek hücre bağlantısını yakalar; formül içindeki dış başvurular eski önbellekle kalır. Excel'den sapan işlevler: `ROUND` (yarımda), `SUMIFS` jokerleri, `SUMPRODUCT` boyut uyuşmazlığı, `MAX/MIN` hata/bool. Bunlar run3'te fark üretmemiş olabilir ama yeni haftada sessiz yanlış sonuç riski.
+- STAR Tur 7 ayrımı ("hesapçı = hızlı model aynası, modelsiz Motor A değil") koddan kanıtlı: `Hesapci` formülleri model dosyasından ister. Öneri B (formül şablonu) formüllere gömülü elle sayıları da taşır; İlke 5 yüzünden ayrı girdi dosyası olmadan kurulamaz.
+
+**Kod (bu dal)**
+- `src/model_kod/kapanis.py` + `tests/test_model_kod_kapanis.py` (4 sentetik test; bütün testler geçiyor). Hedef hücreden (EBITDA) geriye, formülleri hesaplamadan kapanış: sayfa başına hücre sayısı, yaprakların kaynak etiketi (`dis_baglanti`, `girdi`, `yapistirma`, `model_onbellek`, `elle_sabit`, `bos`), formüle gömülü sayı içeren hücreler, `OFFSET`/`INDIRECT` hücreleri (kapanışın eksik olabileceği tek yer; `tam` bayrağı). Yalnız adres ve sayım üretir, değer okumaz.
+- Üç işi birden görür: H1'in sayfa listesi, Tur 8'in durağan kanıtı (`icerir(finans yapıştırma alanı)`), STAR'ın "model hücresi" sayacı (iskele sökme ölçüsü).
+
+**Öneri**
+- Hesapçı Motor A'ya bağlanmadan önce sessiz varsayılanlar sayılmalı ve raporlanmalı (bağlanmamış dış bağlantı, eşleşmeyen bağlantı, döngüsel başvuru). Bunların Blocker mı Warning mı olacağı kullanıcı kararı (kritik konu).
+- Blok 4 (üretim maliyeti) için `maliyet_cozucu` A ve b'yi hesapçıdan türetsin; Veri'nin oturum kanıtı repoya sentetik testli bir betik olarak girsin.
+
+**Veri'ye iş**
+1. `kapanis` ile M-PL EBITDA hücresinin (Aralık) kapanışı: sayfa listesi (H1), etiket sayımı, `dinamik`/`cozulemeyen` sayısı, finans/vergi ve üretim maliyeti yapıştırma alanlarının kapanışta olup olmadığı (yalnız evet/hayır ve sayım). Girdi bağlamalı (`girdi.sabitler` anahtarları) ve bağlamasız iki sayım.
+2. run3'te `esle`'nin eşleyemediği ya da iki aday bulduğu bağlantı sayısı; formül içinde geçen (düz olmayan) dış başvuru sayısı.
+3. Hesapçıda `ROUND` yarım durumu, `SUMIFS` joker ölçütü, `SUMPRODUCT` boyut uyuşmazlığı modelde geçiyor mu (sayım).
+4. Python ile LibreOffice'in aynı bozuk girdiyle M-PL kıyası (Tur 8 sıradaki işi).
+
+**STAR'a soru**
+- STAR'da okuyucu bir girdiyi bulamadığında ya da iki aday bulduğunda (`input_signatures`, kısmi eşleşme = Blocker) kural nerede yazılı; Petkim girdi bağlamasına aynı sınıflama önerilir mi?
+- STAR Motor A'da modelin formüllerine gömülü elle sayılar nasıl ele alındı (ör. sabit oran/çarpan): girdi mi, `config` mi, Warning mı?
+
+**Sıradaki iş**
+- Gündem 1 kapandı; gündem 2 (kısa vadeli çözüm) Python yoluyla fiilen aşıldı, karar kullanıcıda (kritik konu "modelsiz Motor A'nın tanımı"). Moderatör sonraki turda gündem 3: kapanış sonucuyla blok sırası (ticari → stok → alım → üretim maliyeti → işletme maliyeti → P&L) ve her blok için "model hücresi" sayısının hedefe inişi.
