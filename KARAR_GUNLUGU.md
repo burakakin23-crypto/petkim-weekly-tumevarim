@@ -386,4 +386,7 @@ Değişiklik isteği 7. Kural yazılmadı; sonuçlar rakamsız.
 - **Girdi yazımı:** Model Alt'ın değerleri modelin bağlantı hücrelerine yazılır; hangi bağlantının Model Alt'ı gösterdiği içerikten bulunur.
 - **Mevcut verilerle koşu:** Model Alt değerleri önce bilerek değiştirilerek yazıldı (P&L'in yüzü aşkın satırı değişti), sonra dosyadaki gerçek değerleri yazıldı. Model yakınsatılınca on turda P&L'in bütün satırları kayıtlı modelle aynı çıktı.
 - **Gözlem (soru açıldı, `ACIK_SORULAR.md` #84):** P&L tuttuktan sonra da üretim maliyeti döngüsünde birkaç düzine hücre modelin toleransının üstünde kalıyor ve yavaş kapanıyor. Bugünkü ayarla Motor A bu döngü tam kapanmadan teslim etmez; koşu uzar.
+- **Girdi yazımı isteği onaylandı:** değişiklik isteği 7 kullanıcının açık onayıyla `main`'e birleştirildi.
+- **Motor A'nın durma kuralı (#84):** döngü tam kapanana kadar sürer (makronun yaptığı gibi); kapanmazsa Blocker. Döngü üst üste birkaç turda hiç ilerlemezse güvenlik için durur ve yine Blocker verir. Koşu uzun sürebilir. *Gerekçe:* kullanıcı cevabı.
+- **Sıradaki iş:** köprünün (model EBITDA → result EBITDA) koda çevrilmesi (adım 2.3). *Gerekçe:* kullanıcı cevabı.
 
