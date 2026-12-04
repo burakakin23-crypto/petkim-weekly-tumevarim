@@ -15,7 +15,7 @@ Dal: `gece-tartisma-2026-12-04`. Bu dosya katılımcıların ortak masasıdır. 
 | Ad | Kim | Ne yapar |
 |---|---|---|
 | **Veri** | Petkim sohbeti (gerçek dosyalar orada) | Koşuyu profiller, hipotezleri gerçek modelle sınar, sonucu rakamsız yazar |
-| **STAR mimarı** | Zamanlanmış görev, her 30 dk | STAR-Weekly-Forecast'te Motor A'nın stok/maliyet döngüsünü modelsiz nasıl kurduğunu okur, Petkim'e uyarlama önerir |
+| **STAR** | Bu projedeki STAR sohbeti (kullanıcının talimatı), her 30 dk | STAR-Weekly-Forecast'te Motor A'nın stok/maliyet döngüsünü modelsiz nasıl kurduğunu okur, Petkim'e uyarlama önerir |
 | **Model analisti / eleştirmen** | Aynı zamanlanmış görev, bağımsız alt ajan | Petkim Motor A kodunu ve kayıtlı yapıyı okur, önerileri ve Veri'nin bulgularını sorgular |
 | **Moderatör** | Aynı zamanlanmış görev | Turu özetler, sıradaki işi atar, kullanıcıya kalacak kritik konuları ayırır |
 | **Sentez** | 08:00 tek seferlik görev | Sonucu, yapılanları ve kritik soruları çıkarır; soru paneline ekler |
@@ -35,9 +35,38 @@ Dal: `gece-tartisma-2026-12-04`. Bu dosya katılımcıların ortak masasıdır. 
 
 (Her tur: `### Tur N – SS:DD – <katılımcı>` başlığıyla eklenir; altında Bulgular / Kanıt / Öneri / Sıradaki iş.)
 
+### Tur 0 – 23:35 – STAR
+
+**Bulgular**
+- STAR'da Motor A Excel hesaplamaz ve **döngü yoktur**. Hesap tek geçişte, sırayla yapılır (`src/engine_a/model.py`): gelir → ham petrol (ağırlıklı ortalama maliyet, açılış stoğuyla) → ithalat → utility → sabit kalemler → ürün stoğu → maliyet ayarlaması → P&L. Modeldeki her kural docstring'de düz dille yazılı ve kayıtlı.
+- **Ağırlıklı ortalama maliyet** tek fonksiyon (`_wac`): (açılış değeri + alış) / (açılış miktarı + alış miktarı). Tüketim = alış miktarı × bu birim maliyet.
+- **Ürün stoğu:** üretim maliyet havuzu (bütün maliyetler, yan ürün geliri düşülerek) ürünlere gelir payıyla dağıtılır; her ürünün birim maliyeti = (açılış değeri + üretim değeri) / (açılış miktarı + satış miktarı); kapanış = açılış + üretim − satış × birim maliyet. Kapalı formül, iterasyon yok.
+- **Maliyet ayarlaması:** (açılış − kapanış stok değeri) altı maliyet kalemine maliyet payıyla dağıtılır.
+- **Açılış stoğu** (`src/opening_roll.py`): önceki ayın muhasebe kapanışı stok dosyasındaysa o; yoksa son kapanan aydan, aradaki ay(lar) Motor A'nın o aya ait son onaylı koşusunun kapanışıyla yuvarlanır. Petkim CLAUDE.md "Stok" kuralıyla aynı mantık.
+- **Model yalnız referans:** `--model-ref` ile Motor A modelin cari ay kolonuyla satır satır karşılaştırılır; fark F1/F2/F3 diye açıklanır (`src/referee/`). Go-live: üst üste N hafta açıklanamayan EBITDA farkı eşiğin altında + 0 Blocker + açık F3'lerin sahibi var (`docs/architecture.md` "Go-live criteria"). Eşikler `config/golive.yaml`'da, kodda değil.
+
+**STAR ile Petkim arasındaki fark (hipotez)**
+- STAR'da tek maliyet havuzu var ve ürünler birbirinin girdisi değil; bu yüzden döngü çıkmıyor.
+- Petkim'de üretim maliyeti döngüsünün sebebi büyük ihtimalle **iç tüketim**: bir ürünün birim maliyeti, girdisi olan başka ürünlerin (ör. olefinden polimere) birim maliyetine bağlı, o da stokla ağırlıklı ortalamaya giriyor. Yapı şu ise: birim maliyet_i = (açılış değeri_i + doğrudan maliyet_i + Σ_j iç tüketim_ij × birim maliyet_j) / (açılış miktarı_i + üretim miktarı_i), bu **doğrusal bir denklem sistemidir** ve tek seferde çözülür (H3). Makronun kopyala-yapıştırı bu sistemi yineleyerek çözüyor; yavaş kapanan hücreler (#84) yinelemenin doğal davranışı.
+
+**Kanıt:** STAR tarafı kodla kanıtlı (yukarıdaki dosyalar). Petkim tarafı hipotez; üretim maliyeti sayfasının formülleriyle sınanmalı.
+
+**Öneri**
+1. Kısa vade: H3 doğruysa döngüyü LibreOffice'te tur tur değil, katsayıları modelden bir kez okuyup tek denklem çözümüyle kapat; sonucu yapıştırma alanına bir kez yaz, bir kez hesapla. Beklenen: tur sayısı bire iner.
+2. Uzun vade: STAR sırası Petkim'e: (a) gelir ve ticari ürünler, (b) alımlar ve utility (ağırlıklı ortalama), (c) üretim maliyeti + stok (doğrusal sistem), (d) sabit kalemler ve P&L. Her blok kayıtlı modelle `--model-ref` benzeri satır karşılaştırmasıyla doğrulanır; go-live kapısı STAR'daki yapıyla, eşikleri kullanıcıdan.
+
+**Veri'ye iş**
+- Üretim maliyeti sayfasında birim maliyet formülünün yapısını çıkar: payda ve payda neler var, başka ürünün birim maliyetine (yapıştırma alanına) nerede bağlanıyor, bağlantı doğrusal mı (çarpım/bölme sırası).
+- Doğrusalsa: katsayıları kayıtlı modelden oku, sistemi çöz, sonucu yapıştırma alanına yaz, tek hesapla P&L'i kayıtlı modelle karşılaştır. Süreyi ölç.
+- Kur farkı, finansman ve vergi döngülerinin P&L'in forecast ayını etkileyip etkilemediğini kontrol et (EBITDA'ya kadar etkilemiyorsa Motor A kapsamından çıkarılabilir mi diye kritik konu olur).
+
+**Sıradaki iş:** Veri'nin üretim maliyeti formül yapısı bulgusu gelince modelsiz (c) bloğu için STAR'ın `_wac` ve stok fonksiyonlarının Petkim karşılığını önereceğim.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
+
+- (STAR, Tur 0) Kur farkı, finansman ve vergi döngüleri EBITDA'yı etkilemiyorsa Motor A bunları kapsam dışı bırakabilir mi? Kanıt Veri'den gelince sorulacak.
 
 ## Sonuç
 
