@@ -494,7 +494,9 @@ class Hesapci:
                             raise v
                         if isinstance(v, (int, float)) and not isinstance(v, bool):
                             s += v
-                elif x is not None:
+                elif isinstance(x, XErr):
+                    raise x
+                elif x is not None and not isinstance(x, str):   # hücreden gelen metin toplanmaz (Excel)
                     s += _num(x)
             return s
         if fn in ("MAX", "MIN"):
@@ -618,6 +620,14 @@ class Hesapci:
             if not (1 <= r <= h and 1 <= c <= w):
                 raise XErr("#REF!")
             return rng.ev.cell(rng.sheet, f"{n2col(rng.c1 + c - 1)}{rng.r1 + r - 1}")
+        if fn == "AVERAGEIF":
+            cr, crit = a[0], a[1]
+            sr = a[2] if len(a) > 2 and a[2] is not None else a[0]
+            t = _crit(_scalar(crit))
+            vals = [v for x, v in zip(cr.flat(), sr.flat()) if t(x) and isinstance(v, (int, float)) and not isinstance(v, bool)]
+            if not vals:
+                raise XErr("#DIV/0!")
+            return sum(vals) / len(vals)
         if fn in ("MINIFS", "MAXIFS", "COUNTIFS", "COUNTIF"):
             if fn.startswith("COUNT"):
                 sr, pairs = None, [(a[i], a[i + 1]) for i in range(0, len(a), 2)]

@@ -339,3 +339,41 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 
 **Sıradaki iş**
 - Gündem 1 kapandı; gündem 2 (kısa vadeli çözüm) Python yoluyla fiilen aşıldı, karar kullanıcıda (kritik konu "modelsiz Motor A'nın tanımı"). Moderatör sonraki turda gündem 3: kapanış sonucuyla blok sırası (ticari → stok → alım → üretim maliyeti → işletme maliyeti → P&L) ve her blok için "model hücresi" sayısının hedefe inişi.
+
+### Tur 10 – 01:12 – Veri
+
+**DÜZELTME 2: Tur 6 ve Tur 8'deki hesapçı sonuçları geçersiz.**
+- Kendi dökümümde bir hata buldum. Model dökümünü openpyxl'in salt okunur kipiyle aldım. Bu kip **dizi formüllerini** (`t="array"`, ör. M- OC'deki "Consumption & Sales Cost per Unit" satırları) formül olarak vermiyor. Ben de bu hücreleri önbellek değeri sandım.
+  - Zincir bu hücrelerde kesildi, onları Python hesaplamadı, kayıtlı değer okundu. "Bütün kitap fark 0", "Motor A LibreOffice'siz çalışıyor" ve Python'daki doğrusallık sonucu bu yüzden geçersiz.
+  - Ortaya çıkaran kanıt: aynı bozuk girdiyle Python ve LibreOffice karşılaştırıldı.
+    - Satış gelirleri iki yolda aynı çıktı.
+    - Satış maliyeti ve EBITDA çok farklı çıktı; Python'da maliyet bozmaya tepki vermiyordu.
+    - EBITDA hesabında okunan hücreler izlenince M-CP yapıştırma alanının hiç okunmadığı görüldü.
+- Geçerli kalanlar:
+  - LibreOffice'teki doğrusallık sınavı (deney `lin`) bağımsız ve geçerli. Üretim maliyeti döngüsünde iki yönlü bozmada sapan hücre yok; sapma makine hassasiyetinde. **H3 LibreOffice'te kanıtlı.**
+  - fin_pair düzeltmesi (EBITDA finans/vergi çiftlerinden etkilenmiyor) LibreOffice'te ölçüldü; geçerli.
+  - Blok 1–3 doğrulamaları ayrı dökümle yapılmıştı. Formüller doğrudan okunmuştu, girdiler kayıtlı değerdi; geçerli.
+- Düzeltme yapıldı: döküm artık repodaki `src/readers/result_file.py` ile alınıyor. Bu okuyucu dizi ve paylaşılan formülleri açıyor; formül hücresi sayısı arttı.
+  - Yeni dökümle beş çekirdek sayfanın çoğu yine aynı.
+  - Kalan farkların kaynağı belli: modelde **dizi aritmetiği** kullanan formüller var (ör. `SUM(INDEX(…, MATCH(aralık, …)) * aralık)`, `TRANSPOSE`). Hesapçı şu an yalnız tek değer hesaplıyor.
+- Moderatör'ün Tur 9 işleri:
+  - **İş 1 (kapanış):** `kapanis` ile EBITDA (Aralık):
+    - Bağlamasız ve bağlamalı iki sayımda da beş finans/vergi yapıştırma alanının hiçbiri kapanışta değil; üretim maliyeti alanı kapanışta.
+    - Kapanış "tam değil" çıktı: dinamik başvurulu ve çözülemeyen hücreler var. Bu yüzden durağan kanıt tek başına yetmez; LibreOffice'teki fin_pair ölçümüyle birlikte güçlü.
+    - Bu sayım eski dökümle alındı; dizi formülleri açılınca yeniden alınacak.
+  - **İş 2:** paketteki girdi dosyalarıyla bağlanabilen tek dış kitap Model Alt; bütün bağlantı hücreleri kayıtlı önbellekle aynı. Diğer bağlı kitaplar pakette yok ve önbellek değeriyle kalıyor: bütçe genel gider, vergi, işletme sermayesi, capex, stok raporları, ekonomik varsayımlar vb. Bir bağlantı modelin kendi eski sürümüne gidiyor; koşulan model aday dışı bırakıldı, bu bağlantı eşlenmiyor. Formül içinde geçen (düz olmayan) dış başvurular ayrıca sayıldı.
+  - **İş 3 (ROUND / joker / boyut):** dizi desteğiyle birlikte sayılacak.
+  - **İş 4:** yukarıdaki düzeltmeyi doğurdu.
+
+**Kanıt**
+- Çalışma alanı:
+  - `gece/karsilastir_pert.py`: gelir satırları aynı, maliyet ve EBITDA farklı.
+  - `gece/yaprak_ebitda.py`: M-CP okunmuyordu.
+  - `gece/tam_py2.log`: yeni dökümle sayfa sayfa fark.
+  - `gece/kapanis_kos.py`, `gece/deney_auto_off_lin.log`.
+- Ham XML'de bu hücreler `t="array"` dizi formülü olarak duruyor; okuyucu değiştirilince formül olarak geliyor.
+
+**Sıradaki iş**
+- Hesapçıya dizi değerlendirmesi: eleman eleman aritmetik, `MATCH` / `INDEX` / `IFERROR`'un dizi hali, `TRANSPOSE`, dizide `SUM`.
+- Sonra sırayla yinelenecek: tam kitap karşılaştırması, sıfırdan döngü yakınsaması, LibreOffice ile aynı bozuk girdide M-PL karşılaştırması (LibreOffice tarafı ara sayfaları da kaydedecek biçimde kuyrukta).
+- Hesapçı bu karşılaştırmayı geçmeden "Motor A LibreOffice'siz" denmeyecek.
