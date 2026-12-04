@@ -335,4 +335,4 @@ Kullanıcı kararı; açık onayla verildi. *Gerekçe (hepsi için):* kullanıc�
 Yapılanlar:
 - STAR-Weekly-Forecast reposu okundu (yapı, okuyucu sözleşmesi, intake, motorlar, hakem, çıktılar, haftalık koşu skill'i, ajanlar). Kod kopyalanmadı; yalnız parça yapısı ve sözleşmeler Petkim için yeniden yazıldı.
 - İskelet kuruldu: `src/` (ortak sözleşme, intake, okuyucular, Motor A, Motor B, bridge, hakem, çıktılar, koşu), `tests/`, `docs/mimari.md`, `docs/faz2_plan.md`, `docs/runbooks/SABLON.md`. Parçalar henüz hesap yapmaz; hangi adımda kurulacaklarını söyler.
-
+- **Adım 2.1 başladı (intake, ilk parça):** dosya rolü içerikten tanınır (sayfa adları ve ilk sayfadaki metin işaretleri; dosya adı kullanılmaz), rol tablosu ve paket bulguları üretilir. İmzalar `config/intake.yaml`'da; bugünkü paketten okundu, ekip teyidi yok. Paketteki dosyaların biri dışında hepsi tanındı; yapılamayan iki ayrım ve zorunlu rol listesi açık (`ACIK_SORULAR.md` #75, #76). Periyot okuma ve plandaki diğer intake kontrolleri henüz yazılmadı.
