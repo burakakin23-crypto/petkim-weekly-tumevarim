@@ -1,6 +1,6 @@
 # Açık Sorular
 
-Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.2026'da; #4–#6, #8, #9, #11, #13, #14, #16–#20 ile #7, #10, #15, #21–#26, #28, #29, #31, #36–#44 ile #12, #32 30.11.2026'da; #46, #47, #48, #49, #69, #70, #71, #72, #73, #74, #75, #77, #80, #81, #82, #84 04.12.2026'da cevaplandı ve çıktı). Soruların dosyadaki gözlemle birlikte tam metni soru panelindedir: https://claude.ai/artifact/Gn4D82qQUQnFFTSTF8YtwU. Cevaplanan soru buradan çıkar; sonucu `KARAR_GUNLUGU.md`'ye (karar) ya da ilgili `inputs/<dosya_adı>.md`'ye (input bilgisi) yazılır.
+Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.2026'da; #4–#6, #8, #9, #11, #13, #14, #16–#20 ile #7, #10, #15, #21–#26, #28, #29, #31, #36–#44 ile #12, #32 30.11.2026'da; #46, #47, #48, #49, #69, #70, #71, #72, #73, #74, #75, #77, #80, #81, #82, #84, #85 04.12.2026'da cevaplandı ve çıktı). Soruların dosyadaki gözlemle birlikte tam metni soru panelindedir: https://claude.ai/artifact/Gn4D82qQUQnFFTSTF8YtwU. Cevaplanan soru buradan çıkar; sonucu `KARAR_GUNLUGU.md`'ye (karar) ya da ilgili `inputs/<dosya_adı>.md`'ye (input bilgisi) yazılır.
 
 **Etiketler:** `[Kullanıcı]` = kullanıcıyla cevaplanacak · `[Petkim ekibine sorulacak]` = Petkim ekibiyle birlikte cevaplanacak.
 
@@ -31,5 +31,3 @@ Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.202
 | 78 | Financial Results'ta EBITDA'yı oluşturan satırlara ana modelden giren tutarların toplamı, modelin kendi EBITDA satırına eşit değil. Aradaki fark hangi kalemlerden oluşuyor ve bilerek mi dışarıda? | [Petkim ekibine sorulacak] (bütçe) | Financial Results, ana model | 04.12.2026 |
 | 79 | Financial Results'ın PL sayfasındaki mutabakat satırı (model EBITDA'sı eksi result EBITDA'sı, Upside Downside etkileri ve personel dağıtımıyla) forecast ayında sıfır vermiyor. Bu satır hangi farkı gösteriyor? | [Petkim ekibine sorulacak] (bütçe) | Financial Results | 04.12.2026 |
 | 83 | Financial Results'taki STAR payı satırı pakettekinden başka adlı bir STAR sonuç dosyasına bağlı ve kayıtlı değeri pakettekiyle aynı değil (kullanıcı: paketteki doğru). Bağlantı güncellenecek mi; sonuç bu farktan etkileniyor mu? | [Petkim ekibine sorulacak] (bütçe) | Financial Results, STAR Financial Results | 04.12.2026 |
-| 85 | Motor A `.xlsb` modelle henüz çalışmıyor (çeviride ad kullanan formüller bozuluyor). Seçenekler: formülleri `.xlsb`'nin ham kayıtlarından okuyup onarmak (iş uzun, sonucu kesin değil); ekipten modeli `.xlsx` olarak da kaydetmesini istemek; Motor A'yı modelden bağımsız kendi koduyla yazmak (Faz 2'nin hedefi, en uzun yol). Hangisi? | [Kullanıcı] | Ana model, Motor A | 04.12.2026 |
-
