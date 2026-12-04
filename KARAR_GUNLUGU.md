@@ -349,4 +349,16 @@ Kullanıcı cevapları (seçenekli soru paneli, bu projenin sohbeti). *Gerekçe 
 - **Guard eşikleri (#77):** bugünkü eşikler kalır. Daha kısa rakamlar için kural "rakam yazılmaz" olarak sürer (İlke 5).
 - **Testlerde temsili veri (#72):** her test kendi küçük dosyasını çalışma anında üretir (gerçek sayfa ve etiket adları, uydurma değerler). Repoya Excel dosyası girmez.
 - **Ajanlar ve skill'ler (#74):** STAR'daki beşi şimdi iskelet olarak açılır: haftalık koşu, yeni kalem onayı ve motor değişikliği skill'leri; bağımsız not ajanı ve intake yardımcısı. İçleri Petkim'e göre, ilgili parça kurulunca dolar; STAR'ın kuralları ve eşikleri taşınmaz (İlke 7).
+- **Ajan ve skill iskeleti onaylandı:** değişiklik isteği 5 kullanıcının açık onayıyla `main`'e birleştirildi. Ajan ve skill'ler STAR'dakiler kadar ayrıntılı yazılacak (adımlar, sorulacak sorular, yetkiler); İlke 7 değişmez, STAR'a özgü eşik, kalem adı ve sayısal kural taşınmaz. Ayrıntılandırma sonraki istekle gelir.
+- **Öncelik:** kullanıcı önce koşunun sonucunu görmek istiyor; ayrıntılar sonra, ekiple haftalık toplantılarda konuşulacak.
+
+## Deneme koşusu: Aralık 2026 0+31 v2 (04.12.2026)
+
+Koşu adı `PETKIM_2026-12_0+31_v2_deneme1`. Teslim koşusu değildir; rakamlı çıktı kullanıcıya dosya olarak verildi, repoya girmedi. Kural yazılmadı.
+
+- **Yöntem:** Motor A henüz kod olarak yazılmadı. Model aynası, ana modelin kendi formüllerinin bağımsız bir hesap motorunda baştan hesaplanmasıyla elde edildi. Sette olmayan girdiler modelin kayıtlı değerlerinden, düzeltme terimleri Financial Results'ın kayıtlı bağlantı değerlerinden okundu.
+- **Intake:** paketteki dosyalar tanındı (Hammadde Planı Planned dışında), Blocker yok.
+- **Model aynası:** aylık P&L'in forecast ayı kolonunda bütün satırlar kayıtlı modelle aynı.
+- **Köprü:** model EBITDA'sından result EBITDA'sına bütün terimler çözüldü; her P&L satırında ve toplamda açıklanamayan kalan sıfır. Terimlerin kaynakları: ana model, Upside Downside dosyası, personel maliyet dağıtımı dosyası, STAR sonuç dosyası ve result dosyasında elle girilen hücreler.
+- **Gözlemler (soru olarak açıldı, `ACIK_SORULAR.md` #78–#79):** result'ın EBITDA satırlarına giren model tutarı modelin kendi EBITDA satırına eşit değil; result dosyasının kendi mutabakat satırı da sıfır vermiyor.
 

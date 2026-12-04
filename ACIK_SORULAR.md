@@ -27,3 +27,6 @@ Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.202
 | 66 | Toplantı dökümünde geçen "modeldeki manuel artı tutarlar" hangi sayfada? (Inv Inputs'ta elle eklenmiş tutar görülmedi.) (panel SR3) | [Petkim ekibine sorulacak] | Ana model | 04.12.2026 |
 | 67 | Ekim 2026 stok raporları gönderilecek mi? (Model Ekim'e bağlı; gelenler Eylül.) (panel SR4) | [Kullanıcı] | Stok raporları | 04.12.2026 |
 | 68 | Forecast dosyasının "Hammadde" sayfasında etilenin Aralık fiyatı Cost Model RAW'ın "Hammadde Fiyatları" sayfasına bağlı, ama dosyada kayıtlı değer RAW'daki değerle aynı değil. Hangisi geçerli? | [Petkim ekibine sorulacak] (ticaret) | Forecast Planned, Cost Model RAW | 04.12.2026 |
+| 78 | Financial Results'ta EBITDA'yı oluşturan satırlara ana modelden giren tutarların toplamı, modelin kendi EBITDA satırına eşit değil. Aradaki fark hangi kalemlerden oluşuyor ve bilerek mi dışarıda? | [Petkim ekibine sorulacak] (bütçe) | Financial Results, ana model | 04.12.2026 |
+| 79 | Financial Results'ın PL sayfasındaki mutabakat satırı (model EBITDA'sı eksi result EBITDA'sı, Upside Downside etkileri ve personel dağıtımıyla) forecast ayında sıfır vermiyor. Bu satır hangi farkı gösteriyor? | [Petkim ekibine sorulacak] (bütçe) | Financial Results | 04.12.2026 |
+
