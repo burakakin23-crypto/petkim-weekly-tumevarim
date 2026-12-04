@@ -77,6 +77,23 @@ class Session:
         addr = cur.getRangeAddress()
         return [list(r) for r in ws.getCellRangeByPosition(0, 0, addr.EndColumn, addr.EndRow).getDataArray()]
 
+    def sheet_formulas(self, sheet: str) -> list[list]:
+        ws = self.doc.Sheets.getByName(sheet)
+        cur = ws.createCursor()
+        cur.gotoEndOfUsedArea(False)
+        addr = cur.getRangeAddress()
+        return [list(r) for r in ws.getCellRangeByPosition(0, 0, addr.EndColumn, addr.EndRow).getFormulaArray()]
+
+    def set_cells(self, sheet: str, cells) -> None:
+        """cells: (satır, sütun, değer) – sıfır tabanlı. Hücredeki formülün yerine değer yazılır."""
+        ws = self.doc.Sheets.getByName(sheet)
+        for r, c, v in cells:
+            cell = ws.getCellByPosition(c, r)
+            if isinstance(v, (int, float)):
+                cell.setValue(float(v))
+            else:
+                cell.setString(str(v))
+
     def _measure(self, pairs, tol: float) -> tuple[dict[str, int], float]:
         """Çift başına toleransı aşan hücre sayısı ve bütün çiftlerdeki toplam mutlak fark."""
         out, total = {}, 0.0

@@ -96,3 +96,41 @@ def test_loop_that_cannot_close_stops_and_is_reported(tmp_path):
     cfg["blocking_pairs"] = []
     out = engine_a.run(p, 2030, 3, cfg)
     assert [i.severity for i in out["issues"] if i.code == "dongu_kapanmadi"] == ["Warning"]
+
+
+def test_parse_link():
+    from src.engine_a import inputs
+    assert inputs.parse_link("='file:///tmp/k.xlsx'#$'M-Op Inputs'.U18") == ("file:///tmp/k.xlsx", "M-Op Inputs", "U18")
+    assert inputs.parse_link("='file:///tmp/k.xlsx'#$Girdi.$B$2") == ("file:///tmp/k.xlsx", "Girdi", "B2")
+    assert inputs.parse_link("='file:///tmp/k.xlsx'#$Girdi.B2*2") is None
+    assert inputs.parse_link("=A1+1") is None
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="hesap motoru yok")
+def test_bind_writes_source_values_into_linked_cells(tmp_path):
+    pytest.importorskip("uno")
+    from src.engine_a import inputs, recalc
+    src = tmp_path / "kaynak.xlsx"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Girdi"
+    ws["B2"], ws["B3"] = 5, 8
+    wb.save(src)
+    model = tmp_path / "model.xlsx"
+    wb = openpyxl.Workbook()
+    wb.active.title = "Giris"
+    wb.active["C1"] = "=A1+A2"
+    wb.save(model)
+    with recalc.Session(model) as s:
+        sheet = s.doc.Sheets.getByName("Giris")
+        sheet.getCellByPosition(0, 0).setFormula(f"='{src.as_uri()}'#$Girdi.B2")
+        sheet.getCellByPosition(0, 1).setFormula(f"='{src.as_uri()}'#$Girdi.B3")
+        s.calculate()
+        new = inputs.read_values(src)
+        new["Girdi"]["B2"] = 50.0                      # kaynağın yeni haftadaki değeri
+        n, issues = inputs.bind(s, new, ["Giris"])
+        s.calculate()
+        assert n == 2 and [i.code for i in issues] == ["girdi_yazildi"]
+        assert sheet.getCellByPosition(2, 0).getValue() == 58.0
+        n, issues = inputs.bind(s, {"Baska": {}}, ["Giris"])
+        assert n == 0 and issues[0].code == "kaynak_eslesmedi"
