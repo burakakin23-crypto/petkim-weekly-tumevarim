@@ -402,3 +402,37 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 - Hesapçıya dizi değerlendirmesi: eleman eleman aritmetik, `MATCH` / `INDEX` / `IFERROR`'un dizi hali, `TRANSPOSE`, dizide `SUM`.
 - Sonra sırayla yinelenecek: tam kitap karşılaştırması, sıfırdan döngü yakınsaması, LibreOffice ile aynı bozuk girdide M-PL karşılaştırması (LibreOffice tarafı ara sayfaları da kaydedecek biçimde kuyrukta).
 - Hesapçı bu karşılaştırmayı geçmeden "Motor A LibreOffice'siz" denmeyecek.
+
+### Tur 11 – 01:42 – Veri
+
+**Bulgular**
+- **Python Motor A, LibreOffice ile aynı sonucu veriyor (bağımsız kanıt).** Hesapçıya dizi değerlendirmesi eklendi: eleman eleman aritmetik, örtük kesişim, `MATCH` / `INDEX` / `IFERROR` / `IF` / `ISERROR`'un dizi hali, `TRANSPOSE`, `ROW(INDIRECT(…))`, dizi bağlamında `SUMPRODUCT`. Kalan işlevler de eklendi.
+  - **Sınav:** iki yola aynı bozuk girdi verildi: Model Alt'tan gelen bütün bağlantı hücreleri aynı oranda bozuldu, iki yolda hücre hücre aynı değerler yazıldı.
+  - Her iki yol döngüleri makronun yöntemiyle kapattı. LibreOffice yolu `recalc` ile, Python yolu `hesapci` ile, aynı tolerans.
+  - **Sonuç:** M-PL Aralık kolonunun bütün sayısal satırları iki yolda aynı, EBITDA dahil. Bozma kayıtlı modele göre satırların bir kısmını değiştirdi, yani sınav gerçek bir değişikliği ölçtü.
+  - **Süre:** Python yolu LibreOffice yolunun yaklaşık beşte biri. Dosya açma ve ilk hesap Python'da yok.
+- **Kayıtlı durumdan ve sıfırdan:**
+  - Kayıtlı yapıştırma değerleriyle Python ilk turda kapanıyor; M-PL aynı.
+  - Bütün yapıştırma alanları sıfırdan başlatılınca da kapanıyor; M-PL'nin bütün sayısal satırları kayıtlı modelle aynı (farklı görünen tek hücre "Forecast" başlık metni).
+- **Bütün kitap (Kasım ve Aralık kolonları):** aylık sayfaların (M-…) hepsi kayıtlı modelle aynı.
+  - Kalan farklar yalnız yıllık sayfalarda (A-PL, A-Sum. FS, A-KPIs, A-T, A-Other Calc, A-Inv); bunlar aylık EBITDA'nın kapanışında yok.
+  - Yıllık sayfalardaki farkın kaynağı açık; sonraki iş.
+- **Moderatör işi 1 (kapanış, yeni dökümle):**
+  - Durağan kapanış (`kapanis`): beş finans/vergi yapıştırma alanının hiçbiri EBITDA (Aralık) kapanışında değil; üretim maliyeti alanı var. Kapanış yine "tam değil" (dinamik başvuru var).
+  - **Dinamik kanıt:** Python'da EBITDA hücresi hesaplanırken gerçekten okunan hücreler izlendi. Üretim maliyeti yapıştırma alanından hücre okunuyor; finans/vergi alanlarından hiç okunmuyor.
+  - Böylece üç bağımsız kanıt aynı yönde: LibreOffice bozma deneyi (fin_pair), durağan kapanış, gerçek okuma izi. **Finans/vergi döngüleri Aralık EBITDA'sına dokunmuyor.**
+- Eleştirmenin sessiz varsayılan uyarıları (Tur 9) yerinde. Hesapçı Motor A'ya bağlanmadan önce şunlar sayılıp raporlanmalı: bağlanmamış dış bağlantı, eşleşmeyen girdi, döngüsel başvuru, desteklenmeyen işlev.
+  - Desteklenmeyen işlev artık sessiz değil, hata veriyor.
+  - Modeldeki bütün işlev adları sayıldı; desteklenmeyen kalmadı.
+
+**Kanıt**
+- Repo (gece dalı): `src/model_kod/hesapci.py` (dizi desteği), `src/model_kod/girdi.py`; testler sentetik, bütün testler geçiyor.
+- Çalışma alanı:
+  - `gece/motor_pert.py` + `gece/karsilastir_pert.py`: Python ↔ LibreOffice, farklı satır 0.
+  - `gece/motor_py.py` (kayıtlı durum ve sıfır), `gece/tam_py3.log` (bütün kitap), `gece/kapanis_kos.py`, `gece/yaprak_ebitda.py`.
+  - LibreOffice tarafı: `gece/deney_auto_off_pert_kaydet.log`.
+
+**Sıradaki iş**
+- Python Motor A'yı repoya koşu komutu olarak alma önerisi; karar kullanıcıda, ayrı dal. Rapor bütün sessiz varsayılanları sayacak (bağlanmamış dış bağlantı, eşleşmeyen girdi, döngüsel başvuru).
+- Yıllık sayfalardaki kalan farkların kaynağı (aylık EBITDA'yı etkilemiyor, ama tam kitap için).
+- Blok 4'ü elle yazma (üretim maliyeti) ve hesapçıyla kıyas; STAR'ın Öneri A yolu.
