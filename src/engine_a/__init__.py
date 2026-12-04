@@ -73,7 +73,7 @@ def run(model_xlsx, year: int, month: int, config: dict | None = None) -> dict:
             first = s.gap(pairs, tol)
             rounds, state = s.converge(pairs, tol, cfg["max_rounds"], cfg.get("stall_rounds", 3))
             if first and rounds:
-                issues.append(Issue(WARNING, "model_yakinsamamis", f"gelen modelde döngü kapalı değildi; {rounds} tur çalıştırıldı"))
+                issues.append(Issue(WARNING, "model_yakinsamamis", f"hesap motorunda döngü açık görünüyordu; {rounds} tur çalıştırıldı"))
             for name, n in state.items():
                 if n:
                     sev = BLOCKER if name in cfg.get("blocking_pairs", []) else WARNING
