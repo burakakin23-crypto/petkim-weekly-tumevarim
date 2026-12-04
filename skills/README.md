@@ -4,7 +4,17 @@ Skill, bir işin **sırasını** ya da bir **bakış açısını** tutan dosyad�
 
 ## Hangi işte hangi skill
 
-*Henüz skill yok. Hangi skill'lerin açılacağı kullanıcıya sorulacak.*
+Skill ve ajan dosyaları `.claude/` altındadır (oturum oradan yükler); bu dosya kataloğudur. Hepsi 04.12.2026'da iskelet olarak açıldı (`KARAR_GUNLUGU.md` "Kural şeridinin düzeni"); içleri ilgili parça kurulunca dolar.
 
 | İş | Skill | Amaca katkısı |
 |---|---|---|
+| Haftalık koşu | `.claude/skills/petkim-haftalik-kosu` | Koşunun sabit sırası; kurulmamış adım yapılmış gibi raporlanmaz |
+| Bilinmeyen kalem | `.claude/skills/petkim-yeni-kalem-onayi` | Yeni kalem tahmin edilmez; sorulur, onayla işlenir |
+| Kod değişikliği | `.claude/skills/petkim-motor-degisikligi` | Dal, test, guard, onay sırası |
+
+## Ajanlar
+
+| Ajan | Görevi | Yetkisi |
+|---|---|---|
+| `.claude/agents/petkim-bagimsiz-not.md` | Bitmiş koşuya ayrı bağlamda ikinci göz | Yalnız koşu çıktılarını okur; komut çalıştırmaz, hesap yapmaz, Blocker koyamaz |
+| `.claude/agents/petkim-intake.md` | Intake komutunu çalıştırıp rakamsız özetler | Dosya seçmez; kod, ayar ve girdi değiştirmez |
