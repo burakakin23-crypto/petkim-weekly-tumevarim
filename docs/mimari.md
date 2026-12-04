@@ -36,7 +36,7 @@ _staging/ (onaylı girdiler, repo dışı)   _runs/ (rakamlı çıktılar, repo 
 |---|---|---|
 | Intake | Dosya tanıma, periyot, paket kontrolleri, onay tablosu | Adım 2.1 – başladı |
 | Okuyucular | Rol başına okuyucu | İlgili adımla birlikte yazılır |
-| Motor A | Model aynası: girdi sayfaları → işletme maliyeti, üretim maliyeti ve stok döngüsü → P&L (EBITDA'ya kadar, forecast ayları) | Adım 2.2 – iskelet |
+| Motor A | Model aynası: girdi sayfaları → işletme maliyeti, üretim maliyeti ve stok döngüsü → P&L (EBITDA'ya kadar, forecast ayları) | Adım 2.2 – ilk parça yazıldı (`src/engine_a/`): modelin kendi formülleri bağımsız hesap motorunda baştan hesaplanır, döngü alanları yakınsatılır, forecast ayının P&L'i okunur. Model dosyası şablon olarak gerekir. Sırada: yeni girdilerin modele yazılması ve kayıtlı modelle satır satır karşılaştırma |
 | Bridge | Model EBITDA'sından result EBITDA'sına basamaklar | Adım 2.3 – iskelet |
 | Motor B | Ham girdilerden bağımsız P&L | Adım 2.4 – iskelet |
 | Hakem | F1 / F2 / F3 sınıflaması | Adım 2.5 – iskelet |

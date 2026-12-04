@@ -39,7 +39,7 @@ def test_run_name():
 
 
 def test_unbuilt_parts_say_which_step():
-    from src import engine_a
+    from src import engine_b
     with pytest.raises(common.NotBuiltYet) as e:
-        engine_a.run({})
-    assert e.value.step == "2.2"
+        engine_b.run({})
+    assert e.value.step == "2.4"
