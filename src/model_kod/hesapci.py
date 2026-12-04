@@ -75,7 +75,37 @@ class Range:
                 for r in range(self.r1, self.r2 + 1)]
 
     def flat(self):
-        return [v for row in self.rows() for v in row]
+        key = ("flat", self.sheet, self.r1, self.c1, self.r2, self.c2)
+        v = self.ev.memo.get(key)
+        if v is None:
+            v = [x for row in self.rows() for x in row]
+            if not self._kendini_iceriyor():
+                self.ev.memo[key] = v
+        return v
+
+    def _kendini_iceriyor(self):
+        """Hesabı süren bir hücre aralığın içindeyse önbelleğe alınmaz (döngü koruması değeri kalıcı olmasın)."""
+        for sh, r, c in self.ev.akis:
+            if sh == self.sheet and self.r1 <= r <= self.r2 and self.c1 <= c <= self.c2:
+                return True
+        return False
+
+    def index(self):
+        """Değer → konumlar (eşitlik ölçütü için; büyük/küçük harf duyarsız)."""
+        key = ("idx", self.sheet, self.r1, self.c1, self.r2, self.c2)
+        d = self.ev.memo.get(key)
+        if d is None:
+            d = {}
+            vals = self.flat()
+            for i, x in enumerate(vals):
+                if isinstance(x, _dt.datetime):
+                    x = _seri(x)
+                k = x.lower() if isinstance(x, str) else (float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else None)
+                if k is not None:
+                    d.setdefault(k, []).append(i)
+            if not self._kendini_iceriyor():
+                self.ev.memo[key] = d
+        return d
 
     @property
     def shape(self):
@@ -170,6 +200,7 @@ class Hesapci:
         self.ad_ref = {}         # tanımlı adlar: ad -> başvuru metni (aralık)
         self._tokcache = {}
         self._maxrows = {}
+        self.akis = []           # hesabı süren hücreler (sayfa, satır, sütun)
         self.cur = None          # hesaplanan hücre (sayfa, satır, sütun) – ROW() için
 
     def cell(self, sheet, ref):
@@ -185,6 +216,7 @@ class Hesapci:
             onceki = self.cur
             m0 = re.match(r"([A-Z]+)(\d+)", ref)
             self.cur = (sheet, int(m0.group(2)), col2n(m0.group(1)))
+            self.akis.append(self.cur)
             try:
                 v = self.formul(f[1:], sheet)
                 v = _scalar(v)
@@ -195,8 +227,10 @@ class Hesapci:
             except Exception:
                 self.memo.pop(key, None)
                 self.cur = onceki
+                self.akis.pop()
                 raise
             self.cur = onceki
+            self.akis.pop()
             if v is None:
                 v = 0.0
         self.memo[key] = v
@@ -583,6 +617,24 @@ class Hesapci:
             if not (1 <= r <= h and 1 <= c <= w):
                 raise XErr("#REF!")
             return rng.ev.cell(rng.sheet, f"{n2col(rng.c1 + c - 1)}{rng.r1 + r - 1}")
+        if fn in ("MINIFS", "MAXIFS", "COUNTIFS", "COUNTIF"):
+            if fn.startswith("COUNT"):
+                sr, pairs = None, [(a[i], a[i + 1]) for i in range(0, len(a), 2)]
+            else:
+                sr, pairs = a[0], [(a[i], a[i + 1]) for i in range(1, len(a), 2)]
+            tests = [(r.flat(), _crit(_scalar(c))) for r, c in pairs]
+            vals = []
+            for i in range(len(tests[0][0])):
+                if all(t(v[i]) for v, t in tests):
+                    if sr is None:
+                        vals.append(1.0)
+                    else:
+                        v = sr.flat()[i]
+                        if isinstance(v, (int, float)) and not isinstance(v, bool):
+                            vals.append(float(v))
+            if fn.startswith("COUNT"):
+                return float(len(vals))
+            return (min if fn == "MINIFS" else max)(vals) if vals else 0.0
         if fn in ("SUMIFS", "SUMIF"):
             if fn == "SUMIF":
                 cr, crit = a[0], a[1]
@@ -590,14 +642,36 @@ class Hesapci:
                 pairs = [(cr, crit)]
             else:
                 sr, pairs = a[0], [(a[i], a[i + 1]) for i in range(1, len(a), 2)]
-            tests = [(r.flat(), _crit(_scalar(c))) for r, c in pairs]
+            # eşitlik ölçütleri dizinle daraltılır, diğerleri sırayla sınanır
+            aday = None
+            tests = []
+            for r, c in pairs:
+                c = _scalar(c)
+                if isinstance(c, XErr):
+                    raise c
+                eq = not (isinstance(c, str) and re.match(r"(<=|>=|<>|<|>)", c))
+                if eq:
+                    val = c[1:] if isinstance(c, str) and c.startswith("=") else c
+                    if isinstance(val, str):
+                        try:
+                            k = float(val)
+                            ks = [val.lower(), k]
+                        except ValueError:
+                            ks = [val.lower()]
+                    else:
+                        ks = [float(_num(val))] if val is not None else [""]
+                    idx = r.index()
+                    pos = set()
+                    for k in ks:
+                        pos.update(idx.get(k, []))
+                    aday = pos if aday is None else aday & pos
+                else:
+                    tests.append((r.flat(), _crit(c)))
+            n = (pairs[0][0].shape[0] * pairs[0][0].shape[1])
             s = 0.0
-            svals = None
-            for i in range(len(tests[0][0])):
+            for i in (sorted(aday) if aday is not None else range(n)):
                 if all(t(vals[i]) for vals, t in tests):
-                    if svals is None:
-                        svals = sr
-                    v = svals.ev.cell(svals.sheet, f"{n2col(svals.c1 + i % svals.shape[1])}{svals.r1 + i // svals.shape[1]}")
+                    v = sr.ev.cell(sr.sheet, f"{n2col(sr.c1 + i % sr.shape[1])}{sr.r1 + i // sr.shape[1]}")
                     if isinstance(v, (int, float)) and not isinstance(v, bool):
                         s += v
             return s
