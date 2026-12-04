@@ -362,3 +362,14 @@ Koşu adı `PETKIM_2026-12_0+31_v2_deneme1`. Teslim koşusu değildir; rakamlı 
 - **Köprü:** model EBITDA'sından result EBITDA'sına bütün terimler çözüldü; her P&L satırında ve toplamda açıklanamayan kalan sıfır. Terimlerin kaynakları: ana model, Upside Downside dosyası, personel maliyet dağıtımı dosyası, STAR sonuç dosyası ve result dosyasında elle girilen hücreler.
 - **Gözlemler (soru olarak açıldı, `ACIK_SORULAR.md` #78–#79):** result'ın EBITDA satırlarına giren model tutarı modelin kendi EBITDA satırına eşit değil; result dosyasının kendi mutabakat satırı da sıfır vermiyor.
 
+## Motor A, ilk parça (04.12.2026)
+
+Kullanıcı kurulumun sürmesini istedi ("Petkim'in kendi modeline göre motorlar ve ajanlar çalışsın"). *Gerekçe:* kullanıcı talimatı.
+
+- **Yazılan (değişiklik isteği 6, taslak):** Motor A'nın hesap çekirdeği. Modelin kendi formülleri bağımsız hesap motorunda baştan hesaplanır; döngü kırma alanları modelin kendi adlandırılmış alanlarından bulunur ve yakınsatılır; koşu ayının P&L'i etiketle okunur. Tolerans modelin kendi hücresinden okunur; repoda eşik yoktur.
+- **Gerçek modelde iki deneme (rakamsız):**
+  - Kayıtlı durum: forecast ayının P&L'inde bütün satırlar kayıtlı modelle aynı; bütün döngü çiftleri kapandı.
+  - Bozup yeniden çözme: üretim maliyeti yapıştırma alanı bilerek bozuldu; P&L'in onlarca satırı değişti; yakınsama döngüsü P&L'i on bir turda kayıtlı değerlere geri getirdi. Kalan açık hücreler sonraki turlarda azalmayı sürdürdü; deneme o noktada durduruldu.
+- **Sınırlar:** model dosyası şablon olarak gerekir ve `.xlsx` ya da `.xlsm` kopyası olmalıdır; yeni girdilerin modele yazılması ve kayıtlı modelle satır satır F3 raporu henüz yok. Bir tur yaklaşık bir dakika sürer.
+- **Geçici ayar (soru olarak açıldı, `ACIK_SORULAR.md` #81):** üretim maliyeti döngüsü kapanmazsa Blocker, diğer döngülerde açık kalan hücre Warning.
+

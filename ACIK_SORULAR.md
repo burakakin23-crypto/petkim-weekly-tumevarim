@@ -30,4 +30,6 @@ Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.202
 | 78 | Financial Results'ta EBITDA'yı oluşturan satırlara ana modelden giren tutarların toplamı, modelin kendi EBITDA satırına eşit değil. Aradaki fark hangi kalemlerden oluşuyor ve bilerek mi dışarıda? | [Petkim ekibine sorulacak] (bütçe) | Financial Results, ana model | 04.12.2026 |
 | 79 | Financial Results'ın PL sayfasındaki mutabakat satırı (model EBITDA'sı eksi result EBITDA'sı, Upside Downside etkileri ve personel dağıtımıyla) forecast ayında sıfır vermiyor. Bu satır hangi farkı gösteriyor? | [Petkim ekibine sorulacak] (bütçe) | Financial Results | 04.12.2026 |
 | 80 | Financial Results'taki STAR payı satırı, adında "0 31 v2 December" geçen bir STAR sonuç dosyasına bağlı; kayıtlı değeri pakette gelen STAR sonuç dosyasındaki değerle aynı değil. Pakete hangi STAR dosyası girmeli? | [Kullanıcı] | STAR Financial Results | 04.12.2026 |
+| 81 | Motor A'da hangi döngüler kapanmadan P&L teslim edilmez? (Geçici ayar: yalnız üretim maliyeti döngüsü Blocker; kur farkı, finansman ve vergi döngüleri Warning.) | [Kullanıcı] | Motor A | 04.12.2026 |
+| 82 | Ana model her koşuda `.xlsx` ya da `.xlsm` kopyasıyla da gelebilir mi? (Motor A `.xlsb` dosyasını hesaplayamıyor; çeviride adlandırılmış alanlar kayboluyor.) | [Kullanıcı] | Ana model | 04.12.2026 |
 
