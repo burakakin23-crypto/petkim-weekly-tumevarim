@@ -290,3 +290,18 @@ Yapılanlar (deneme; repoya kod ya da çıktı girmedi, kural yazılmadı):
 - Model Alt Çalışması bağımsız bir hesap motoruyla baştan hesaplandı. Fark yalnız tek türde çıktı: sette olmayan bütçe modelini arama ve koşullu toplama formülleriyle okuyan hücreler dosyada sıfır kayıtlı. Ana model bu hücrelerin hiçbirine bağlı değil. Diğer bütün formüller kayıtlı değerle aynı.
 - Model Alt → ana model: ana model Model Alt'ı yalnız üç girdi sayfasında okur (alımlar ve operasyon girdilerinde forecast ayları, ticari ürünlerde yılın bütün ayları); doğrudan bağlantıların hepsi Model Alt'taki değerle aynı.
 - Ana modelin diğer dış bağlantıları sayfa sayfa çıkarıldı (stok, sabit gider, gerçekleşen finansallar, ekonomik varsayımlar, işletme sermayesi tarafı); bunlar `GIRDI_LISTESI.md` #18–#26 ile örtüşüyor, yeni satır eklenmedi.
+
+## Deneme koşusu, üçüncü tur: ana modelin içi (04.12.2026)
+
+Kullanıcı cevapları. *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Bütçe modeli değerleri (#69):** Model Alt Çalışması'nın 2026 bütçe modeline bağlı değerleri sabittir; girdi sayılır.
+- **Sıra:** ana modelin içine girilir ve bağlantılar doğrulanır.
+- **Makro koddan öğrenilir:** üretim maliyeti makrosunun ne yaptığını Claude koddan okur. Model STAR'daki kadar kolay değildir; dikkatle analiz edilir. Cevaplarda sorun görülürse yeniden sorulur.
+
+Yapılanlar (deneme; repoya kod ya da çıktı girmedi, kural yazılmadı; dosyadan okunan yapıdır, ekip teyidi yoktur):
+- **Makro:** tek yordamdır ve hesap yapmaz; döngüsel bağımlılığı kırar. Üretim maliyeti sayfasında hesaplanan birim maliyetleri (kopya alanı) elle değer tutan alana (yapıştırma alanı) fark sıfırlanana kadar yeniden yazar; aynı işi kur farkı geliri ve gideri, bir finansman kalemi ve iki vergi kalemi için de yapar. Aylık ve yıllık model için ayrı ayrı çalışır; sonunda hesaplamayı elle moda alır.
+- **Kayıtlı durum:** gönderilen dosyada üretim maliyeti kopya ve yapıştırma alanları bütün hücrelerde aynı; makro kayıttan önce yakınsamış.
+- **Hesap zinciri (aylık model):** girdi sayfaları (alımlar, operasyon girdileri, ticari ürün girdileri, stok girdileri, sabit gider, gerçekleşen finansallar, varsayımlar) → işletme maliyeti, üretim maliyeti ve stok sayfaları (bu üçü birbirine döngüsel bağlıdır) → P&L. P&L'de üretimden satış geliri ve satış maliyeti işletme maliyeti sayfasından, ticari ürünler ticari hesap sayfasından, duruş ve bakım giderleri kendi sayfasından gelir; her satır dönem türüne göre gerçekleşen ya da forecast kaynağını seçer.
+- **Ana model → Financial Results:** doğrudan bağlantıların hepsi modeldeki değerle aynı. Financial Results modelin düz kopyası değildir: forecast aylarında P&L değerine model dışı düzeltmeler eklenir; gerçekleşen aylar başka dosyalardan gelir (`ACIK_SORULAR.md` #70).
+- **Yapılamayan:** ana modelin bağımsız motorla baştan hesabı. Dosya biçimi çevrilirken adlandırılmış alanlar kayboluyor; bu adları kullanan formüller hesaplanamıyor.

@@ -1,6 +1,6 @@
 # Açık Sorular
 
-Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.2026'da; #4–#6, #8, #9, #11, #13, #14, #16–#20 ile #7, #10, #15, #21–#26, #28, #29, #31, #36–#44 ile #12, #32 30.11.2026'da; #46, #47, #48 04.12.2026'da cevaplandı ve çıktı). Soruların dosyadaki gözlemle birlikte tam metni soru panelindedir: https://claude.ai/artifact/Gn4D82qQUQnFFTSTF8YtwU. Cevaplanan soru buradan çıkar; sonucu `KARAR_GUNLUGU.md`'ye (karar) ya da ilgili `inputs/<dosya_adı>.md`'ye (input bilgisi) yazılır.
+Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.2026'da; #4–#6, #8, #9, #11, #13, #14, #16–#20 ile #7, #10, #15, #21–#26, #28, #29, #31, #36–#44 ile #12, #32 30.11.2026'da; #46, #47, #48, #69 04.12.2026'da cevaplandı ve çıktı). Soruların dosyadaki gözlemle birlikte tam metni soru panelindedir: https://claude.ai/artifact/Gn4D82qQUQnFFTSTF8YtwU. Cevaplanan soru buradan çıkar; sonucu `KARAR_GUNLUGU.md`'ye (karar) ya da ilgili `inputs/<dosya_adı>.md`'ye (input bilgisi) yazılır.
 
 **Etiketler:** `[Kullanıcı]` = kullanıcıyla cevaplanacak · `[Petkim ekibine sorulacak]` = Petkim ekibiyle birlikte cevaplanacak.
 
@@ -28,4 +28,4 @@ Cevabı henüz verilmemiş konular. Soru numaraları sabittir (#1–#3 24.11.202
 | 66 | Toplantı dökümünde geçen "modeldeki manuel artı tutarlar" hangi sayfada? (Inv Inputs'ta elle eklenmiş tutar görülmedi.) (panel SR3) | [Petkim ekibine sorulacak] | Ana model | 04.12.2026 |
 | 67 | Ekim 2026 stok raporları gönderilecek mi? (Model Ekim'e bağlı; gelenler Eylül.) (panel SR4) | [Kullanıcı] | Stok raporları | 04.12.2026 |
 | 68 | Forecast dosyasının "Hammadde" sayfasında etilenin Aralık fiyatı Cost Model RAW'ın "Hammadde Fiyatları" sayfasına bağlı, ama dosyada kayıtlı değer RAW'daki değerle aynı değil. Hangisi geçerli? | [Petkim ekibine sorulacak] (ticaret) | Forecast Planned, Cost Model RAW | 04.12.2026 |
-| 69 | Model Alt Çalışması'ndaki formüllerin büyük bölümü ayrı bir dosyaya, 2026 bütçe modeline (`GIRDI_LISTESI.md` #14) bağlı ve çok sayıda elle girilmiş değer var. Normal koşuda bu dosya da girdi olarak verilecek mi, yoksa bu değerler sabit mi kalır? (04.12.2026: ana modelin yalnız öğrenmek için verildiği ve aylık girdinin girdi sayıldığı cevaplandı; bu dosya için cevap net değil.) | [Kullanıcı] | Model Alt Çalışması, Bütçe modeli (#14) | 04.12.2026 |
+| 70 | Financial Results'ta forecast aylarının P&L'i ana modeldeki değere model dışı düzeltmeler eklenerek oluşuyor (Upside Downside ve personel maliyet dağıtımı dosyaları). Haftalık koşuda bu düzeltmeler girdi olarak verilecek mi, nasıl? | [Kullanıcı] | Financial Results, Results düzeltme dosyaları (#13) | 04.12.2026 |
