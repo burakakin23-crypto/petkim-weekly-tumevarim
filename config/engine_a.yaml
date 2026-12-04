@@ -9,3 +9,5 @@ stall_rounds: 3                   # toplam fark bu kadar tur üst üste küçül
 # Bu çiftler kapanmadan P&L teslim edilmez (Blocker). Diğer çiftlerde açık kalan hücre Warning'dir.
 # Kullanıcı kararı (04.12.2026): yalnız üretim maliyeti döngüsü.
 blocking_pairs: [prodcost_copy_area_m]
+# Girdi dosyalarının değerleri bu sayfalardaki bağlantı hücrelerine yazılır (modelin dış bağlantıları).
+input_sheets: [M-Purchases, M-Op Inputs, M-Traded G.Inputs]
