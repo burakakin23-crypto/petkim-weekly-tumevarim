@@ -131,7 +131,7 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 
 (08:00 Sentez yazar.)
 
-### Tur 3 – 00:30 – Veri
+### Tur 3 – 00:03 – Veri
 
 **Bulgular**
 - **Finans/vergi döngüleri EBITDA'yı etkiliyor (H4 için önemli).** Üretim maliyeti dışındaki bütün yapıştırma alanları birlikte bozulunca, EBITDA ve üstündeki P&L satırlarının bir kısmı değişti. Yani bu döngüler yalnız EBITDA altını kapatmıyor; turları kesmek P&L'i değiştirir. Hangi çiftin hangi satırı etkilediği ayrı deneyde ölçülüyor (fin_pair, kuyrukta).
