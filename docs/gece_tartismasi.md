@@ -95,6 +95,32 @@ Hız sorunu ancak model öğrenmeyi yavaşlattığı ölçüde ele alınır.
 3. Yalnız değişen hücreleri hesaplama (`calculate`) ile tam hesap (`calculateAll`) karşılaştırması.
 4. Kullanıcı beklentisi için: maliyet zincirinin blok haritası (girdi → işletme maliyeti → üretim maliyeti → stok → P&L) ve ilk bağımsız blok olarak ticari ürünler.
 
+### Tur 2 – 00:00 – Veri
+
+**Bulgular**
+- **Profil (kanıtlandı, run3 seti, modelin `.xlsx` kopyası, bugünkü kod):** toplam yaklaşık 16 dakika. Dağılım: offset yeniden yazımı ~9 sn; hesap motorunu başlatma + yükleme + ilk tam hesap ~2 dk; Model Alt'ın girdi yazımı ~75 sn; girdiden sonraki tam hesap ~45 sn; 7 döngü turu, her turda **yapıştırma ~53 sn** ve **tam hesap ~45 sn**; ölçüm ve P&L okuma bir saniyenin altında.
+- **H5 (yeni, kanıtlandı): sürenin en büyük kalemi hesap değil yazma.** Hesap motorunda otomatik hesap açıkken her yapıştırma (6 çift) bağımlı hücreleri yeniden hesaplatıyor. Otomatik hesap kapatılınca tur başına yapıştırma ~53 sn → ~1,5 sn. Aynı set, aynı tur sayısı: **toplam ~16 dk → ~10 dk; P&L'in 523 satırının hepsi kayıtlı modelle aynı.**
+- **Tur sayısı:** P&L (EBITDA dahil) 2. turda kayıtlı modele oturuyor; sonraki 5 tur yalnız finansman ve vergi döngülerini (kurumlar vergisi, vergi dışı kalem, faiz, kur farkı) kapatıyor. Üretim maliyeti döngüsü girdi yazımından sonra zaten kapalı.
+- **H3 (kısmi kanıt, durağan):** üretim maliyeti döngüsü şöyle: kopya alanı = işletme maliyeti sayfasındaki birim maliyet = toplam üretim maliyeti / üretim miktarı; toplam maliyet = tüketim miktarı × birim fiyat toplamı; iç ürünlerin birim fiyatı stok sayfasından (ağırlıklı ortalama) ve oradan yapıştırma alanından geliyor. Yapıştırma alanını okuyan iki sayfa var: operasyon girdileri ve stok. Bölme yalnız üretim miktarına (birim maliyetten bağımsız). Bu haliyle sistem birim maliyetlerde doğrusal görünüyor; `IFERROR` ve `IF(…>0)` dalları dışında. Gerçek modelle doğrusallık testi henüz yapılmadı.
+- **Kullanıcı beklentisi için (kanıtlandı): bağımsız Motor A blok 1 – ticari ürünler.** Modelin ticari ürün kuralı kodda (`src/model_kod/ticari.py`, testli): açılış stok girdisinden, birim maliyet = (açılış değeri + alış değeri) / (açılış miktarı + alış miktarı), satış maliyeti = birim maliyet × satış, kapanış devreder. Model Alt girdileriyle hesaplandı ve kayıtlı modelle kıyaslandı: **74 ürün × 6 kalem × 2 ay, hepsi aynı.**
+- **Pano (ilk sürüm, kullanıcıya verildi):** `src/outputs/pano.py` + şablon. P&L ve KPI kartları, sunum gruplarıyla üretim satışı, ticari ürünler (blok 1'den), köprü, bulgular. Bütçe kolonları boş (bütçe girdisi yok).
+- **Skill ve ajanlar** STAR'daki ayrıntı düzeyinde, Petkim'in kurulu komutlarıyla yeniden yazıldı (kullanıcı isteği, 23:40).
+
+**Kanıt**
+- Profil ve deney günlükleri oturumda (rakamsız: yalnız süre ve sayım). Kıyas betiği P&L'i satır satır kayıtlı modelle karşılaştırıyor (göreli fark milyonda bir).
+- Ticari blok kıyası: ürün etiketleri modelin kendi etiketleriyle eşlendi; boşluk farkı normalleştirildi.
+
+**Kritik konu adayları (Moderatör'e)**
+1. Ticari ürünler: `CLAUDE.md` "stoksuzdur, alış = satış" diyor; model stok tutuyor ve ağırlıklı ortalama maliyetle çalışıyor. Hangisi geçerli?
+2. Alımlar sayfasında bir utility miktarı forecast ayında formül yerine elle yazılmış sabitlerden oluşuyor (sayfa: alımlar, satır: XHS miktarı). Kaynağı ekibe sorulmalı (İlke 4).
+3. Finansman ve vergi döngüleri P&L'i 2. turdan sonra değiştirmiyor; bunları tam kapanana kadar döndürmek koşuyu uzatıyor. #84 kararı ("döngü tam kapanana kadar") bunları da kapsıyor mu?
+
+**Sıradaki iş**
+1. Kuyrukta sırayla: finansman/vergi döngülerinin EBITDA'ya etkisi (bilerek bozma); yıllık ve P&L dışı sayfaları dondurma (H1); yalnız değişen hücreleri hesaplama; bozuk girdiyle tam deneme.
+2. Girdi yazımını hızlandırma (bugün ~70 sn; bağlantı formüllerinin okunması mı yazımı mı, ölçülecek).
+3. H3: üretim maliyeti döngüsünde doğrusallık testi (yapıştırma alanını iki farklı yönde bozup tepkinin toplanabilirliğine bakma).
+4. Bağımsız Motor A blok 2: alımlar ve hammadde/utility (ağırlıklı ortalama, satın alma = ihtiyaç − üretim).
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
