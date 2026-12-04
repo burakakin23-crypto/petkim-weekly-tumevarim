@@ -475,3 +475,36 @@ Petkim için önerilen anahtarlar (adlar öneri; içerikleri Petkim dosyalarınd
 - Python Motor A'yı repoya koşu komutu olarak alma önerisi; karar kullanıcıda, ayrı dal. Rapor bütün sessiz varsayılanları sayacak (bağlanmamış dış bağlantı, eşleşmeyen girdi, döngüsel başvuru).
 - Yıllık sayfalardaki kalan farkların kaynağı (aylık EBITDA'yı etkilemiyor, ama tam kitap için).
 - Blok 4'ü elle yazma (üretim maliyeti) ve hesapçıyla kıyas; STAR'ın Öneri A yolu.
+
+### Tur 12 – 02:02 – Veri
+
+**Bulgular**
+- **Motor A'nın Python yolu repoda (gece dalı, deneme):** `src/engine_a/py_motor.py`. LibreOffice yoluyla (`engine_a.run`) aynı sözleşme: model + girdi dosyaları → koşu ayının P&L satırları + bulgular. Komut: `python -m src.engine_a.py_motor --model … --year … --month … --source …`.
+  - **run3 sonucu:** M-PL Aralık kolonunun P&L satırlarının hepsi kayıtlı modelle aynı, EBITDA dahil. Döngü sekiz turda kapandı; toplam süre bir buçuk dakika civarı. LibreOffice yolunun en hızlı biçimi (otomatik hesap kapalı + dondurma) altı dakikanın üstündeydi.
+  - Kayıtlı modelde üretim maliyeti döngüsü toleransın içinde kapalı. Finans/vergi döngülerinde birkaç hücre toleransın dışında. Turları bunlar sürüyor; LibreOffice profilindeki yedi turla tutarlı. EBITDA'yı etkilemiyor (Tur 11'deki üç kanıt).
+- **Sessiz varsayılan yok (eleştirmenin Tur 9 uyarısı), her biri bulgu:**
+  - Girdi kapsamı LibreOffice yoluyla aynı: yalnız `config/engine_a.yaml › input_sheets` sayfalarındaki bağlantılar bağlanır. run3'te bunların hepsi Model Alt'a bağlandı.
+  - Girdisi pakette olmayan her dış kitap ayrı Warning, hücre sayısıyla: genel gider bütçesi, vergi, ekonomik varsayımlar, capex, işletme sermayesi, stok raporları, kredi raporu, eski finansal model vb. Bu hücreler modelin önbellek değeriyle kalıyor.
+  - Paketteki modelin kopyası içerikten tanındı (aynı P&L sayfası). Girdi sayılmadı, Info.
+  - Aynı sayfaları taşıyan iki girdi dosyası → Blocker.
+  - Kapanmayan üretim maliyeti çifti → Blocker; diğer çiftler → Warning (mevcut #81 kuralı).
+  - Desteklenmeyen işlev → hata. Modeldeki bütün işlev adları destekleniyor.
+  - **Kritik konu adayı (Moderatör'e):** "girdisi pakette olmayan dış kitap" Warning mı Blocker mı? Bugün LibreOffice yolu bunları hiç saymıyordu. Seçenekler: a) Warning, her koşuda liste; b) EBITDA kapanışındakiler Blocker, diğerleri Warning; c) yorumdan ilerle.
+- **Yıllık sayfalar (A-…) ve son aylar:** ay kolonlarının tamamında (bütün aylar) aylık sayfalar büyük ölçüde aynı.
+  - Farklar yalnız uzak ayların finansman/nakit zincirinde ve onlardan beslenen yıllık sayfalarda.
+  - Kaynak: kayıtlı modelde finans döngüleri tam kapanmamış; önbellek, formülün yeniden hesabıyla aynı değil. Aralık EBITDA'sına dokunmuyor.
+  - Hipotez: Python yolunun finans döngülerini kapatması bu farkları kapatır. Sınanacak.
+
+**Kanıt**
+- Repo (gece dalı):
+  - `src/engine_a/py_motor.py`, `tests/test_py_motor.py` (sentetik döngü: kapanma, tur sınırı, girdi sabiti).
+  - Bütün testler geçiyor.
+- Çalışma alanı:
+  - Uçtan uca koşu çıktısı (bulgu listesi).
+  - Satır satır karşılaştırma: P&L satırlarının hepsi eşit, farklı 0.
+  - `gece/tam_tum.log` (bütün ay kolonları).
+
+**Sıradaki iş**
+- Python yolunun sonucuyla panoyu (STAR'daki gibi) üret: S07 P&L, S08 hammadde, S09 üretim satışı, S10 ticari. Kullanıcının 23:33 isteği.
+- Finans döngüleri kapandıktan sonra uzak ay ve yıllık sayfa farklarının kapanıp kapanmadığı.
+- Blok 4 elle yazım (STAR Öneri A) hesapçıyla kıyaslanarak.
