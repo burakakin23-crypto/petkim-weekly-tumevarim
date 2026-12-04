@@ -26,7 +26,7 @@ _inputs/ (ham dosyalar, repo dışı)
    → src/bridge.py        result katmanı: Motor A + hesaplanan düzeltmeler + yönetim düzeltmeleri
    → src/referee/         hakem: farkları F1 / F2 / F3 olarak sınıflar, teslim kapısı
    → src/outputs/         koşu kaydı, Excel, pano, sunum beslemesi
-src/run.py = tek komut: intake onayı → okuyucular → Motor A → Motor B → bridge → hakem → çıktılar
+src/run.py = tek komut: intake → (Motor A) → bridge → Excel; Motor B, hakem ve onay tablosu henüz yok
 _staging/ (onaylı girdiler, repo dışı)   _runs/ (rakamlı çıktılar, repo dışı)
 ```
 
@@ -34,10 +34,10 @@ _staging/ (onaylı girdiler, repo dışı)   _runs/ (rakamlı çıktılar, repo 
 
 | Parça | Görevi | Durum |
 |---|---|---|
-| Intake | Dosya tanıma, periyot, paket kontrolleri, onay tablosu | Adım 2.1 – başladı |
+| Intake | Dosya tanıma, periyot, paket kontrolleri, onay tablosu | Adım 2.1 – rol tanıma yazıldı (`src/intake.py`, `config/intake.yaml`); periyot, diğer kontroller ve onay tablosu sırada |
 | Okuyucular | Rol başına okuyucu | İlgili adımla birlikte yazılır |
 | Motor A | Model aynası: girdi sayfaları → işletme maliyeti, üretim maliyeti ve stok döngüsü → P&L (EBITDA'ya kadar, forecast ayları) | Adım 2.2 – hesap çekirdeği `main`'de; `.xlsb` modelin hesap kopyasına çevrilmesi ve girdi dosyalarının modelin bağlantı hücrelerine yazılması yazıldı. Model dosyası şablon olarak gerekir. Sırada: kayıtlı modelle satır satır F3 raporu, Model Alt dışındaki girdiler |
-| Bridge | Model EBITDA'sından result EBITDA'sına basamaklar | Adım 2.3 – iskelet |
+| Bridge | Model EBITDA'sından result EBITDA'sına basamaklar | Adım 2.3 – yazıldı (`src/bridge.py`, `src/readers/result_file.py`, `config/bridge.yaml`): result dosyasının EBITDA satırı kendi formülleriyle satırlara, satırlar kaynaklı terimlere ayrılır; ana model bağlantısı içerikten tanınır; Motor A ile karşılaştırma F3 adayı verir. Düzeltmelerin hesaplanan / yönetim ayrımı kararlaştırılmadı |
 | Motor B | Ham girdilerden bağımsız P&L | Adım 2.4 – iskelet |
 | Hakem | F1 / F2 / F3 sınıflaması | Adım 2.5 – iskelet |
 | Pano ve sunum | Yönetim sunumunun Petkim slaytları ve aynı veriyi gösteren pano | İskelet; kapsamı `KARAR_GUNLUGU.md` "Nihai çıktının kapsamı" |

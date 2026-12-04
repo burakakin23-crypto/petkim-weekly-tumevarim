@@ -1,10 +1,22 @@
-"""Tek komutla koşu: intake onayı → okuyucular → Motor A → Motor B → bridge → hakem → çıktılar.
+"""Tek komutla koşu: intake → Motor A → bridge → Excel (Motor B ve hakem henüz yok).
 
-Koşu adı: PETKIM_<YYYY-MM>_<versiyon>_run<n>. Bir adım Blocker verirse sonraki adım çalışmaz.
+Kullanım:
+  python -m src.run <girdi klasörü> --year Y --month M --version "0+31 v2" [--motor-a]
+
+Koşu adı: PETKIM_<YYYY-MM>_<versiyon>_run<n>. Rakamlı çıktı yalnız _runs/ altına yazılır.
+Bir adım Blocker verirse sonraki adım çalışmaz. Model ve result dosyası öğrenme döneminde zorunludur.
 """
 from __future__ import annotations
 
-from .common import PIPELINE, NotBuiltYet
+import argparse
+import sys
+from pathlib import Path
+
+from .common import BLOCKER, INFO, PIPELINE, Issue
+
+ROOT = Path(__file__).resolve().parent.parent
+RUNS = ROOT / "_runs"
+MODEL_USD_PER_RESULT_UNIT = 1_000_000          # model USD, Financial Results USD mn (CLAUDE.md "Birimler")
 
 
 def run_name(year: int, month: int, version: str, n: int) -> str:
@@ -13,8 +25,83 @@ def run_name(year: int, month: int, version: str, n: int) -> str:
     return f"PETKIM_{year:04d}-{month:02d}_{version.strip().replace(' ', '_')}_run{n}"
 
 
+def next_run_dir(year: int, month: int, version: str, runs: Path = RUNS) -> Path:
+    n = 1
+    while (runs / run_name(year, month, version, n)).exists():
+        n += 1
+    return runs / run_name(year, month, version, n)
+
+
 def main(argv=None) -> int:
-    raise NotBuiltYet("koşu (" + " → ".join(PIPELINE) + ")", "2.1 – 2.5")
+    from . import bridge, engine_a, intake
+    from .outputs import bridge_xlsx
+    from .readers import result_file
+
+    ap = argparse.ArgumentParser(prog="python -m src.run")
+    ap.add_argument("folder")
+    ap.add_argument("--year", type=int, required=True)
+    ap.add_argument("--month", type=int, required=True)
+    ap.add_argument("--version", required=True)
+    ap.add_argument("--motor-a", action="store_true", help="Motor A'yı da çalıştır (uzun sürer)")
+    a = ap.parse_args(argv)
+
+    issues: list[Issue] = []
+    cards, found = intake.identify(a.folder)
+    issues += found
+    by_role = {c.roles[0]: c.path for c in cards if len(c.roles) == 1}
+    if any(i.severity == BLOCKER for i in issues):
+        return _finish(a, issues, None)
+    if "financial_results" not in by_role:
+        issues.append(Issue(BLOCKER, "result_yok", "Financial Results bu koşuda zorunlu"))
+        return _finish(a, issues, None)
+
+    cfg = bridge.load_config()
+    rf = result_file.read(by_role["financial_results"], [cfg["pl_sheet"]] + cfg.get("extra_sheets", []))
+    out = bridge.build(rf, a.year, a.month, config=cfg)
+    issues += out["issues"]
+
+    if a.motor_a and out.get("lines"):
+        models = [c.path for c in cards if c.roles == ["ana_model"]]
+        model = next((p for p in models if p.suffix.lower() == ".xlsb"), models[0] if models else None)
+        sources = [by_role["model_alt"]] if "model_alt" in by_role else []
+        if model is None:
+            issues.append(Issue(BLOCKER, "model_yok", "Motor A için ana model gerekli"))
+        else:
+            ma = engine_a.run(model, a.year, a.month, sources=sources)
+            issues += ma["issues"]
+            rows = {l["row"]: l["value"] for l in ma["lines"]}
+            ebitda = [l for l in ma["lines"] if l["label"] == "EBITDA"]
+            col = bridge.model_column(out)
+            used = {n for l in out["lines"] for t in l["terms"] if t["source"] == bridge.MODEL
+                    for n in __import__("re").findall(r"\[(\d+)\]", t["text"])}
+            if len(ebitda) == 1 and col and len(used) == 1:
+                stored = rf.ext_values.get((int(used.pop()), cfg["model_sheet"], f"{col}{ebitda[0]['row']}"))
+                st = out["steps"]
+                if stored is not None:
+                    st["model_ebitda"] = stored / MODEL_USD_PER_RESULT_UNIT
+                    st["result_satirlarina_tasinmayan_model"] = st["result_satirlarindaki_model_tutari"] - st["model_ebitda"]
+                st["motor_a_farki"] = ebitda[0]["value"] / MODEL_USD_PER_RESULT_UNIT - (st["model_ebitda"] or 0.0)
+            if rows:
+                issues += bridge.motor_a_check(rf, out, rows, cfg["model_sheet"])
+            else:
+                issues.append(Issue(WARNING, "motor_a_karsilastirilamadi", "Motor A satır vermedi; model terimleri karşılaştırılmadı"))
+    elif not a.motor_a:
+        issues.append(Issue(INFO, "motor_a_calismadi", "Motor A bu koşuda çalıştırılmadı (--motor-a)"))
+    return _finish(a, issues, out)
+
+
+def _finish(a, issues, out) -> int:
+    from .outputs import bridge_xlsx
+    d = next_run_dir(a.year, a.month, a.version)
+    if out is not None:
+        out = dict(out, issues=issues)
+        bridge_xlsx.write(d / f"{d.name}.xlsx", out, d.name,
+                          notes=["Motor B ve hakem henüz kurulmadı (Faz 2 adım 2.4, 2.5).",
+                                 "Düzeltmelerin hesaplanan / yönetim ayrımı kararlaştırılmadı; kaynağıyla gösterildi."])
+        print(f"yazıldı: {d / (d.name + '.xlsx')}")
+    for i in issues:
+        print(i)
+    return 1 if any(i.severity == BLOCKER for i in issues) else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,51 @@
+# Intake tanıma kuralları (Faz 2 adım 2.1). Rakam içermez.
+# İmzalar 04.12.2026'da gelen Aralık 0+31 v2 paketindeki dosyaların içeriğinden okundu; ekip teyidi yoktur.
+# Bir dosya, imzasındaki bütün işaretler tutarsa o role girer. Dosya adı kullanılmaz.
+#   sheets_all:        bu sayfaların hepsi var
+#   sheet_prefix_any:  bu öneklerden biriyle başlayan en az bir sayfa var
+#   first_sheet_cells: ilk sayfada bu hücrelerde bu metinler var
+roles:
+  cost_model_raw:
+    title: Forecast / Cost Model RAW DATA
+    sheets_all: [Hammadde Fiyatları, Sevkiyat, Gerçekleşen Düşülmüş]
+    sheet_prefix_any: ["Forecast ", "Actual "]
+  forecast_planned:
+    title: Forecast Planned (Satış ve Ticari Bütçe)
+    sheets_all: [Satış ve Ticari Bütçe, Hammadde]
+  hammadde_raw:
+    title: Hammadde Alım Planı RAW DATA
+    first_sheet_cells: {B2: Birim, C2: Miktar}
+  model_alt:
+    title: Model Alt Çalışması
+    sheets_all: [M-Purchases, M-Op Inputs, M-Traded G.Inputs]
+    sheets_none: [M-PL]
+  gas_power:
+    title: PETKİM&STAR Gas Power Prices
+    sheets_all: [Gas Prices, Power Prices]
+  uretim_plani:
+    title: Üretim Planı (RAW ya da Planned; ayrım henüz içerikten yapılamıyor)
+    sheets_all: [Prod(daily), Duruşlar, Pol.Prod.(ton), Satış ve Gün Planları]
+  ana_model:
+    title: Ana model
+    sheets_all: [Controls, Checks, M-PL, M-CP, M- OC, M-Inv]
+  financial_results:
+    title: Financial Results
+    sheets_all: [PL, Petkim Solo-Petlim PL, Upside Downside, EY Model]
+  star_model:
+    title: STAR Financial Model
+    sheets_all: [M_PCase, M_Detailed PL, Inv_I]
+  star_results:
+    title: STAR Financial Results
+    sheets_all: [PL, Margin Template, Crack Margin]
+
+# Bir koşu için zorunlu roller (kullanıcı cevabı, 04.12.2026; öğrenme dönemi).
+# Hammadde Planı Planned ve Üretim Planı'nın RAW / Planned ayrımı henüz tanınamıyor (ACIK_SORULAR.md #76).
+required_roles:
+  - cost_model_raw
+  - forecast_planned
+  - hammadde_raw
+  - uretim_plani
+  - gas_power
+  - model_alt
+  - ana_model
+  - financial_results
