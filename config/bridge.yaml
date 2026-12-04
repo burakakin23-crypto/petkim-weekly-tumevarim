@@ -1,0 +1,8 @@
+# Köprü ayarları (Faz 2 adım 2.3). Rakam içermez; adlar Financial Results dosyasının kendi etiketleridir.
+# 04.12.2026 paketindeki Financial Results'tan okundu; ekip teyidi yoktur.
+pl_sheet: PL              # result dosyasında gelir tablosu sayfası
+ebitda_label: EBITDA      # köprünün vardığı satırın etiketi
+label_column: B           # satır etiketlerinin bulunduğu sütun
+model_sheet: M-PL         # ana modele giden bağlantı, bağlı dosyada bu sayfanın bulunmasından tanınır (dosya adından değil)
+# Result satırlarının okuduğu, result dosyasının başka sayfaları (ör. nafta faiz düzeltmesi).
+extra_sheets: ["Petkim&STAR Nafta Ft. Interest"]

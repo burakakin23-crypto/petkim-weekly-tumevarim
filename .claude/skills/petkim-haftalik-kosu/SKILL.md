@@ -4,7 +4,7 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 ---
 # Petkim haftalık koşu
 
-**Durum: iskelet (04.12.2026).** Yalnız intake'in rol tanıması çalışır. Aşağıda "kurulmadı" yazan adım atlanmaz, yapılmış gibi de raporlanmaz: kullanıcıya o adımın henüz olmadığı söylenir. Kurallar `CLAUDE.md`'dedir; bu dosya yalnız sırayı tutar. Rakam yazılmaz.
+**Durum: kısmi (04.12.2026).** Intake'in rol tanıması, Motor A ve köprü çalışır. Aşağıda "kurulmadı" yazan adım atlanmaz, yapılmış gibi de raporlanmaz: kullanıcıya o adımın henüz olmadığı söylenir. Kurallar `CLAUDE.md`'dedir; bu dosya yalnız sırayı tutar. Rakam yazılmaz.
 
 ## 0. Girdileri al
 - Ekleri `_inputs/` altına kopyala; ham dosyalar değiştirilmez, commit edilmez. `python3 tools/guard.py index` çalıştır.
@@ -16,7 +16,9 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 - Kurulmadı: periyot okuma, bağlantı ve model kontrolleri, onay tablosu (Faz 2 adım 2.1'in kalanı).
 
 ## 2. Koşu
-- Kurulmadı: okuyucular, Motor A (2.2), bridge (2.3), Motor B (2.4).
+- `python -m src.run _inputs --year Y --month M --version "<periyot ve versiyon>" --motor-a` → intake, Motor A, köprü; Excel `_runs/PETKIM_<YYYY-MM>_<versiyon>_run<n>/` altına yazılır. Motor A uzun sürer (döngü tam kapanana kadar).
+- Blocker varsa DUR ve göster. Aynı rolde iki dosya varsa hangisinin kullanılacağını SOR.
+- Kurulmadı: Motor B (2.4), hakem (2.5), intake onay tablosu.
 
 ## 3. Hakem ve bağımsız not
 - Kurulmadı: hakem (2.5). Hakem kurulunca `petkim-bagimsiz-not` ajanı ayrı bağlamda çağrılır.
