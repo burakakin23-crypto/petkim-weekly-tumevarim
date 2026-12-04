@@ -4,7 +4,7 @@ Skill, bir işin **sırasını** ya da bir **bakış açısını** tutan dosyad�
 
 ## Hangi işte hangi skill
 
-Skill ve ajan dosyaları `.claude/` altındadır (oturum oradan yükler); bu dosya kataloğudur. Hepsi 04.12.2026'da iskelet olarak açıldı (`KARAR_GUNLUGU.md` "Kural şeridinin düzeni"); içleri ilgili parça kurulunca dolar.
+Skill ve ajan dosyaları `.claude/` altındadır (oturum oradan yükler); bu dosya kataloğudur. 04.12.2026'da açıldı; gece tartışmasında (`docs/gece_tartismasi.md`) STAR'daki ayrıntı düzeyine çıkarıldı, Petkim'in kurulu komutlarıyla (intake, Motor A, köprü). Kurulmamış adımlar dosyalarda "Kurulmadı" diye yazılı.
 
 | İş | Skill | Amaca katkısı |
 |---|---|---|
