@@ -149,6 +149,8 @@ def _num(v):
 
 
 def _scalar(v):
+    if isinstance(v, Arr):
+        return v.ilk()
     if isinstance(v, Range):
         if v.shape == (1, 1):
             return v.ev.cell(v.sheet, f"{n2col(v.c1)}{v.r1}")
@@ -190,6 +192,77 @@ def _crit(c):
     return t
 
 
+def _guvenli(f, *x):
+    try:
+        return f(*x)
+    except XErr as e:
+        return e
+
+
+def _karsilastir(op, a, b):
+    if isinstance(a, XErr):
+        raise a
+    if isinstance(b, XErr):
+        raise b
+    if op == "=":
+        return _eq(a, b)
+    if op == "<>":
+        return not _eq(a, b)
+    x, y = _num(a), _num(b)
+    return {"<": x < y, ">": x > y, "<=": x <= y, ">=": x >= y}[op]
+
+
+def _birlestir(a, b):
+    for x in (a, b):
+        if isinstance(x, XErr):
+            raise x
+    fmt = lambda x: ("" if x is None else (str(int(x)) if isinstance(x, float) and x.is_integer() else
+                                         ("TRUE" if x is True else "FALSE" if x is False else str(x))))
+    return fmt(a) + fmt(b)
+
+
+def _bol(a, b):
+    x, y = _num(a), _num(b)
+    if y == 0:
+        raise XErr("#DIV/0!")
+    return x / y
+
+
+class Arr:
+    """Dizi değeri (satır × sütun); öğe XErr olabilir."""
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    @property
+    def shape(self):
+        return len(self.rows), (len(self.rows[0]) if self.rows else 0)
+
+    def flat(self):
+        return [v for r in self.rows for v in r]
+
+    def ilk(self):
+        return self.rows[0][0] if self.rows and self.rows[0] else None
+
+    @staticmethod
+    def yay(a, b, f):
+        def boyut(x):
+            return x.shape if isinstance(x, Arr) else (1, 1)
+
+        def al(x, i, j):
+            if not isinstance(x, Arr):
+                return x
+            h, w = x.shape
+            ii = 0 if h == 1 else i
+            jj = 0 if w == 1 else j
+            if ii >= h or jj >= w:
+                return XErr("#N/A")
+            return x.rows[ii][jj]
+        (ha, wa), (hb, wb) = boyut(a), boyut(b)
+        h, w = max(ha, hb), max(wa, wb)
+        return Arr([[_guvenli(f, al(a, i, j), al(b, i, j)) for j in range(w)] for i in range(h)])
+
+
 class Hesapci:
     def __init__(self, sayfalar, hesaplanan, sabitle=None):
         self.S = sayfalar
@@ -201,6 +274,8 @@ class Hesapci:
         self._tokcache = {}
         self._maxrows = {}
         self.akis = []           # hesabı süren hücreler (sayfa, satır, sütun)
+        self.dizi_hucreler = set()   # dizi formülü hücreleri (sayfa, hücre) – modelden okunur
+        self.dizi = False
         self.cur = None          # hesaplanan hücre (sayfa, satır, sütun) – ROW() için
 
     def cell(self, sheet, ref):
@@ -218,9 +293,10 @@ class Hesapci:
             m0 = re.match(r"([A-Z]+)(\d+)", ref)
             self.cur = (sheet, int(m0.group(2)), col2n(m0.group(1)))
             self.akis.append(self.cur)
+            onceki_dizi, self.dizi = self.dizi, key in self.dizi_hucreler
             try:
                 v = self.formul(f[1:], sheet)
-                v = _scalar(v)
+                v = self._tek(v) if isinstance(v, Range) else _scalar(v)
             except XErr as e:
                 v = e
             except _Dis:
@@ -229,9 +305,11 @@ class Hesapci:
                 self.memo.pop(key, None)
                 self.cur = onceki
                 self.akis.pop()
+                self.dizi = onceki_dizi
                 raise
             self.cur = onceki
             self.akis.pop()
+            self.dizi = onceki_dizi
             if v is None:
                 v = 0.0
         self.memo[key] = v
@@ -262,23 +340,44 @@ class Hesapci:
         self.i += 1
         return t
 
+    # --- işleçler: tek değer ya da dizi (dizi formülü hücrelerinde aralıklar dizi olur) ---
+    def _ar(self, v):
+        if isinstance(v, Arr):
+            return v
+        if isinstance(v, Range) and v.shape != (1, 1):
+            return Arr(v.rows()) if self.dizi else None
+        return None
+
+    def _tek(self, v):
+        """Dizi olmayan bağlamda aralık → örtük kesişim (Excel)."""
+        if isinstance(v, Range) and v.shape != (1, 1):
+            cur = self.cur
+            if cur and cur[0] == v.sheet:
+                if v.c1 == v.c2 and v.r1 <= cur[1] <= v.r2:
+                    return self.cell(v.sheet, f"{n2col(v.c1)}{cur[1]}")
+                if v.r1 == v.r2 and v.c1 <= cur[2] <= v.c2:
+                    return self.cell(v.sheet, f"{n2col(cur[2])}{v.r1}")
+            raise XErr("#VALUE!")
+        return _scalar(v)
+
+    def _op(self, a, b, f):
+        A, B = self._ar(a), self._ar(b)
+        if A is None and B is None:
+            return f(self._tek(a), self._tek(b))
+        return Arr.yay(A if A is not None else self._tek(a), B if B is not None else self._tek(b), f)
+
+    def _op1(self, a, f):
+        A = self._ar(a)
+        if A is None:
+            return f(self._tek(a))
+        return Arr([[_guvenli(f, x) for x in r] for r in A.rows])
+
     def expr(self):
         a = self.concat()
         while self.peek()[1] in ("=", "<>", "<", ">", "<=", ">="):
             op = self.take()[1]
             b = self.concat()
-            a, b = _scalar(a), _scalar(b)
-            if isinstance(a, XErr):
-                raise a
-            if isinstance(b, XErr):
-                raise b
-            if op == "=":
-                a = _eq(a, b)
-            elif op == "<>":
-                a = not _eq(a, b)
-            else:
-                x, y = _num(a), _num(b)
-                a = {"<": x < y, ">": x > y, "<=": x <= y, ">=": x >= y}[op]
+            a = self._op(a, b, lambda x, y, op=op: _karsilastir(op, x, y))
         return a
 
     def concat(self):
@@ -286,12 +385,7 @@ class Hesapci:
         while self.peek()[1] == "&":
             self.take()
             b = self.add()
-            a, b = _scalar(a), _scalar(b)
-            for x in (a, b):
-                if isinstance(x, XErr):
-                    raise x
-            fmt = lambda x: ("" if x is None else (str(int(x)) if isinstance(x, float) and x.is_integer() else str(x)))
-            a = fmt(a) + fmt(b)
+            a = self._op(a, b, _birlestir)
         return a
 
     def add(self):
@@ -299,7 +393,7 @@ class Hesapci:
         while self.peek()[1] in ("+", "-"):
             op = self.take()[1]
             b = self.mul()
-            a = _num(_scalar(a)) + _num(_scalar(b)) if op == "+" else _num(_scalar(a)) - _num(_scalar(b))
+            a = self._op(a, b, (lambda x, y: _num(x) + _num(y)) if op == "+" else (lambda x, y: _num(x) - _num(y)))
         return a
 
     def mul(self):
@@ -307,33 +401,27 @@ class Hesapci:
         while self.peek()[1] in ("*", "/"):
             op = self.take()[1]
             b = self.pow()
-            x, y = _num(_scalar(a)), _num(_scalar(b))
-            if op == "*":
-                a = x * y
-            else:
-                if y == 0:
-                    raise XErr("#DIV/0!")
-                a = x / y
+            a = self._op(a, b, (lambda x, y: _num(x) * _num(y)) if op == "*" else _bol)
         return a
 
     def pow(self):
         a = self.unary()
         while self.peek()[1] == "^":
             self.take()
-            a = _num(_scalar(a)) ** _num(_scalar(self.unary()))
+            a = self._op(a, self.unary(), lambda x, y: _num(x) ** _num(y))
         return a
 
     def unary(self):
         if self.peek()[1] == "-":
             self.take()
-            return -_num(_scalar(self.unary()))
+            return self._op1(self.unary(), lambda x: -_num(x))
         if self.peek()[1] == "+":
             self.take()
             return self.unary()
         v = self.atom()
         if self.peek()[1] == "%":
             self.take()
-            v = _num(_scalar(v)) / 100
+            v = self._op1(v, lambda x: _num(x) / 100)
         return v
 
     def atom(self):
@@ -427,7 +515,16 @@ class Hesapci:
         if fn == "IFERROR":
             bas = self.i
             try:
-                v = _scalar(self.expr())
+                v = self.expr()
+                if isinstance(v, Arr) or (self.dizi and isinstance(v, Range) and v.shape != (1, 1)):
+                    A = v if isinstance(v, Arr) else Arr(v.rows())
+                    self.take(",")
+                    alt = 0.0 if self.peek()[1] == ")" else self.expr()
+                    self.take(")")
+                    B = self._ar(alt)
+                    return Arr.yay(A, B if B is not None else self._tek(alt),
+                                   lambda x, y: y if isinstance(x, XErr) else x)
+                v = self._tek(v) if isinstance(v, Range) else _scalar(v)
                 if isinstance(v, XErr):
                     raise v
                 self.take(",")
@@ -442,7 +539,30 @@ class Hesapci:
                 self.take(")")
                 return v
         if fn == "IF":
-            c = _scalar(self.expr())
+            c = self.expr()
+            C = self._ar(c)
+            if C is not None:
+                self.take(",")
+                t = 0.0 if self.peek()[1] in (",", ")") else self.expr()
+                e = False
+                if self.peek()[1] == ",":
+                    self.take(",")
+                    e = 0.0 if self.peek()[1] == ")" else self.expr()
+                self.take(")")
+                T, E = self._ar(t), self._ar(e)
+                tt, ee = (T if T is not None else self._tek(t)), (E if E is not None else self._tek(e))
+                h, w = C.shape
+                def sec(i, j):
+                    k = C.rows[i][j]
+                    if isinstance(k, XErr):
+                        return k
+                    x = tt if bool(_num(k) if not isinstance(k, str) else k) else ee
+                    if isinstance(x, Arr):
+                        hh, ww = x.shape
+                        return x.rows[0 if hh == 1 else i][0 if ww == 1 else j] if (hh == 1 or i < hh) and (ww == 1 or j < ww) else XErr("#N/A")
+                    return x
+                return Arr([[sec(i, j) for j in range(w)] for i in range(h)])
+            c = self._tek(c) if isinstance(c, Range) else _scalar(c)
             if isinstance(c, XErr):
                 raise c
             cond = bool(_num(c)) if not isinstance(c, str) else bool(c)
@@ -466,9 +586,17 @@ class Hesapci:
             if self.peek()[1] == ")":
                 self.take()
                 return float(self.cur[1] if fn == "ROW" else self.cur[2])
-            if self.peek()[0] != "ref":
-                raise ValueError(f"{fn} yalnız doğrudan başvuruyla destekli")
-            rng = self.ref(self.take()[1], ham=True)
+            if self.peek()[0] == "ref":
+                rng = self.ref(self.take()[1], ham=True)
+            else:
+                rng = self.expr()
+                if not isinstance(rng, Range):
+                    raise ValueError(f"{fn}: başvuru beklenir")
+            if fn != "OFFSET" and rng.shape != (1, 1):
+                self.take(")")
+                if fn == "ROW":
+                    return Arr([[float(r)] for r in range(rng.r1, rng.r2 + 1)])
+                return Arr([[float(c) for c in range(rng.c1, rng.c2 + 1)]])
             if fn != "OFFSET":
                 self.take(")")
                 return float(rng.r1 if fn == "ROW" else rng.c1)
@@ -484,11 +612,18 @@ class Hesapci:
             if r1 < 1 or c1 < 1 or h == 0 or w == 0:
                 raise XErr("#REF!")
             return Range(self, rng.sheet, r1, c1, r1 + h - 1, c1 + w - 1)
-        a = self.args_raw()
+        if fn in ("SUMPRODUCT",):         # Excel bu işlevin argümanlarını dizi olarak hesaplar
+            eski, self.dizi = self.dizi, True
+            try:
+                a = self.args_raw()
+            finally:
+                self.dizi = eski
+        else:
+            a = self.args_raw()
         if fn == "SUM":
             s = 0.0
             for x in a:
-                if isinstance(x, Range):
+                if isinstance(x, (Range, Arr)):
                     for v in x.flat():
                         if isinstance(v, XErr):
                             raise v
@@ -502,7 +637,14 @@ class Hesapci:
         if fn in ("MAX", "MIN"):
             vals = []
             for x in a:
-                vals += [v for v in x.flat() if isinstance(v, (int, float))] if isinstance(x, Range) else [_num(x)]
+                if isinstance(x, (Range, Arr)):
+                    for v in x.flat():
+                        if isinstance(v, XErr):
+                            raise v
+                        if isinstance(v, (int, float)) and not isinstance(v, bool):
+                            vals.append(float(v))
+                elif x is not None and not isinstance(x, str):
+                    vals.append(_num(x))
             return (max if fn == "MAX" else min)(vals) if vals else 0.0
         if fn in ("YEAR", "MONTH", "DAY"):
             d = _tarih(_scalar(a[0]))
@@ -521,6 +663,73 @@ class Hesapci:
                 return _seri(_dt.datetime(y2, m2, 1)) - 1
             gun = min(d.day, (_dt.datetime(y + m // 12, m % 12 + 1, 1) - _dt.timedelta(days=1)).day)
             return _seri(_dt.datetime(y, m, gun))
+        if fn in ("FIND", "MID", "LEN", "RIGHT", "TRIM", "SUBSTITUTE"):
+            t = lambda x: "" if x is None else (str(int(x)) if isinstance(x, float) and x.is_integer() else str(x))
+            v = [_scalar(x) for x in a]
+            if fn == "LEN":
+                return float(len(t(v[0])))
+            if fn == "TRIM":
+                return " ".join(t(v[0]).split())
+            if fn == "RIGHT":
+                n = int(_num(v[1])) if len(v) > 1 and v[1] is not None else 1
+                return t(v[0])[-n:] if n else ""
+            if fn == "MID":
+                bas, n = int(_num(v[1])), int(_num(v[2]))
+                return t(v[0])[bas - 1:bas - 1 + n]
+            if fn == "SUBSTITUTE":
+                return t(v[0]).replace(t(v[1]), t(v[2]))
+            i = t(v[1]).find(t(v[0]), int(_num(v[2])) - 1 if len(v) > 2 and v[2] is not None else 0)
+            if i < 0:
+                raise XErr("#VALUE!")
+            return float(i + 1)
+        if fn == "COUNTA":
+            n = 0
+            for x in a:
+                vals = x.flat() if isinstance(x, (Range, Arr)) else [x]
+                n += sum(1 for v in vals if v is not None and v != "")
+            return float(n)
+        if fn == "AVERAGEIFS":
+            sr, pairs = a[0], [(a[i], a[i + 1]) for i in range(1, len(a), 2)]
+            tests = [(r.flat(), _crit(_scalar(c))) for r, c in pairs]
+            vals = [v for i, v in enumerate(sr.flat()) if all(t_(x[i]) for x, t_ in tests)
+                    and isinstance(v, (int, float)) and not isinstance(v, bool)]
+            if not vals:
+                raise XErr("#DIV/0!")
+            return sum(vals) / len(vals)
+        if fn == "XIRR":
+            cf = [_num(v) for v in a[0].flat()]
+            gun = [_num(v) for v in a[1].flat()]
+            if not (any(x > 0 for x in cf) and any(x < 0 for x in cf)):
+                raise XErr("#NUM!")
+            r = _num(_scalar(a[2])) if len(a) > 2 and a[2] is not None else 0.1
+            for _ in range(100):
+                f = sum(c / (1 + r) ** ((d - gun[0]) / 365) for c, d in zip(cf, gun))
+                df = sum(-(d - gun[0]) / 365 * c / (1 + r) ** ((d - gun[0]) / 365 + 1) for c, d in zip(cf, gun))
+                if df == 0 or r <= -1:
+                    raise XErr("#NUM!")
+                yeni = r - f / df
+                if abs(yeni - r) < 1e-10:
+                    return yeni
+                r = yeni
+            raise XErr("#NUM!")
+        if fn == "INDIRECT":
+            t = str(_scalar(a[0]))
+            if "!" in t:
+                sh, adr = t.rsplit("!", 1)
+                sh = sh.strip("'").replace("''", "'")
+            else:
+                sh, adr = self.sh, t
+            adr = adr.replace("$", "")
+            m = re.fullmatch(r"(\d+):(\d+)", adr)
+            if m:
+                return Range(self, sh, int(m.group(1)), 1, int(m.group(2)), 1)
+            m = re.fullmatch(r"([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?", adr)
+            if not m:
+                raise XErr("#REF!")
+            r1, c1 = int(m.group(2)), col2n(m.group(1))
+            r2, c2 = (int(m.group(4)), col2n(m.group(3))) if m.group(3) else (r1, c1)
+            rng = Range(self, sh, r1, c1, r2, c2)
+            return rng if rng.shape != (1, 1) else self.cell(sh, f"{m.group(1)}{r1}")
         if fn == "MOD":
             x, y = _num(_scalar(a[0])), _num(_scalar(a[1]))
             if y == 0:
@@ -541,7 +750,7 @@ class Hesapci:
                 raise XErr("#DIV/0!")
             return sum(vals) / len(vals)
         if fn == "SUMPRODUCT":
-            cols = [x.flat() if isinstance(x, Range) else [x] for x in a]
+            cols = [x.flat() if isinstance(x, (Range, Arr)) else [x] for x in a]
             s = 0.0
             for vals in zip(*cols):
                 p = 1.0
@@ -580,11 +789,6 @@ class Hesapci:
             return abs(_num(_scalar(a[0])))
         if fn == "ROUND":
             return round(_num(_scalar(a[0])), int(_num(_scalar(a[1]))))
-        if fn == "N":
-            v = _scalar(a[0])
-            return float(v) if isinstance(v, (int, float)) else 0.0
-        if fn in ("ISERROR", "ISERR"):
-            return isinstance(_scalar(a[0]), XErr)
         if fn == "AND":
             return all(_num(_scalar(x)) for x in a)
         if fn == "OR":
@@ -599,6 +803,37 @@ class Hesapci:
             if i < 0:
                 raise XErr("#VALUE!")
             return float(i + 1)
+        if fn not in ("ISERROR", "ISERR", "ISNA", "ISBLANK", "ISNUMBER", "ISTEXT") and any(isinstance(x, XErr) for x in a):
+            raise next(x for x in a if isinstance(x, XErr))
+        if fn == "TRANSPOSE":
+            A = a[0] if isinstance(a[0], Arr) else Arr(a[0].rows()) if isinstance(a[0], Range) else Arr([[a[0]]])
+            return Arr([list(r) for r in zip(*A.rows)])
+        if fn in ("ISERROR", "ISERR", "N", "MATCH", "INDEX", "ISBLANK", "ISNUMBER", "ISTEXT", "ISNA"):
+            A = self._ar(a[0]) if fn in ("ISERROR", "ISERR", "N", "ISBLANK", "ISNUMBER", "ISTEXT", "ISNA") else (self._ar(a[0]) if fn == "MATCH" else
+                                                                       (self._ar(a[1]) if len(a) > 1 else None))
+            if A is not None:
+                def bir(x):
+                    b = list(a)
+                    b[0 if fn != "INDEX" else 1] = x
+                    return self._tekli(fn, b)
+                return Arr([[_guvenli(bir, x) for x in r] for r in A.rows])
+        return self._tekli(fn, a)
+
+    def _tekli(self, fn, a):
+        if fn in ("ISBLANK", "ISNUMBER", "ISTEXT", "ISNA"):
+            v = a[0] if isinstance(a[0], XErr) else _scalar(a[0])
+            if fn == "ISBLANK":
+                return v is None
+            if fn == "ISNUMBER":
+                return isinstance(v, (int, float)) and not isinstance(v, bool)
+            if fn == "ISTEXT":
+                return isinstance(v, str)
+            return isinstance(v, XErr) and str(v) == "#N/A"
+        if fn == "N":
+            v = _scalar(a[0])
+            return float(v) if isinstance(v, (int, float)) else 0.0
+        if fn in ("ISERROR", "ISERR"):
+            return isinstance(_scalar(a[0]) if not isinstance(a[0], XErr) else a[0], XErr)
         if fn == "MATCH":
             look, rng = _scalar(a[0]), a[1]
             if isinstance(look, XErr):
