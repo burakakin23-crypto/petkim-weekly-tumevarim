@@ -137,6 +137,22 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
             taninan = bool(re.fullmatch(rf"=\(*'M-Purchases'!{K}\d+\*\$?G\$?\d+(\*1000)?(\)\+{K}\d+\)/2)?|='\[\d+\][^!]+'!{K}\d+|=\$G\$\d+\*'M-Purchases'!{K}\d+|={K}\d+\+\$G\$\d+", g))
             kalem[ad] = ("sabit", _num(h.cell("M-Op Inputs", f"{K}{gr}")), "tanınan" if taninan else "tanınmayan")
     sv = lambda hd, k: _num(h.cell("M-Inv", f"{K}{hd + OFS[k]}"))
+    # alım miktarı ve fiyatının kaynağı: stok bloğunun INDEX(M-Purchases …) satırı → M-Purchases satırının türü
+    from .alim import siniflandir
+    PU = S.get("M-Purchases", {})
+    alim_turu = {}
+    for a, hd in blok.items():
+        for k_ in ("purch", "uc_purch"):
+            f_ = I.get(f"{K}{hd + OFS[k_]}", (None,))[0] or ""
+            mm = re.search(r"INDEX\('M-Purchases'!\$?[A-Z]+\$?(\d+):\$?[A-Z]+\$?(\d+),MATCH\(\$E(\d+),'M-Purchases'!\$E\$(\d+)", f_)
+            tur_ = "yok"
+            if mm:
+                kod = I.get(f"E{mm.group(3)}", (None, None))[1]
+                r0, r1 = int(mm.group(4)), int(mm.group(2))
+                pr = next((r for r in range(r0, r1 + 1) if PU.get(f"E{r}", (None, None))[1] == kod), None)
+                if pr is not None:
+                    tur_ = siniflandir(*PU.get(f"{K}{pr}", (None, None)))
+            alim_turu[(a, k_)] = tur_
     stok = {a: (sv(hd, "bop"), sv(hd, "v_bop"), sv(hd, "prod"), sv(hd, "purch"), sv(hd, "uc_purch")) for a, hd in blok.items()}
     # modelde devre dışı bırakılmış döngü fiyatı (×0 + başka fiyat): bildirilir, düzeltilmez
     for k, (f, v) in OC.items():
@@ -158,7 +174,10 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
         "uretim_girdiden": sum(1 for t in tesisler.values() if t.uretim and t.uretim_kaynagi == "girdi"),
         "model_hucresi_uretim": sum(1 for t in tesisler.values() if t.uretim and t.uretim_kaynagi != "girdi"),
         "model_hucresi_m_cp_sabit_fiyat": sum(1 for k in kalem.values() if k[0] == "sabit"),
-        "model_hucresi_stok_verisi": 5 * len(stok),
+        "alim_girdiden": sum(1 for t in alim_turu.values() if t == "dis"),
+        "alim_elle_kuralla": sum(1 for t in alim_turu.values() if t in ("ihtiyac", "tuketim")),
+        "alim_model_hucresi": sum(1 for t in alim_turu.values() if t in ("sabit", "devir")),
+        "alim_bos_ya_da_diger": sum(1 for t in alim_turu.values() if t not in ("dis", "ihtiyac", "tuketim", "sabit", "devir")),
         "stok_blogu_olmayan_tuketim": sum(1 for t in tesisler.values() for s_ in t.satirlar
                                           if s_.kaynak == "stok" and s_.kalem not in stok and s_.tuketim),
     }
