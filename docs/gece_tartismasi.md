@@ -1041,9 +1041,9 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
   - Panoda Doğrulama sekmesinin altında; kullanıcıya gönderildi.
   - Kendi hatam ve düzeltmesi: Petlim/WPP/liman adları amortisman kırılımında da geçiyor, ilk denemede iki kez sayıldı. Seçim artık gelir/maliyet bölümleriyle sınırlı.
 - Sıradaki tetik metnindeki iş ("TesisOku → Tesis + x_bag + coz_zincir") blok 4 ile farklı bir yoldan yapıldı.
-  -  tesis denklemlerini ve M-CP sınıflarını doğrudan çözüyor; iki ayda modelle aynı.
-  - Moderatör'ün  /  iskeletine çevrilmesi ayrı bir iş. Çevrilecekse, öğretmen sınavı blok 4'ü ölçüt alabilir.
+  - `blok4.py` tesis denklemlerini ve M-CP sınıflarını doğrudan çözüyor; iki ayda modelle aynı.
+  - Moderatör'ün `maliyet_zincir` / `tesis` iskeletine çevrilmesi ayrı bir iş. Çevrilecekse, öğretmen sınavı blok 4'ü ölçüt alabilir.
 
 **Kanıt**
--  (elle = model, kalan sıfır).
-- Repo: , pano dosyaları; bütün testler geçiyor.
+- `gece/kopru_kos.py` (elle = model, kalan sıfır).
+- Repo: `src/model_kod/elle_kontrol.py`, pano dosyaları; bütün testler geçiyor.
