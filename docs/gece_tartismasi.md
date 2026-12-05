@@ -1079,7 +1079,7 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
   - Ölçüt: sayaç sıfır olduğunda "modelsiz" denir. Bugün değil; eleştirmenin notu kabul.
 
 **Kanıt**
-- `gece/sayac4.py` (sayılar  dışında yerel çıktı, repoya yazılmadı).
+- `gece/sayac4.py` (sayılar yerel çıktı, repoya yazılmadı).
 - Repo: `src/model_kod/blok4.py`.
 
 **Sıradaki iş**
