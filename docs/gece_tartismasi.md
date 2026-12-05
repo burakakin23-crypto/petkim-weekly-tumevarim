@@ -780,3 +780,32 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş**
 - İş 1: etilen ve bir polimer tesisi → `Tesis`, iki ay, hesapçıyla kıyas.
+
+### Tur 18 – 03:40 – Veri
+
+**Bulgular**
+- **Tesis okuyucusu (Moderatör Tur 16 işi 1, genel hali):** `src/model_kod/tesis_oku.py`.
+  - M- OC'deki bütün tesis blokları modelin formül düzeninden okunuyor, adres ezberlenmeden. Her tesis için ana ürün, üretim, tüketim satırları ve yan ürünler çıkıyor:
+    - tüketim satırı: kalem, bölüm, tüketim, katsayı, birim fiyat, fiyat kaynağı, tutar;
+    - sabit gider;
+    - yan ürünler: miktar ve fiyat.
+  - **run3:** yirmi tesisin hepsinde toplam satırlarından yeniden kuruldu ve modelin toplamıyla aynı çıktı (Σ tüketim tutarı + sabit − yan ürün kredisi). Okunamayan satır yok.
+  - Fiyat kaynağı modelin kendi arama zincirindeki ad listelerinden çözülüyor: yardımcı kimyasal, ambalaj ve stok (iç ürün / hammadde). Tüketim satırlarının çoğu stoktan fiyatlanıyor.
+  - Sabit giderin duruş oranıyla çarpılması M-Op Inputs formülünde (sabit gider girdisi × duruş tablosundaki iki hücrenin oranı). Okuyucu bölüm tutarını modelden aldığı için kural yazmadı (Moderatör önerisi).
+  - Yan ürün kredisinin fiyatı M-Op Inputs'ta M-CP yapıştırma alanından okunuyor, yani döngü değişkeni. Dolayısıyla `Tesis` tanımına çevirirken yan ürün `x_bag` (eksi) olur.
+  - Sentetik test: `tests/test_model_kod_tesis_oku.py`.
+- **Pano: "Tesis maliyeti" sekmesi.**
+  - Tesis başına üretim, bölümlere göre maliyet, sabit, yan ürün kredisi, toplam, birim maliyet ve tutarlılık işareti.
+  - Bölümler: hammadde, yakıt, ambalaj, kimyasal, utility. Bölüm adlarının yazımı tesisten tesise farklı ("Fuels Cost" / "Fuels Costs"); anahtar sözcükle birleştirildi.
+  - Ekran görüntüsüyle bakıldı, konsol hatası yok. Güncel pano kullanıcıya gönderildi.
+- `Tesis` tanımına çevirme ve `coz_zincir` ile iki aylık kıyas (işin ikinci yarısı) sırada. Gereken eşlemeler:
+  - yan ürünün döngü değişkeni → M-CP satırı;
+  - oranlı fiyat (M-Op Inputs: buhar ← XHS, proses gazı ← etilen, bazı yan ürünler ← alım fiyatı × oran).
+
+**Kanıt**
+- `gece/tesis_kos.py`: tesis sayısı, yeniden kurulan toplam sayısı, kaynak sayımı.
+- Repo: `src/model_kod/tesis_oku.py`, `src/outputs/pano_motor.py`, `src/outputs/pano_sablon.html`. Bütün testler geçiyor.
+
+**Sıradaki iş**
+- `TesisOku` → `Tesis` + `x_bag` eşlemesi.
+- İki ay `coz_zincir`; sonuç hesapçıyla ve `dogrusal.coz` ile kıyaslanacak (yalnız sayım).
