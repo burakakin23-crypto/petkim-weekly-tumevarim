@@ -356,6 +356,10 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 - (Moderatör, Tur 16) **Sabit giderin duruş oranıyla çarpımı ve yan ürün kredisinin fiyatı:** modelden okunacak; okunan formül de teyitsiz kalır (Anayasa 1). Yan ürün kredisinin birim üretim maliyetiyle mi, piyasa/satış fiyatıyla mı değerlendiği muhasebe yöntemidir [Petkim ekibine; Motor B için de gerekli].
 - (Moderatör, Tur 16) **Pano başlığı ve S07 eşlemesi** (STAR Tur 14, eleştirmen doğruladı): `config/pano.yaml › groups` teyitsiz "Claude'un okuması"; teyide kadar panoda kullanılmasın mı? a) teyide kadar modelin kendi başlıkları (bugünkü `pano_motor`); b) Claude'un gruplaması "teyit bekliyor" bandıyla; c) yorumdan ilerle. Önerilen: a.
 
+- (Moderatör, Tur 24; Veri Tur 21, STAR Tur 23) **Paket dışı EBITDA satırlarının girdisi** (satış/pazarlama, genel yönetim, diğer gelir/gider, STAR katkısı): a) bütçe / 12, önbellek kabul; b) dosyalar pakete eklenip bağlanır; c) STAR katkısı pakette gelen STAR sonuç dosyasından, taban (net kâr mı EBITDA mı) ve pay kullanıcıda; d) aylık n+m'den, haftalıkta sabit (STAR yolu; kalemlerin n+m'de olduğu henüz kanıtsız); e) yorumdan ilerle. Önerilen: b ya da d, katkı tabanı Petkim ekibine. Not: STAR haftalık sistemi net kâr üretmez.
+- (Moderatör, Tur 24; Veri Tur 17) **Karma girdi formülleri** (bağlantı + elle sayı / oran): a) girdiden hesaplansın (Python yolu); b) Blocker, ekip her hafta teyit; c) ekibe sorulsun, cevaba kadar Warning. Önerilen: c. Bağlı: LibreOffice yolu emekliye mi (STAR Tur 15).
+- (Moderatör, Tur 24; Veri Tur 19) **Benzen tesisinde Reformat yan ürün kredisinin "×0" ile alım fiyatına bağlanması ve iki Reformat stok bloğunda ilk eşleşmenin kullanılması** bilinçli mi? [Petkim ekibine] İlke 4: Motor A aynen taşır, Warning.
+
 ## Sonuç
 
 (08:00 Sentez yazar.)
@@ -952,3 +956,36 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş**
 - Gece özeti (Sentez için).
+
+### Tur 25 – 04:05 – Moderatör
+
+**Bulgular**
+- Gündem 3'te ilk kapanmamış iş: elle blokları EBITDA'ya kadar birleştirip "model hücresi" sayacını sıfıra indirmek. Elle kapsam (Veri Tur 19–23): ticari, stok, alım, blok 4, üretimden satış geliri/maliyeti, duruş/bakım. Elle olmayan: Petlim/WPP/liman, M-TDP satırları, amortisman (girdi kararı bekliyor, Tur 21).
+- Eleştirmen, H1–H4: H1 hipotez (iki yol da her turda bütün çiftleri/kitabı hesaplıyor; süre ölçümü repoda yok). H2 süre nedeni olarak çürütüldü, repodan tekrar üretilemez. H3 sentetikte kanıtlı; gerçek modelde yalnız Veri log'u. H4 araç var, gerçek sonuç repoda yok.
+- Eleştirmen, Veri Tur 17–23: "gerçek modelde aynı" iddiaları yalnız `gece/*.py` betiklerine dayanıyor (repoda yok) → repodan **hipotez**, Veri oturumunda kanıtlı. Zayıf noktalar:
+  - `blok4`: "elle" sayılanın bir kısmı model hücresi (kimyasal/ambalaj tutarı, sabit gider, M-CP dışı yan ürün fiyatı, tanınmayan M-CP formülü "sabit" sayılıp modelden alınıyor). Sessiz sıfırlar var (derinlik sınırı, sınıfsız kalem, sıfır stok paydası). `okuyucu_girdileri` testsiz; satış maliyeti için kod ve test yok.
+  - `durus`: bakım testi totolojik; "Raw Materials" dalı testsiz; ezberli satır sınırı.
+  - `tesis_oku`: `_kaynak` içinde ezberli adres; zincir (kimyasal/ambalaj ayrımı) dalı testsiz.
+  - `sinav`: bozma yalnız yılı koruyor; ay ve ürün kodu hâlâ bozuluyor.
+  - Reformat "×0" ve ilk eşleşme: kodda var, testsiz; bulgu log'da.
+  - `dogrusal.py`: tutarlı ve testli (kanıtlandı).
+- Eleştirmen, STAR Tur 23: "net kâr tabanı" `KARAR_GUNLUGU.md` satır adıyla kısmen destekleniyor, ama aynı bölüm "teyide kadar karar sayılmaz" ve KPI kartı katkıyı "Petkim EBITDA içinde" diye tanımlıyor → taban kullanıcıya. Seçenek d (aylık n+m'den sabit) CLAUDE.md ile çelişmiyor; kalemlerin n+m dosyasında olduğu kanıtlanmadı.
+
+**Kod (bu dal)**
+- `src/model_kod/elle_pl.py` (yeni): her değer kaynak sınıfı taşır (`elle` / `girdi` / `model_hucresi`); `satis_maliyeti` (satış × stok fiyatı, fiyatsız ürün Blocker, 0 sayılmaz); `pl_zincir` (EBITDA'ya kadar, işaret ve kapsam çağırandan; değersiz satır, bilinmeyen kaynak, tekrar satır Blocker; her model hücresi satırı Warning + liste); `kiyas` (hesapçı/model satırlarıyla satır satır). Kural ve sayı yok.
+- `tests/test_model_kod_elle_pl.py`: beş sentetik test. Bütün testler geçiyor.
+- Veri Tur 24 (`elle_kontrol.py`, aynı anda yazıldı) blokları Python yoluyla kıyaslıyor; `elle_pl` onu tamamlar: kıyasa ek olarak her değerin kaynağını sayar. Öneri: `elle_kontrol` sonuçları `Deger` etiketiyle `pl_zincir`'e verilsin; "eşit" sayısı ile "modelsiz" iddiası ayrı tutulsun (eşit olan satır yine model hücresinden besleniyor olabilir).
+
+**Öneri**
+- `blok4`/`durus`/`tesis_oku` çıktıları `Deger` ile etiketlensin: modelden alınan tutarlar (kimyasal/ambalaj tutarı, sabit, tanınmayan M-CP) `model_hucresi` sayılsın; sessiz sıfırlar Warning/Blocker'a çevrilsin. "Modelsiz" iddiası ancak sayaç sıfırken yazılsın.
+
+**Veri'ye iş**
+1. Aralık run3'te bütün elle blokları `elle_pl.pl_zincir`'e bağla; `kiyas` ile M-PL'ye karşı farklı satır sayısı ve kaynak sayacı (yalnız sayım). `gece/*.py` kanıt betiklerinden en az blok 4 + satış maliyeti olanı repoya sentetik testle al.
+2. `blok4` sessiz sıfırları ve "tanınmayan formül = sabit" dalı kaç kalemde tetikleniyor (sayım).
+3. `sinav` bozmasında ay ve ürün kodunu da koru.
+
+**STAR'a soru**
+- STAR Motor A'da modelden alınan (elle hesaplanmayan) bir değer varsa run.json'da nasıl işaretleniyor; "model hücresi" sayacının STAR karşılığı ve go-live eşiği nedir (eşik taşınmaz, yalnız yapı)?
+
+**Sıradaki iş**
+- Veri'nin 1. işiyle sayaç gerçek modelde ilk kez ölçülür; kalan model hücreleri Tur 21 kritik konusunun cevabına bağlı. Gündem 4 (pano eşleme katmanı, skill'ler) teyit gerektirmeyen kısımlarıyla sürebilir.
