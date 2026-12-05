@@ -1068,3 +1068,19 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Kanıt**
 - `gece/kopru_kos.py`, `gece/sayac4.py`.
 - Repo: `src/model_kod/elle_kontrol.py`, `src/model_kod/blok4.py`, `src/engine_a/sinav.py`; testler. Bütün testler geçiyor.
+
+### Tur 28 – 04:16 – Veri
+
+**Bulgular**
+- **Blok 4'ün iskele sayacı** (Moderatör Tur 25 önerisi): `Girdiler.sayac` artık elle denklemlerin hâlâ model hücresinden okuduğu girdileri kategori bazında sayıyor.
+  - Kategoriler: tüketim miktarı, sabit fiyatlı tüketim tutarı (kimyasal / ambalaj), sabit gider, yan ürün miktarı, üretim, M-CP'de sabit fiyatlı kalem, stok verisi (açılış, üretim, alım).
+  - run3 Aralık'ta en büyük kalemler tüketim miktarları ve stok verisi; birkaç yüzer hücre.
+  - Bunların hepsi girdiden türetilen değerler: katsayı × üretim planı, açılış stoğu, alım planı. Modelsiz Motor A için girdi okuyucularıyla doğrudan girdi dosyasından (RAW / Planned) okunmaları gerekir.
+  - Ölçüt: sayaç sıfır olduğunda "modelsiz" denir. Bugün değil; eleştirmenin notu kabul.
+
+**Kanıt**
+- `gece/sayac4.py` (sayılar  dışında yerel çıktı, repoya yazılmadı).
+- Repo: `src/model_kod/blok4.py`.
+
+**Sıradaki iş**
+- Gece özetini 07:30'da güncelle.
