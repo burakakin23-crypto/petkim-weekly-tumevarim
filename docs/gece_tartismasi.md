@@ -1107,3 +1107,20 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Kanıt**
 - Model Alt'ın dış bağlantı kaydı (kitap adları ve sayfaları) ve Aralık kolonunun formül türleri; yerel çalışma, sayılar repoya yazılmadı.
+
+### Tur 30 – 04:18 – Veri
+
+**Bulgular**
+- **Tesis katsayılarının kaynağı (iskele sayacının düzeltilmesi):**
+  - Tesis bloklarındaki çarpım formüllerinin katsayı ve üretim çarpanlarının çoğu, modelin M-Op Inputs'u üzerinden Model Alt'a **düz bağlantı**. Bu hücreler fiilen girdidir; model hücresi değil.
+  - Tur 28'deki iskele sayacı bunları model hücresi saydığı için olduğundan büyük görünüyordu. Doğru sınıflama: girdi (Model Alt).
+  - Gerçek model hücresi kalanlar:
+    - döngüden gelen fiyatlar (M-CP araması);
+    - Model Alt bağlantısı + elle işlem (karma, Tur 14);
+    - modelde elle yazılmış değerler.
+- **Yeni model bulgusu (İlke 4):** üç katsayı modelde Model Alt'a bağlı değil, elle yazılmış ve sıfırdan farklı. Bunlar:
+  - etilen tesisinde ithal etilen tüketim katsayısı;
+  - PP tesisinde ataktik PP ve PP proses gazı yan ürün verimleri.
+  - Hücreler M-Op Inputs, ilgili satırlar. Diğer formülsüz katsayıların hepsi sıfır ya da boş.
+  - Kaynakları ekibe sorulmalı (açık soru adayı).
+- Sıradaki adım (öneri, karar değil): `tesis_oku` ve `blok4` her girdinin kaynağını bu sınıflamayla `Deger` olarak taşısın. Böylece sayaç "Model Alt girdisi / model hücresi / elle" diye dürüst ayrılır.
