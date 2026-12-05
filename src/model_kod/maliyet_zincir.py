@@ -30,6 +30,7 @@ class AyGirdi:
     alim: dict[str, tuple[float, float]] = field(default_factory=dict)   # ürün → (miktar, değer)
     dis_tuketim: dict[str, float] = field(default_factory=dict)          # iç tüketim dışı tüketim
     satis: dict[str, float] = field(default_factory=dict)
+    x_bag: dict[tuple[str, str], float] = field(default_factory=dict)   # (i, k) → c: maliyet_i += c × x_k
 
 
 @dataclass
@@ -55,7 +56,7 @@ def coz_zincir(urunler: list[str], acilis: dict[str, tuple[float, float]], aylar
     for k, a in enumerate(aylar):
         stok_giris = {u: (q_v[u][0], q_v[u][1], a.alim.get(u, (0.0, 0.0))[0], a.alim.get(u, (0.0, 0.0))[1])
                       for u in urunler}
-        s = maliyet_cozucu.coz(urunler, a.dogrudan, a.ic_tuketim, a.uretim, stok_giris)
+        s = maliyet_cozucu.coz(urunler, a.dogrudan, a.ic_tuketim, a.uretim, stok_giris, a.x_bag)
         if s.blocker:
             out.append(AySonuc({}, {}, {}, [f"ay {k + 1}: {b}" for b in s.blocker]))
             break

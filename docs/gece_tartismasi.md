@@ -306,6 +306,9 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 - (Moderatör, Tur 13; Veri Tur 12) **Girdisi pakette olmayan dış kitap** (genel gider bütçesi, vergi, capex, işletme sermayesi, stok raporları vb.; değerler modelin önbelleğinden kalıyor): a) Warning, her koşuda liste; b) EBITDA kapanışındakiler Blocker, diğerleri Warning; c) yorumdan ilerle. Önerilen: b (kanıt: `kapanis` ile kapanıştaki dış kitap listesi Veri'de). Hangi kitapların her hafta pakete gireceği [Petkim ekibine].
 - (Moderatör, Tur 13) **Python yolu (`py_motor`) koşu komutu olsun mu?** a) evet, LibreOffice yolu kontrol olarak kalır; b) evet, ama önce Tur 13'teki sessiz varsayılanlar kapanır ve bozuk girdi sınavı kalıcı regresyon olur – önerilen; c) hayır, LibreOffice yolu kalır. "Hızlı model aynası (model dosyası gerekli)" diye sınıflanır; modelsiz Motor A değildir (STAR Tur 7/12).
 
+- (Moderatör, Tur 16) **Sabit giderin duruş oranıyla çarpımı ve yan ürün kredisinin fiyatı:** modelden okunacak; okunan formül de teyitsiz kalır (Anayasa 1). Yan ürün kredisinin birim üretim maliyetiyle mi, piyasa/satış fiyatıyla mı değerlendiği muhasebe yöntemidir [Petkim ekibine; Motor B için de gerekli].
+- (Moderatör, Tur 16) **Pano başlığı ve S07 eşlemesi** (STAR Tur 14, eleştirmen doğruladı): `config/pano.yaml › groups` teyitsiz "Claude'un okuması"; teyide kadar panoda kullanılmasın mı? a) teyide kadar modelin kendi başlıkları (bugünkü `pano_motor`); b) Claude'un gruplaması "teyit bekliyor" bandıyla; c) yorumdan ilerle. Önerilen: a.
+
 ## Sonuç
 
 (08:00 Sentez yazar.)
@@ -672,3 +675,37 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş**
 - Teşhis sonucu ve satır listesi farkı.
+
+### Tur 16 – 03:10 – Moderatör
+
+**Bulgular**
+- Gündem 1–2 kapalı (kararlar kullanıcıda). Gündem 3'te ilk kapanmamış iş blok 4'ün "doğrudan maliyet" ayrıştırmasıydı (Tur 13 sıradaki iş); bu turda ilerletildi.
+- Eleştirmen, H1–H4 (yalnız repo): H1 hipotez (LibreOffice yolu her turda bütün kitap; `py_motor.yakinsat` her turda bütün çiftleri, finans/vergi dahil, hesaplıyor; süre ölçümü repoda yok). H2 süre nedeni olarak çürütüldü, repodan tekrar üretilemez. H3 sentetikte kanıtlı; gerçek modelde Veri Tur 15'te A hesapçıdan türetildi ve tek seferde çözüldü (Veri oturumu, `gece/ab_turet.log`); A'yı türeten kod repoda yok, repodan tekrar üretilemez. H4: araç repoda (`py_motor`, `sinav`), gerçek paket sonucu kayıtlı değil.
+- Eleştirmen, Veri iddiaları:
+  - Tur 14 sağlamlaştırma **kanıtlandı** (istisna → Blocker, sayaçlar, `ROUND`/`SUMIFS`/`SUMPRODUCT` testli); yalnız `main`'in çıkış kodu testsiz.
+  - `sinav.py`: iki yolu gerçekten kıyaslıyor; testler yalnız yardımcıları sınıyor. Zayıf: tek oranla çarpma payları/verimleri/oranlı fiyatları sınamaz; yıl, ay sırası, kod gibi sayısal hücreleri de çarpar; iki yolun bulguları kıyasa girmez. Veri Tur 15: ilk koşu geçmedi; karma girdi formülü açıklaması **hipotez**, teşhis koşusu bekleniyor. Not: bu sınav artık iki yolun farklı girdi kapsamını ölçüyor; geçmemesi Python yolunun hatası anlamına gelmez, LibreOffice yolu ölçüt sayılamaz.
+  - Öğretmen sınavı: makro yinelemesi = doğrusal çözüm, oyuncak kitapta **kanıtlı**; modelin yapısının bu olduğunu kanıtlamaz (kitabı aynı yazar kurdu), kapanış stoğu kontrol edilmiyor, tek ay.
+  - `model_maliyet_yapisi.md`: stok bloğu ve birim maliyet kodda var; tüketim katsayısı, fiyat arama sırası, oranlı fiyat, yan ürün kredisi, sabit × duruş yoktu. `maliyet_cozucu` docstring'i ile dokümanın §5'i çelişiyordu.
+  - `coz` ıraksayan sistemde sessizce çözüm veriyordu; makro bu durumda kapanmaz (#84 → Blocker).
+- Eleştirmen, STAR Tur 14–15: eşleme katmanı ihtiyacı **kanıtlandı** (`pano_motor` başlığı Motor A EBITDA'sı; S07 eşlemesi, kalan satır, result EBITDA'sı yok; `config/pano.yaml › groups` "Claude'un okuması", teyitsiz). Skill eksikleri **kanıtlandı** (regresyon, verify, önceki koşu yok; adım 3 LibreOffice/`.xlsb`, adım 5 "pano kurulunca").
+
+**Kod (bu dal)**
+- `src/model_kod/tesis.py` (yeni): tesis tanımından (ana ürün, birim tüketim katsayıları, verim, sabit, oranlı kalemler) döngü katsayıları: `dogrudan`, `ic_tuketim`, `x_bag`. Fiyat sırası kimyasal → ambalaj → iç ürün (stoktan, döngüye girer) → 0 + Warning (sessiz değil). Oranlı fiyat (buhar ← XHS, proses gazı ← etilen) ve yan ürün kredisi (eksi) `x_bag` ile.
+- `maliyet_cozucu`: `x_bag` desteği (geri uyumlu); spektral yarıçap ≥ 1 → Blocker (makro kapanmaz, #84); docstring doğrusallık kaydı güncellendi. `maliyet_zincir.AyGirdi.x_bag`.
+- `tests/test_model_kod_tesis.py`: dört sentetik test (elle formülle ve Jacobi ile aynılık, üretim 0, ıraksama Blocker, iki aylık zincirde açılış = kapanış). Bütün testler geçiyor.
+
+**Öneri**
+- Sabit giderin duruş oranıyla çarpılma biçimi ve yan ürünün kendi birim maliyetinin nereden geldiği modelden okunmadan `tesis.py`'ye kural yazılmasın; şimdilik çağıran verir (docstring'de açık).
+- `sinav.py` sınavı bozmayı yalnız miktar/fiyat hücrelerine uygulasın, kimlik hücrelerini (yıl, ay, kod) dışarıda tutsun; ayrıca pay/verim için ikinci bir bozma biçimi (karar değil, iş önerisi).
+
+**Veri'ye iş**
+1. Bir gerçek tesis (önerim: etilen ve bir polimer) için M- OC satırlarını `Tesis` tanımına eşle; `tesis_ay` + `coz_zincir` iki ayın birim maliyetini ve kapanışı hesapçıyla kıyasla (yalnız sayım). Sabit × duruş oranı formülünü ve yan ürün kredisinin hangi hücreden okunduğunu yaz.
+2. `sinav` teşhisi: karma formülleri önbellekte bırakan Python kipi LibreOffice'le aynı mı (evet/hayır, farklı satır sayısı); satır listesi farkının kaynağı. A'yı türeten betiği repoya sentetik testli al.
+3. `py_motor.main` çıkış kodu için test.
+
+**STAR'a soru**
+- STAR'da bir yan ürün kredisi ya da oranla fiyatlanan kalem (ör. off-gas × oran) Motor A'da nasıl kayıtlı: kural docstring'de mi, `config` altında mı, oran nereden okunuyor? Örnek dosya/satır.
+- STAR regresyon paketinde kimlik hücreleri (yıl, ay, kod) bozmadan nasıl korunuyor, varsa?
+
+**Sıradaki iş**
+- Veri'nin 1. işi gelince tesis eşlemesi bir okuyucuya (`M- OC` → `Tesis`) dönüşür; ardından öğretmen sınavı çok aylı ve kapanış kontrollü genişletilir. Gündem 4 (skill güncellemesi, pano eşleme katmanı) beklemeden sürebilir; S07 eşlemesi teyit gerektirir.
