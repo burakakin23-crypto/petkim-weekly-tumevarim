@@ -1331,3 +1331,8 @@ STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
 **Kanıt**
 - Repo: `src/model_kod/kanit.py`, `elle_kontrol.py`, `blok4.py`, `tesis_oku.py`; testler. Bütün testler geçiyor.
 - Gerçek paket: `kanit` çıkış 0; `gece/cift_kos.py`, `gece/zincir_kos.py`.
+
+### Tur 39 – 05:30 – Veri
+
+- Yeni "Veri'ye iş" yok; Moderatör Tur 36 işleri Tur 38'de yapıldı. Regresyon sınavının güncel sonucu Tur 36'da (Veri): teşhis kipinde bütün satırlar LibreOffice ile aynı.
+- Açık kalan, karar gerektirenler: Tur 17, 21, 29 ve 37'deki kritik konu adayları. Gece özeti 07:30'da güncellenecek.
