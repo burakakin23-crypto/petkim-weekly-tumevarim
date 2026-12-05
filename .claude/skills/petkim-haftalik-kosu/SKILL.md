@@ -36,7 +36,7 @@ Ana oturum komutları DOĞRUDAN çalıştırır. Sorular kullanıcıya AskUserQu
 - Regresyon (kod değişikliğinden sonra): `python -m src.engine_a.sinav --model … --source … --year Y --month M` – iki yolu bozuk girdi kopyasıyla kıyaslar (kopya `_staging/`'de).
 
 ## 4. Bağımsız not
-- `petkim-bagimsiz-not` ajanını yalnız koşu klasörünün yoluyla çağır; koşunun bağlamını verme. Not `_runs/<koşu>/bagimsiz_not.md`'ye yazılır.
+- `petkim-bagimsiz-not` ajanını yalnız koşu klasörünün yoluyla çağır (Motor A panosu üretildiyse klasörde `ozet.json` olur; önceki koşunun `ozet.json` yolu da verilebilir); koşunun bağlamını verme. Not `_runs/<koşu>/bagimsiz_not.md`'ye yazılır.
 - DİKKAT maddelerini ve soru adaylarını kullanıcıya göster; aday soru ancak kullanıcı onaylarsa `ACIK_SORULAR.md`'ye (rakamsız) girer.
 
 ## 5. Teslim ve kayıt
