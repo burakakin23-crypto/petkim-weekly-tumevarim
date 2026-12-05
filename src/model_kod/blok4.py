@@ -182,3 +182,39 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
                                           if s_.kaynak == "stok" and s_.kalem not in stok and s_.tuketim),
     }
     return Girdiler(tesisler, kalem, stok, bulgu, sayac)
+
+
+def coz_zincir(h, S: dict, kolonlar: list[str]):
+    """Ayları sırayla çözer: ilk ayın açılışı modelden (stok girdisi), sonraki ayların açılışı önceki ayın
+    elle kapanışı (stok.hesapla; utility kırpması modelin bloğundaki biçimden). Döner: [(kolon, pcu, x, Girdiler)]."""
+    from .stok import hesapla
+    I = S["M-Inv"]
+    out = []
+    devir = None
+    for i, K in enumerate(kolonlar):
+        g = okuyucu_girdileri(h, S, K)
+        if devir is not None:
+            g.stok = {a: (devir[a][0], devir[a][1], *v[2:]) if a in devir else v for a, v in g.stok.items()}
+        pcu, x, tur, bl = coz(g)
+        out.append((K, pcu, x, g, bl))
+        if bl:
+            break
+        # kapanış: blok başına tüketim ve satış miktarı modelin hücresinden (girdi türevi), birim maliyet elle
+        devir = {}
+        bloklar = {}
+        for k, (f, v) in I.items():
+            m = re.fullmatch(rf"{K}(\d+)", k)
+            if m and isinstance(f, str) and f.startswith(f"=IF({K}$5 = ForecastStartPeriod"):
+                hd = int(m.group(1)) - OFS["bop"]
+                ad = " ".join(str(I.get(f"D{hd + OFS['open']}", (None, ""))[1] or "").split())
+                if ad in g.stok and ad not in bloklar:
+                    bloklar[ad] = hd
+        for ad, hd in bloklar.items():
+            bq, bv, pq, aq, ap = g.stok[ad]
+            cons = _num(h.cell("M-Inv", f"{K}{hd + OFS['cons']}"))
+            sales = _num(h.cell("M-Inv", f"{K}{hd + OFS['sales']}"))
+            util = str(I.get(f"{K}{hd + OFS['eop']}", (None,))[0] or "").startswith("=IF(")
+            ay = {"prod": pq, "purch": aq, "cons": cons, "sales": sales, "uc_prod": _x(ad, g, pcu), "uc_purch": ap}
+            r = hesapla((bq, bv), [ay], utility=util)[0]
+            devir[ad] = (r.eop_qty, r.eop_value)
+    return out
