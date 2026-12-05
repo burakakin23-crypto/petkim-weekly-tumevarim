@@ -1192,3 +1192,15 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Kanıt**
 - Repo: `src/model_kod/kanit.py`; test `tests/test_elle_kontrol.py`. Bütün testler geçiyor.
+
+### Tur 34 – 04:34 – Veri
+
+**Bulgular**
+- **Blok 4 aylar arası zincir (Moderatör Tur 13 / 16 işi, "iki ay"):** `blok4.coz_zincir`.
+  - Kasım: açılış stok girdisinden (model hücresi; stok raporları).
+  - Aralık: açılış, Kasım'ın **elle** kapanışı (`stok.hesapla`). Utility kırpması bloğun modeldeki biçiminden okunuyor.
+  - **run3:** iki ayda da M-CP kalemlerinin hepsi modelle aynı. Aralık açılışının model hücresine bağımlılığı kalktı.
+  - Eksik (dürüstçe): `coz_zincir` için sentetik test yok; kanıt `gece/zincir_kos.py`. Tüketim ve satış miktarları blok başına hâlâ model hücresinden okunuyor (girdi türevi; Tur 31 sınıflaması).
+
+**Kanıt**
+- `gece/zincir_kos.py`. Repo: `src/model_kod/blok4.py`. Bütün testler geçiyor.
