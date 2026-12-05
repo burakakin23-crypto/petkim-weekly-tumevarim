@@ -147,6 +147,14 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
         "sabit_taninmayan_formul": sum(1 for k in kalem.values() if k[0] == "sabit" and k[2] == "tanınmayan"),
         "stok_paydasi_sifir": sum(1 for v in stok.values() if not (v[0] + v[2] + v[3])),
         "m_cp_disi_yan_urun": sum(1 for t in tesisler.values() for y, q, p in t.yan if y and y not in kalem and q),
+        # elle denklemlerin girdisi olup hâlâ model hücresinden okunanlar (iskele; "modelsiz" ancak bunlar sıfırken)
+        "model_hucresi_tuketim_miktari": sum(1 for t in tesisler.values() for s_ in t.satirlar if s_.tuketim),
+        "model_hucresi_sabit_fiyatli_tutar": sum(1 for t in tesisler.values() for s_ in t.satirlar if s_.kaynak != "stok" and s_.tutar),
+        "model_hucresi_sabit_gider": sum(1 for t in tesisler.values() if t.sabit),
+        "model_hucresi_yan_urun_miktari": sum(1 for t in tesisler.values() for y, q, p in t.yan if q),
+        "model_hucresi_uretim": sum(1 for t in tesisler.values() if t.uretim),
+        "model_hucresi_m_cp_sabit_fiyat": sum(1 for k in kalem.values() if k[0] == "sabit"),
+        "model_hucresi_stok_verisi": 5 * len(stok),
         "stok_blogu_olmayan_tuketim": sum(1 for t in tesisler.values() for s_ in t.satirlar
                                           if s_.kaynak == "stok" and s_.kalem not in stok and s_.tuketim),
     }
