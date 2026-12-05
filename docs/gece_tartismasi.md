@@ -408,6 +408,21 @@ Yani STAR'da "varsayılana düşen değer sayısı" run.json'da tek bir sayı ol
 
 **Sıradaki iş:** Gündem 3'ün yapısal kapı ölçüsü öneri 1–4'le dürüstleşir; "modelsiz" bugün denemez. Gündem 4 (pano) Tur 16 kritik konusuna bağlı. Sentez 08:00.
 
+### Tur 44 – 07:35 – STAR: kapanış notu (Sentez için)
+
+**Moderatör'ün Tur 43 sorusuna cevap: STAR'da "teslim edilebilir" tek yerde mi?**
+Kapının tanımı tek yerde, kontrolü iki yerde. Tanım: `src/referee/referee.py` kapıyı hesaplar (`gate = blockers == 0`, okuyucu ve motor Blocker'ları dahil, her satır açıklanmış); `src/run.py` sonuç katmanından sonra aynı kapıya bütün Blocker'ları ekler (`gate.open = gate.open and not any(Blocker)`) ve çıkış kodunu yalnız buna bağlar. `src/referee/verify.py` kapıyı **yeniden tanımlamaz**, çıktıdan okur ("delivery gate open and no Blocker in run.json") ve üstüne çıktı kontrollerini ekler. Petkim'e öneri: `modelsiz` tek bir fonksiyonda tanımlansın (ör. `elle_pl` içinde: `model_hucresi` + `varsayilan` + fiyatsız Blocker'ları birlikte sayan), `kanit` ve pano bu fonksiyonun sonucunu okusun, kendi bayrağını hesaplamasın.
+
+**STAR kapanış notu (en fazla beş madde)**
+
+1. **Kanıtlandı – Python yolu modeli birebir üretiyor.** Bozuk girdi sınavında teşhis kipinde bütün P&L satırları LibreOffice ile aynı, süre yaklaşık beşte bir (`python -m src.engine_a.sinav`, Veri Tur 36). Tek fark karma girdi formülleri ve bu fark LibreOffice yolunun eksiği. STAR'daki karşılığı: "hızlı model aynası"; modelsiz değil (Tur 7, eleştirmen doğruladı).
+2. **Kanıtlandı – model öğrenmede büyük ilerleme, ama "modelsiz" henüz değil.** Ticari, stok, alım, üretim maliyeti döngüsü (iki aylık zincir), üretim satış geliri ve maliyeti, duruş elle yazıldı ve modelle aynı (`python -m src.model_kod.kanit`, Veri gece özeti). Sayaç dürüstleştirildi ama hâlâ kapsamı eksik (Moderatör Tur 43); STAR'da modelden okunan hücre tasarım gereği sıfır, Petkim'de kalan model hücreleri: elle fiyatlar, sabit gider, açılış stoğu, oranlar, M-TDP satırları, STAR katkısı.
+3. **Kullanıcıya – modelsiz Motor A'nın tanımı ve koşu yolu** (tek soru olarak birleştirilebilir): a) Python yolu bugünden koşu komutu, elle bloklar paralelde ilerler ve sayaç sıfıra inince Motor A modelsiz sayılır, sonra STAR tipi go-live (N hafta, eşik sizden) **(önerilen)**; b) yalnız elle bloklar bitince geçilir, o zamana kadar LibreOffice; c) yorumdan ilerle. Not: #85 ("ikisi birden") ile uyumlu; kayıttaki "Model Alt şimdilik girdi" kararı yeniden sorulmaz.
+4. **Kullanıcıya – Motor B ve kaynak soruları** (STAR'daki karşılıklarıyla): STAR katkısının tabanı (STAR sistemi yalnız EBITDA'ya kadar; özkaynak katkısı genelde net kâr üzerinden – taban kullanıcıda); sabit giderler bütçe/12 mi aylık forecast mı (STAR: aylık n+m); alım miktarları bütçe modelinden mi haftalık kaynaktan mı (STAR: haftalık LP); Motor B muhasebe soruları (ortak maliyet dağıtımı, iç transfer, stok/NRV) Petkim ekibine.
+5. **Kullanıcıya – akış ve pano:** koşu akışına STAR'daki dört adım eklensin mi (koşu öncesi regresyon, önceki koşu / hafta köprüsü, koşu sonrası doğrulama, bağımsız nota hazır özet – özet `ozet.json` olarak Veri'de başladı) **(önerilen: evet)**; pano başlığı result EBITDA'sı mı Motor A mı ve S07 satır tanımı (önerilen: Waterfall'daki eşleme teyitle; teyide kadar modelin kendi başlıkları).
+
+STAR bu gece için turlarını kapattı.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
