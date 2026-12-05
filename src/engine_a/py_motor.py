@@ -8,7 +8,7 @@ bağlantı hücrelerine `src/model_kod/girdi.py` ile bağlanır; döngü kırma 
 Sessiz varsayılan yoktur (#91, 05.12.2026): bulunamayan her değer bulgu olarak sayılır.
 - bağlanmamış dış kitap (bağlantı hücresi ya da formül içindeki dış başvuru modelin önbellek
   değeriyle kalır): Blocker; kitap `config/engine_a.yaml › kabul_edilen_dis_kitaplar` listesindeyse
-  Warning. Liste kullanıcıdan gelir;
+  Warning. Liste kullanıcıdan gelir. Geçici anahtar `gecici_dis_kitap_kabul` açıkken (#111) hepsi Warning;
 - iki aday bulan girdi eşlemesi: Blocker;
 - boş kaynak hücre (Excel gibi 0 okunur), hesaplanmayan tanımlı ad, döngüsel başvuru (0 okunur),
   kopya hatası, P&L'de Excel hatası: Warning, sayısıyla;
@@ -159,12 +159,18 @@ def kitap_adi(kit: dict, n) -> str:
     return urllib.parse.unquote(Path(hedef.replace("\\", "/")).name) or f"dış bağlantı {n}"
 
 
-def dis_kitap_bulgusu(kod: str, ad: str, sayi: int, ne: str, kabul) -> Issue:
-    """#91: bağlanmamış dış kitap Blocker; kullanıcının kabul listesindeki kitap Warning."""
+def dis_kitap_bulgusu(kod: str, ad: str, sayi: int, ne: str, kabul, gecici: bool = False) -> Issue:
+    """#91: bağlanmamış dış kitap Blocker; kullanıcının kabul listesindeki kitap Warning.
+    `gecici` (#111, `config/engine_a.yaml › gecici_dis_kitap_kabul`): ayrıntılı girdiler gelene kadar
+    bütün bağlanmamış dış kitaplar Warning olur ve her koşuda listelenir."""
     kabul_edildi = any(k.strip() and k.strip().lower() in ad.lower() for k in (kabul or []))
-    sev = WARNING if kabul_edildi else BLOCKER
-    ek = " Kabul listesinde (config/engine_a.yaml)." if kabul_edildi else \
-        " Girdi pakette yok; kitap pakete eklenmeli ya da kullanıcı kabul listesine almalı."
+    sev = WARNING if (kabul_edildi or gecici) else BLOCKER
+    if kabul_edildi:
+        ek = " Kabul listesinde (config/engine_a.yaml)."
+    elif gecici:
+        ek = " Geçici kabul (#111): girdi pakette yok, değer modelden; ayrıntılı girdi gelince kaldırılacak."
+    else:
+        ek = " Girdi pakette yok; kitap pakete eklenmeli ya da kullanıcı kabul listesine almalı."
     return Issue(sev, kod, f"{ad}: {sayi} {ne} modelin önbellek değeriyle kaldı.{ek}")
 
 
@@ -200,6 +206,7 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
     bag_rapor = bag_tum                             # bağlanmayan her bağlantı aşağıda sayılır
     kit = girdi.dis_kitaplar(model)
     kabul = [str(k) for k in (cfg.get("kabul_edilen_dis_kitaplar") or [])]
+    gecici = bool(cfg.get("gecici_dis_kitap_kabul", False))
     dosya_sayfa, degerler = {}, {}
     for s in sources:
         s = str(s)
@@ -226,7 +233,7 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
         if len(aday) > 1:
             issues.append(Issue(BLOCKER, "py_girdi_iki_aday", f"{ad}: {len(aday)} girdi dosyası aynı sayfalara sahip."))
         else:
-            issues.append(dis_kitap_bulgusu("py_bagsiz_dis_baglanti", ad, len(items), "bağlantı hücresi", kabul))
+            issues.append(dis_kitap_bulgusu("py_bagsiz_dis_baglanti", ad, len(items), "bağlantı hücresi", kabul, gecici))
     for d in set(es.values()):
         need = sorted({x[2] for n, f in es.items() if f == d for x in bag[n]})
         degerler[d] = {k: {c: v for c, (f, v) in cells.items()} for k, cells in result_file.read(d, need).sheets.items()}
@@ -306,7 +313,7 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
         kume = kume - bag_hucre
         if kume:
             issues.append(dis_kitap_bulgusu("py_dis_onbellek", kitap_adi(kit, n), len(kume),
-                                            "hücrede formül içindeki dış başvuru", kabul))
+                                            "hücrede formül içindeki dış başvuru", kabul, gecici))
     if getattr(h, "kopya_hata", 0):
         issues.append(Issue(WARNING, "py_kopya_hata", f"son turda {h.kopya_hata} kopya hücresi hata verdi; yapıştırma değeri değişmedi."))
     if hesaplanamayan:

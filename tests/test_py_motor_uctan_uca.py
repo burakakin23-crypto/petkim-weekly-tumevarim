@@ -61,3 +61,11 @@ def test_dis_kitap_bulgusu():
     assert py_motor.dis_kitap_bulgusu("x", "Genel Gider 2026.xlsx", 3, "hücre", []).severity == "Blocker"
     assert py_motor.dis_kitap_bulgusu("x", "Genel Gider 2026.xlsx", 3, "hücre", ["genel gider"]).severity == "Warning"
     assert py_motor.dis_kitap_bulgusu("x", "Genel Gider 2026.xlsx", 3, "hücre", ["  "]).severity == "Blocker"
+
+
+def test_gecici_kabul_hepsini_warning_yapar(tmp_path):
+    out = py_motor.calistir(_model(tmp_path), 2030, 3, dict(CFG, kabul_edilen_dis_kitaplar=[], gecici_dis_kitap_kabul=True))
+    k = _kodlar(out)
+    assert ("py_bagsiz_dis_baglanti", "Warning") in k and ("py_dis_onbellek", "Warning") in k
+    assert not any(s == "Blocker" for _c, s in k)
+    assert any("Geçici kabul" in i.message for i in out["issues"])
