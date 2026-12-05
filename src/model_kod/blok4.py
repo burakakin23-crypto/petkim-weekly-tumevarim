@@ -153,8 +153,10 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
                                              if s_.tuketim and s_.miktar_kaynagi != "girdi"),
         "model_hucresi_sabit_fiyatli_tutar": sum(1 for t in tesisler.values() for s_ in t.satirlar if s_.kaynak != "stok" and s_.tutar),
         "model_hucresi_sabit_gider": sum(1 for t in tesisler.values() if t.sabit),
-        "model_hucresi_yan_urun_miktari": sum(1 for t in tesisler.values() for y, q, p in t.yan if q),
-        "model_hucresi_uretim": sum(1 for t in tesisler.values() if t.uretim),
+        "yan_urun_miktari_girdiden": sum(1 for t in tesisler.values() for (y, q, p), k in zip(t.yan, t.yan_kaynak) if q and k == "girdi"),
+        "model_hucresi_yan_urun_miktari": sum(1 for t in tesisler.values() for (y, q, p), k in zip(t.yan, t.yan_kaynak) if q and k != "girdi"),
+        "uretim_girdiden": sum(1 for t in tesisler.values() if t.uretim and t.uretim_kaynagi == "girdi"),
+        "model_hucresi_uretim": sum(1 for t in tesisler.values() if t.uretim and t.uretim_kaynagi != "girdi"),
         "model_hucresi_m_cp_sabit_fiyat": sum(1 for k in kalem.values() if k[0] == "sabit"),
         "model_hucresi_stok_verisi": 5 * len(stok),
         "stok_blogu_olmayan_tuketim": sum(1 for t in tesisler.values() for s_ in t.satirlar

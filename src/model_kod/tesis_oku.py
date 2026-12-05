@@ -53,6 +53,21 @@ def zincir_kaynagi(S: dict, sheet: str, ref: str, girdi_kitaplari=("33",), derin
     return "model_formulu"
 
 
+def ifade_kaynagi(S: dict, sheet: str, ref: str, derinlik: int = 6) -> str:
+    """Tek başvuru ya da iki başvurunun çarpımı olan formülleri izler; bütün yapraklar girdiyse 'girdi'."""
+    f = S.get(sheet, {}).get(ref, (None, None))[0]
+    if derinlik and isinstance(f, str):
+        m = re.fullmatch(r"=\s*\$?([A-Z]+)\$?(\d+)\s*\*\s*\$?([A-Z]+)\$?(\d+)\s*", f)
+        if m:
+            ks = {ifade_kaynagi(S, sheet, m.group(1) + m.group(2), derinlik - 1),
+                  ifade_kaynagi(S, sheet, m.group(3) + m.group(4), derinlik - 1)}
+            return "girdi" if ks == {"girdi"} else "model_hucresi" if "model_hucresi" in ks else "model_formulu"
+        m = re.fullmatch(r"=\s*\$?([A-Z]+)\$?(\d+)\s*", f)
+        if m:
+            return ifade_kaynagi(S, sheet, m.group(1) + m.group(2), derinlik - 1)
+    return zincir_kaynagi(S, sheet, ref)
+
+
 @dataclass
 class TesisOku:
     ad: str              # ana ürün
@@ -61,6 +76,8 @@ class TesisOku:
     satirlar: list[Satir] = field(default_factory=list)
     sabit: float = 0.0
     yan: list[tuple[str, float, float]] = field(default_factory=list)   # (yan ürün, miktar, fiyat)
+    yan_kaynak: list[str] = field(default_factory=list)                 # yan ürün miktarının kaynağı
+    uretim_kaynagi: str = ""
     okunamayan: list[str] = field(default_factory=list)
 
     def yeniden_toplam(self) -> float:
@@ -101,6 +118,8 @@ def oku(h, cells: dict, kolon: str, sheet: str = "M- OC", alim: dict | None = No
         p_row = int(m.group(2))
         ad = re.sub(r" Production$", "", _etiket(cells, p_row))
         ts = TesisOku(ad, _sayi(val(p_row)), _sayi(val(t)))
+        if sayfalar is not None:
+            ts.uretim_kaynagi = ifade_kaynagi(sayfalar, sheet, f"{kolon}{p_row}")
         ozet = [int(x) for x in re.findall(rf"{kolon}(\d+)", form(t))]
         for r in range(ozet[0], ozet[-1] + 1) if ozet else []:
             lab = _etiket(cells, r)
@@ -126,6 +145,8 @@ def oku(h, cells: dict, kolon: str, sheet: str = "M- OC", alim: dict | None = No
                 if lab == "By Product Cost":
                     yan = _etiket(cells, cr) or _etiket(cells, b)
                     ts.yan.append((yan, _sayi(val(b)), _sayi(val(a))))
+                    if sayfalar is not None:
+                        ts.yan_kaynak.append(ifade_kaynagi(sayfalar, sheet, f"{kolon}{b}"))
                     continue
                 fiyat_r, tuk_r = (a, b) if "Cost per Unit" in _etiket(cells, a) else (b, a)
                 kalem = re.sub(r" Consumption$", "", _etiket(cells, tuk_r))
