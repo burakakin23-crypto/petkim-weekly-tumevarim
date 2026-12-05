@@ -30,9 +30,18 @@ def test_zincir_kaynagi():
     from src.model_kod.tesis_oku import zincir_kaynagi
     s = {"A": {"V1": ("='B'!V5", None), "V2": (None, 3.0), "V3": ("=V1*2", None)},
          "B": {"V5": ("='[33]G'!V5", 1.0)}}
-    assert zincir_kaynagi(s, "A", "V1") == "girdi"
+    assert zincir_kaynagi(s, "A", "V1", girdi_kitaplari=("33",)) == "girdi"
     assert zincir_kaynagi(s, "A", "V2") == "model_hucresi"
     assert zincir_kaynagi(s, "A", "V3") == "model_formulu"
+    s["B"]["V6"] = ("='[7]H'!V1", 1.0)
+    s["A"]["V4"] = ("='B'!V6", None)
+    assert zincir_kaynagi(s, "A", "V4", girdi_kitaplari=("33",)) == "dis_kitap"
+
+
+def test_girdi_kitabi_icerikten():
+    from src.model_kod.tesis_oku import girdi_kitaplari_bul
+    s = {"M-Op Inputs": {"V1": ("='[4]X'!V1", 0), "V2": ("='[4]X'!V2", 0), "V3": ("='[9]Y'!V3", 0)}}
+    assert girdi_kitaplari_bul(s) == ("4",)
 
 
 def test_zincirli_fiyat_kaynagi_ad_listesinden():

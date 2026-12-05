@@ -35,9 +35,25 @@ class Satir:
     miktar_kaynagi: str = ""   # tüketim çarpanlarının kaynağı: girdi / model_hucresi (bkz. zincir_kaynagi)
 
 
-def zincir_kaynagi(S: dict, sheet: str, ref: str, girdi_kitaplari=("33",), derinlik: int = 12) -> str:
-    """Tek başvuruluk zinciri izler (='Sayfa'!Hücre → …): girdi kitabına ulaşırsa 'girdi';
-    formülsüz değerde biterse 'model_hucresi' (modelde elle yazılmış); başka formülde biterse 'model_formulu'."""
+def girdi_kitaplari_bul(S: dict, sayfalar=("M-Op Inputs", "M-Purchases", "M-Traded G.Inputs")) -> tuple[str, ...]:
+    """Girdi kitabı(ları): girdi sayfalarındaki tek hücrelik dış bağlantıların en çok gittiği kitap (içerikten;
+    numara ezberlenmez). Bağlantı yoksa boş."""
+    from collections import Counter
+    c = Counter()
+    for sh in sayfalar:
+        for _k, (f, _v) in S.get(sh, {}).items():
+            m = re.fullmatch(r"='?\[(\d+)\][^!]+'?!\$?[A-Z]+\$?\d+", f) if isinstance(f, str) else None
+            if m:
+                c[m.group(1)] += 1
+    return (c.most_common(1)[0][0],) if c else ()
+
+
+def zincir_kaynagi(S: dict, sheet: str, ref: str, girdi_kitaplari=None, derinlik: int = 12) -> str:
+    """Tek başvuruluk zinciri izler (='Sayfa'!Hücre → …): girdi kitabına ulaşırsa 'girdi'; başka dış kitaba
+    ulaşırsa 'dis_kitap'; formülsüz değerde biterse 'model_hucresi' (boş hücre dahil: modelde elle bırakılmış);
+    başka formülde ya da derinlik dolunca 'model_formulu'. girdi_kitaplari verilmezse içerikten bulunur."""
+    if girdi_kitaplari is None:
+        girdi_kitaplari = girdi_kitaplari_bul(S)
     for _ in range(derinlik):
         f = S.get(sheet, {}).get(ref, (None, None))[0]
         if not isinstance(f, str):
