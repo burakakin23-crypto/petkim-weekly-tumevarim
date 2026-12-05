@@ -14,6 +14,16 @@ from ..model_kod.hesapci import col2n, n2col
 from . import elle_kontrol
 
 
+def tahmin_kolonlari(h, S: dict, K: str, sheet: str = "M-PL") -> list[str]:
+    """Koşu ayına kadar forecast ay kolonları: dönem türü satırı ("Period type") içerikten bulunur."""
+    cells = S.get(sheet, {})
+    satir = next((int(k[1:]) for k, (_, v) in cells.items() if k[0] in "BCDEFGH" and k[1:].isdigit()
+                  and isinstance(v, str) and v.strip() == "Period type"), None)
+    if satir is None:
+        return []
+    return [n2col(c) for c in range(1, col2n(K) + 1) if h.cell(sheet, f"{n2col(c)}{satir}") == "Forecast"]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m src.model_kod.kanit")
     ap.add_argument("--model", required=True)
@@ -37,13 +47,17 @@ def main(argv=None) -> int:
         ok = True
         for d in elle_kontrol.kontrol(h, S, K):
             print(f"Elle blok – {d['blok']}: {d['esit']}/{d['toplam']} eşit")
-            ok &= d["esit"] == d["toplam"]
-        onceki = [n2col(c) for c in range(1, col2n(K) + 1) if h.cell("M-PL", f"{n2col(c)}4") == "Forecast"]
+            ok &= d["toplam"] > 0 and d["esit"] == d["toplam"]          # hiç kalem tanınmadıysa başarı sayılmaz
+        onceki = tahmin_kolonlari(h, S, K)
         k = elle_kontrol.ebitda_koprusu(h, S, K, onceki)
         z, bulgu = elle_kontrol.pl_zinciri(k)
         print(f"EBITDA köprüsü: elle = model {sum(k['elle_model_ile_esit'].values())}/{len(k['elle'])}, kalan sıfır: {k['kalan_sifir']}")
-        print(f"Kaynak sayacı: {z.sayac}; kıyas Blocker {sum(1 for b in bulgu if b.severity == 'Blocker')}")
-        ok &= k["kalan_sifir"] and all(k["elle_model_ile_esit"].values())
+        kb = sum(1 for b in bulgu if b.severity == "Blocker")
+        print(f"Kaynak sayacı: {z.sayac}; kıyas Blocker {kb}")
+        print(f"Elle satırların model hücresi girdileri: {sum(k['model_hucresi_girdi'].values())} ({len(k['model_hucresi_girdi'])} kategori)")
+        if k["fiyatsiz_urun"]:
+            print(f"Stok fiyatı olmayan satışlı ürün: {len(k['fiyatsiz_urun'])} – {', '.join(k['fiyatsiz_urun'][:10])}")
+        ok &= k["kalan_sifir"] and all(k["elle_model_ile_esit"].values()) and kb == 0 and not k["fiyatsiz_urun"]
         sonuc["kod"] = 0 if ok else 1
 
     th = threading.Thread(target=is_)

@@ -96,6 +96,7 @@ def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
             if mp:
                 p[(mp.group(1), mp.group(2))] = v("M- OC", f"{K}{m.group(1)}")
     uretim_gelir = uretim_smm = 0.0
+    fiyatsiz: list[str] = []
     for k in PL:
         m = re.fullmatch(r"D(\d+)", k)
         if not m:
@@ -106,7 +107,11 @@ def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
             uretim_gelir += sum(q.get((a, t), 0.0) * p.get((a, t), 0.0) for t in ("Domestic", "Export"))
         if son_gelir < r < tg[1] and l.endswith(" - Cost of Sales"):
             a = l[:-16]
-            uretim_smm -= sum(q.get((a, t), 0.0) for t in ("Domestic", "Export")) * (blok4.stok_fiyati(a, g, pcu) or 0.0)
+            miktar = sum(q.get((a, t), 0.0) for t in ("Domestic", "Export"))
+            u = blok4.stok_fiyati(a, g, pcu)
+            if u is None and miktar:
+                fiyatsiz.append(a)          # sessiz 0 değil: sayılır ve listelenir (elle_pl.satis_maliyeti ile aynı)
+            uretim_smm -= miktar * (u or 0.0)
     # ticari: blok 1, girdiler hesapçıdan
     TI = S["M-Traded G.Inputs"]
     hucre = {k: (None, h.cell("M-Traded G.Inputs", k) if k[0] != "D" else val) for k, (f, val) in TI.items()
@@ -153,7 +158,8 @@ def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
                 "duruş tüketimi": v("M-PL", f"{K}{satir['Idle Time Costs']}"),
                 "bakım duruş gideri": v("M-PL", f"{K}{satir['Maintenance Shutdown Expense']}")}
     return {"elle": elle, "elle_model_ile_esit": {k: _esit(elle[k], kontrol_[k]) for k in elle}, "referans_elle": kontrol_,
-            "model": model, "ebitda": ebitda, "kalan": kalan, "kalan_sifir": abs(kalan) <= 1e-6 * max(1.0, abs(ebitda))}
+            "model": model, "ebitda": ebitda, "kalan": kalan, "kalan_sifir": abs(kalan) <= 1e-6 * max(1.0, abs(ebitda)),
+            "fiyatsiz_urun": fiyatsiz, "model_hucresi_girdi": {k: v for k, v in g.sayac.items() if k.startswith("model_hucresi")}}
 
 
 def pl_zinciri(kopru: dict):

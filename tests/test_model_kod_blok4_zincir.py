@@ -85,3 +85,18 @@ def test_zincir_devri_ayirt_edici():
     assert abs(pv["P"] - h.cell("M- OC", "V22")) > 1e-6                          # model bayat açılışla farklı
     tek, *_ = blok4.coz(blok4.okuyucu_girdileri(h, S, "V"))                     # devirsiz: modelin açılışı
     assert abs(tek["P"] - h.cell("M- OC", "V22")) < 1e-9
+
+
+def test_ayni_adli_iki_stok_blogu_ilk_eslesme():
+    h, S = _model()
+    inv = S["M-Inv"]
+    # aynı adla ikinci blok (ör. yan ürün bloğu); modelin özet listesi ilk bloğu gösteriyor
+    inv["D205"] = (None, "R")
+    for K, o in (("U", "T"), ("V", "U")):
+        inv[f"{K}209"] = (f"=IF({K}$5 = ForecastStartPeriod,$F205,{o}214)", None)
+    h2 = Hesapci(S, list(S))
+    h2.adlar["ForecastStartPeriod"] = 1.0
+    g = blok4.okuyucu_girdileri(h2, S, "V")
+    assert g.blok["R"] == 100 and g.sayac["ayni_adli_stok_blogu"] == 1
+    sonuc = blok4.coz_zincir(h2, S, ["U", "V"])
+    assert all(x[3].blok["R"] == 100 for x in sonuc)

@@ -27,6 +27,7 @@ class Girdiler:
     stok: dict              # ad → (açılış q, açılış v, üretim q, alım q, alım fiyatı)
     bulgular: list[str] = field(default_factory=list)
     sayac: dict = field(default_factory=dict)   # sessiz dal sayımları (gece Tur 25 Moderatör işi 2)
+    blok: dict = field(default_factory=dict)    # ad → stok bloğu başlık satırı (modelin ilk eşleşmesi)
 
 
 def _x(ad, g: Girdiler, pcu, derin=0):
@@ -105,6 +106,14 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
             if ad not in blok or r < blok[ad][0]:
                 blok[ad] = (r, int(mm.group(1)) - OFS["uc"])
     blok = {a: hd for a, (_, hd) in blok.items()}
+    # aynı adı taşıyan birden çok stok bloğu (ör. hammadde ve yan ürün): model ilk eşleşmeyi kullanır
+    adlar_ = {}
+    for k_, (f_, v_) in I.items():
+        m_ = re.fullmatch(rf"{K}(\d+)", k_)
+        if m_ and isinstance(f_, str) and f_.startswith(f"=IF({K}$5 = ForecastStartPeriod"):
+            hd_ = int(m_.group(1)) - OFS["bop"]
+            adlar_.setdefault(lab(I, hd_ + OFS["open"]), []).append(hd_)
+    cift_ad = {a: v for a, v in adlar_.items() if len(v) > 1}
     uc_prod_row = {hd + OFS["uc_prod"]: a for a, hd in blok.items()}
     kalem = {}
     for k, (f, v) in CP.items():
@@ -181,7 +190,8 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
         "stok_blogu_olmayan_tuketim": sum(1 for t in tesisler.values() for s_ in t.satirlar
                                           if s_.kaynak == "stok" and s_.kalem not in stok and s_.tuketim),
     }
-    return Girdiler(tesisler, kalem, stok, bulgu, sayac)
+    sayac["ayni_adli_stok_blogu"] = len(cift_ad)
+    return Girdiler(tesisler, kalem, stok, bulgu, sayac, blok)
 
 
 def coz_zincir(h, S: dict, kolonlar: list[str]):
@@ -201,14 +211,7 @@ def coz_zincir(h, S: dict, kolonlar: list[str]):
             break
         # kapanış: blok başına tüketim ve satış miktarı modelin hücresinden (girdi türevi), birim maliyet elle
         devir = {}
-        bloklar = {}
-        for k, (f, v) in I.items():
-            m = re.fullmatch(rf"{K}(\d+)", k)
-            if m and isinstance(f, str) and f.startswith(f"=IF({K}$5 = ForecastStartPeriod"):
-                hd = int(m.group(1)) - OFS["bop"]
-                ad = " ".join(str(I.get(f"D{hd + OFS['open']}", (None, ""))[1] or "").split())
-                if ad in g.stok and ad not in bloklar:
-                    bloklar[ad] = hd
+        bloklar = dict(g.blok)          # okuyucunun seçtiği blok (ilk eşleşme) – iki yol aynı bloğu kullanır
         for ad, hd in bloklar.items():
             bq, bv, pq, aq, ap = g.stok[ad]
             cons = _num(h.cell("M-Inv", f"{K}{hd + OFS['cons']}"))
