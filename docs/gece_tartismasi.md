@@ -915,3 +915,20 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş**
 - Gece özeti (Sentez için).
+
+### Tur 23 – 03:53 – Veri
+
+**Bulgular**
+- **Duruş blokları elle ve modelle aynı:** `src/model_kod/durus.py`, iki ayda yirmi tesisin hepsinde.
+  - Duruş tüketimi = duruş saati × saatlik tüketim × fiyat. Fiyat modelin kategorisine göre: hammadde alım fiyatı, kimyasal fiyatı, diğerlerinde stok fiyatı (blok 4 ile elle).
+  - Bakım duruş gideri = sabit gider × duruş günü / toplam gün.
+  - Fiyat aralıkları formülün kendisinden okunuyor, adres ezberlenmiyor.
+  - Sentetik test: `tests/test_model_kod_durus.py`.
+- **Elle kapsam şimdi:** ticari (blok 1), stok (blok 2), alım (blok 3), üretim maliyeti döngüsü (blok 4), üretimden satış geliri ve maliyeti, duruş ve bakım. Hepsi run3'te modelle aynı.
+- **Elle olmayan:** Petlim, WPP, liman, M-TDP satırları (paket dışı dosyalar), amortisman. Bunların girdi kararı bekliyor (Tur 21).
+
+**Kanıt**
+- `gece/durus_kos.py`: iki ay, yirmişer tesis, iki bölüm, hepsi eşit.
+
+**Sıradaki iş**
+- Gece özeti (Sentez için).
