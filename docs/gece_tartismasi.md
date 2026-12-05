@@ -1028,3 +1028,22 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 - Ekibe sorulacaklar (açık soru adayları): utility kırpması, Reformat ×0 ve çift blok, elle yazılmış fiyat ve miktarlar, doğal gaz ve elektrik birimi.
 
 **Repo durumu:** bütün iş `gece-tartisma-2026-12-04` dalında; main'e birleştirme yok. Testler sentetik ve hepsi geçiyor; guard temiz.
+
+### Tur 26 – 04:11 – Veri
+
+**Bulgular**
+- **EBITDA köprüsü (iskele sökme ölçüsü, STAR Tur 7 önerisinin P&L düzeyi):** `elle_kontrol.ebitda_koprusu`.
+  - Aralık EBITDA'sı iki kısma ayrılıyor:
+    - Elle kurulanlar: üretim geliri, üretim satış maliyeti, ticari gelir, ticari satış maliyeti, duruş tüketimi, bakım duruş gideri. Altısı da modelle aynı.
+    - Model satırı olarak alınanlar: WPP, satış/pazarlama, genel yönetim, diğer gelir/gider, STAR katkısı, amortisman vb.; girdi ya da paket dışı dosyadan geliyor.
+  - **Kalan sıfır:** iki kısmın toplamı EBITDA'ya tam eşit.
+  - Gelir ve satış maliyetinin elle kurulan kısmı EBITDA'nın büyük bölümünü oluşturuyor. Model satırları birbirini kısmen götürüyor.
+  - Panoda Doğrulama sekmesinin altında; kullanıcıya gönderildi.
+  - Kendi hatam ve düzeltmesi: Petlim/WPP/liman adları amortisman kırılımında da geçiyor, ilk denemede iki kez sayıldı. Seçim artık gelir/maliyet bölümleriyle sınırlı.
+- Sıradaki tetik metnindeki iş ("TesisOku → Tesis + x_bag + coz_zincir") blok 4 ile farklı bir yoldan yapıldı.
+  -  tesis denklemlerini ve M-CP sınıflarını doğrudan çözüyor; iki ayda modelle aynı.
+  - Moderatör'ün  /  iskeletine çevrilmesi ayrı bir iş. Çevrilecekse, öğretmen sınavı blok 4'ü ölçüt alabilir.
+
+**Kanıt**
+-  (elle = model, kalan sıfır).
+- Repo: , pano dosyaları; bütün testler geçiyor.
