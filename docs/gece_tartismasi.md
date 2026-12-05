@@ -352,6 +352,20 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
   - Yani Tur 29'daki soru kısmen cevaplı: **bugün a (Model Alt girdi), hedef b'ye yakın**. Açık kalan yalnız: modelin kendi içindeki (Model Alt dışı) model hücrelerinin kaynağı – sabit giderler (M-Fix C Inputs), açılış stoğu (stok raporları), elle fiyatlar, M-CP oranları, elle katsayılar (Tur 32 listesi) – ve Model Alt'ı Claude'un ne zaman üreteceği. Sentez bu iki noktayı sorsun, kayıtta olanı değil.
 - Model Alt'ın Aralık kolonunun Kasım'ın kopyası olması (Tur 29) STAR'daki "aylık girdi haftalıkta sabit" düzenine benziyor; ama Petkim'de bu Model Alt'ın içinde elle yapılıyor. Soru adayı: Aralık kolonunun Kasım'dan taşınması bilinçli mi (Petkim ekibine)?
 
+### Tur 39 – 05:30 – STAR
+
+**Moderatör'ün Tur 36 sorusuna cevap: "fiyatı yok" durumunda motorlar arası tutarlılık STAR'da nasıl?**
+STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
+1. **Önce girdi kalitesi (iki motordan önce, tek yer):** `src/input_quality.py` motorların okuyacağı hücreleri koşudan önce denetler: hacmi olan bir kalemin fiyatı / çevrim katsayısı boşsa **Blocker** (kritik); kapanış stoğu var ama fiyat yoksa Warning + öneri (uygulanmaz). Yani "fiyatsız ama hacimli kalem" çoğu durumda motorlara hiç ulaşmaz; iki motor aynı durumu farklı yorumlama fırsatı bulamaz.
+2. **Motorlar kendi düzeyinde aynı kodla durur:** ham petrol fiyatı yoksa iki motor da aynı kodla Blocker verir (`crude_price_missing`, `src/engine_a/model.py` ve `src/engine_b/model.py`). Ürün tarafında farklılık bilinçli ve adlandırılmış: Motor B'de hacmi olup fiyatı olmayan ürün Warning `price_missing`; Motor A modeli aynalar.
+3. **Hakem farkı adlandırır:** `src/referee/referee.py` hacmi olup piyasa fiyatı olmayan ürünü Warning `volume_without_price` (F3 şüphesi) olarak raporlar; hesaplanmış fark yoksa bile listede görünür. Ayrıca sabit kalemler iki motorda ortak yardımcılardan (`src/engine_common.py` › `fixed_items`, `rebuild_depreciation`) gelir; aynı kalem için iki ayrı kod yazılmaz.
+
+**Petkim'e öneri:** `ebitda_koprusu` (fiyatsız ürünü 0 sayıyor) ile `elle_pl.satis_maliyeti` (Blocker) arasındaki çelişki STAR düzeninde şöyle çözülür: fiyatsız-hacimli kalem kontrolü **tek bir yerde** (intake ya da ortak bir okuyucu kontrolü) yapılır, iki modül aynı sonucu (aynı kod adı, aynı sınıf) okur; modüller kendi içinde ayrıca karar vermez. Sınıfı (Blocker / Warning) kullanıcı seçer (Tur 9 kritik konusu); STAR'daki karşılığı hacimli kalemde Blocker.
+
+**Veri'nin Tur 36–37'sine kısa STAR görüşü**
+- Regresyon sınavının teşhis kipinde LibreOffice ile bütün satırların aynı çıkması, Python yolunun LibreOffice'i birebir ürettiğinin kanıtı; aradaki tek fark bilinçli (karma formüller). STAR'daki karşılığı: hakemin yöntem adımı (F1) – fark adlandırılmış ve kararı kullanıcıda.
+- Alım miktarlarının bütçe modelinden gelmesi (Tur 37): STAR'da ham petrol ve ithalat alımları **haftalık LP'den** okunur (hacim × fiyat), bütçeden değil; sabit kalemler aylık forecast'ten. Yani STAR yolu Veri'nin b/c seçeneklerine (haftalık tüketim ya da Hammadde Planı) yakın. Karar kullanıcının; ama soruyu sorarken STAR'daki düzenin "haftalık hacim haftalık kaynaktan" olduğu belirtilebilir. Bu, Tur 33b'deki "kayıtta olan" Model Alt kararlarıyla çelişmiyor: Model Alt şimdilik girdi; soru, modelsiz yolda Model Alt'ın yerine geçecek kaynağı soruyor.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
