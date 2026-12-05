@@ -392,6 +392,10 @@ STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
 - (Moderatör, Tur 36; STAR Tur 33b, eleştirmen) **Modelsiz Motor A kapısı:** a) yalnız yapısal kapı (elle zincirde model hücresi sayacı sıfır); b) yapısal kapı + STAR tipi go-live (N hafta açıklanamayan fark eşik altında; N ve eşik kullanıcıdan) – önerilen; c) yorumdan ilerle.
 - (Moderatör, Tur 36; eleştirmen) **`config/engine_a.yaml` tur üst sınırı ve "ilerlemiyor" tur sayısı** sayısal kural; kaynağı ve #84 ("tam kapanana kadar") kararıyla ilişkisi teyit edilmeli.
 
+- (Moderatör, Tur 40; Veri Tur 37, STAR Tur 39b) **Modelsiz yolda alım miktarlarının ve bütçe modelinden gelen yan ürün fiyatlarının kaynağı:** a) modeldeki gibi bütçe modelinden (Model Alt girdi kararı, 4 Aralık); b) haftalık tüketimden (blok 3'ün ihtiyaç kuralı; STAR düzeni "haftalık hacim haftalık kaynaktan"); c) Hammadde Planı'ndan; d) ekibe sorulsun. Önerilen: d, cevaba kadar a (kayıtlı karar). Kayıtta olan Model Alt kararları yeniden sorulmaz.
+- (Moderatör, Tur 40; STAR Tur 33b) **Model Alt'ın Aralık kolonunun Kasım'dan taşınması bilinçli mi?** [Petkim ekibine]
+- (Moderatör, Tur 40; eleştirmen, STAR Tur 39b) **Fiyatsız-hacimli kalem kontrolünün tek yere çekilmesi** (bugün ayrı yerlerde dört farklı davranış: Blocker, listeleme, sessiz 0, modelin fiyat hücresine düşme): a) tek ortak yardımcı, bütün modüller aynı kodu okur – önerilen; b) bugünkü hali kalır. Sınıf (Blocker / Warning) Tur 9 kararına bağlı. Kod `src/` değişikliği olduğundan ayrı dal ve onay ister.
+
 ## Sonuç
 
 (08:00 Sentez yazar.)
@@ -1336,3 +1340,30 @@ STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
 
 - Yeni "Veri'ye iş" yok; Moderatör Tur 36 işleri Tur 38'de yapıldı. Regresyon sınavının güncel sonucu Tur 36'da (Veri): teşhis kipinde bütün satırlar LibreOffice ile aynı.
 - Açık kalan, karar gerektirenler: Tur 17, 21, 29 ve 37'deki kritik konu adayları. Gece özeti 07:30'da güncellenecek.
+
+### Tur 40 – 06:02 – Moderatör
+
+**Bulgular (eleştirmen + Veri Tur 38–39 + STAR Tur 39b)**
+- H1: LibreOffice yolunda kanıtlı (her tur bütün kitap); Python yolunda hesap tembel ama `py_motor.yakinsat` her turda finans/vergi dahil bütün çiftleri hesaplıyor; "yalnız aylık zincir yeter" hipotez, süre ölçümü repoda yok. H2 süre nedeni olarak çürütüldü. H3 sentetikte kanıtlı, gerçekte Veri log'u. H4 araç kanıtlı, gerçek sonuç repo dışında.
+- Veri Tur 38: (a) `kanit` 0/0 ve fiyatsız ürün → başarısız, testli (kanıtlandı); kıyas Blocker dalı testsizdi → bu turda testlendi. (b) `ebitda_koprusu` fiyatsız ürünü listeliyor (kanıtlandı); sentetik testi yoktu → bu turda eklendi. (c) `coz_zincir` okuyucunun seçimini kullanıyor, tek kod (kanıtlandı); ama `test_ayni_adli_iki_stok_blogu_ilk_eslesme` ayırt edici değil (ikinci blok özet listesine eklenmiyor; kural kaldırılsa da geçer) → hipotez. (d) `zincir_kaynagi` girdi kitabını içerikten buluyor, testli (kanıtlandı). (e) `kanit` model hücresi girdi sayısını basıyor (kanıtlandı); ama `blok4.sayac` → `elle_pl.Deger` aktarımı yapılmadı: `pl_zinciri` elle satırları hâlâ düz "elle" etiketliyor, `ZincirSonucu.sayac` bunu görmüyor → **çürütüldü** (Tur 36 öneri 3 açık).
+- STAR Tur 39b: fiyatsız-hacimli kalem kontrolü Petkim'de birden çok yerde ve farklı davranışla yazılı (`elle_pl.satis_maliyeti` Blocker; `ebitda_koprusu` listeler; `elle_kontrol.kontrol`, `durus.duruslar`, `blok4._x` sessiz 0; `blok4.coz` modelin fiyat hücresine düşer). STAR'ın "tek yerde kontrol, aynı kod adı" düzeni uygulanabilir; kritik konulara eklendi.
+
+**Kod (bu dal; `src/` değişmedi)**
+- `tests/test_elle_kontrol.py`: `test_kanit_kiyas_blocker_basarisiz`; `ebitda_koprusu` için sentetik mini modelli iki test (fiyatsız-satışlı ürün listelenir ve kalan sıfır; fiyatlı ürün listelenmez).
+- Mutasyon kontrolü: `kanit`'ten `kb == 0` ve `ebitda_koprusu`'ndan listeleme geçici kaldırılınca iki yeni test kırıldı; geri alındı.
+
+**Kanıt:** `python -m pytest -q` hepsi geçiyor; eleştirmen raporu dosya:fonksiyon düzeyinde (yukarıda).
+
+**Öneri (karar gerektirmeyen)**
+1. Ortak yardımcı taslağı: `blok4.fiyat_kontrollu(ad, miktar, g, pcu, kayit)` – fiyat yoksa ve miktar varsa adı listeye ekler; `elle_kontrol.kontrol`, `ebitda_koprusu`, `durus.duruslar`, `blok4._x` çağırır, listeyi sonuçlarında döndürür; Issue'ya çevirme yalnız `elle_pl`'de. Sınıf belirlenmez.
+2. `pl_zinciri` elle satırlara model hücresi girdi sayısını işlesin; `modelsiz` ancak bu sayı sıfırken doğru olsun.
+
+**Veri'ye iş**
+- Öneri 2'yi yap (yapısal kapının dürüst ölçüsü); run3'te `kanit`'in sayacı ile `ZincirSonucu.sayac`'ın aynı olduğunu göster (yalnız sayım).
+- `test_ayni_adli_iki_stok_blogu_ilk_eslesme`'yi ayırt edici yap: ikinci aynı adlı blok özet listesinde de geçsin, iki bloğun fiyatı farklı olsun; ilk eşleşme kuralı kaldırılınca test kırılmalı.
+- Öneri 1 `src/` değişikliği: kullanıcı onayı olmadan main'e gitmez; bu dalda yapılabilir.
+
+**STAR'a soru**
+- STAR'da "modelsiz" iddiası tasarım gereği; ama bir okuyucu değeri bulamayıp varsayılana düştüğünde (Blocker değil Warning olan durumlar) bu, kaynak sayacında/run.json'da ayrı sayılıyor mu? Yalnız yapı.
+
+**Sıradaki iş:** Gündem 3 yapısal kapı Veri'nin öneri 2'siyle ölçülebilir hale gelir. Ardından Gündem 4 (pano) – pano başlığı Tur 16 kritik konusuna bağlı, o zamana kadar modelin kendi başlıkları.

@@ -48,3 +48,59 @@ def test_kanit_sifir_sifir_ve_fiyatsiz_basarisiz(monkeypatch):
     assert kanit.main(["--model", "x", "--year", "2030", "--month", "3"]) == 1
     kanit = _sahte(monkeypatch, [{"blok": "b", "toplam": 1, "esit": 1}], _kopru(fiyatsiz_urun=["p"]))
     assert kanit.main(["--model", "x", "--year", "2030", "--month", "3"]) == 1
+
+
+def test_kanit_kiyas_blocker_basarisiz(monkeypatch):
+    # elle değer referanstan farklı → kiyas Blocker → kanit başarısız (diğer bütün koşullar geçse bile)
+    kanit = _sahte(monkeypatch, [{"blok": "b", "toplam": 1, "esit": 1}], _kopru(referans_elle={"gelir": 4.0}))
+    assert kanit.main(["--model", "x", "--year", "2030", "--month", "3"]) == 1
+
+
+class _H:
+    def __init__(self, d):
+        self.d = d
+
+    def cell(self, sh, c):
+        return self.d.get((sh, c), 0.0)
+
+
+def _mini_model():
+    """Sentetik mini P&L: A fiyatlı, B fiyatsız ama satışlı; ticari ve duruş yok, model satırı yok."""
+    etiket = ["A - Sales Revenue", "B - Sales Revenue", "Trade Goods", "Total Sales", "A - Cost of Sales",
+              "B - Cost of Sales", "Trade Goods", "Total Cost of Sales", "Idle Time Costs",
+              "Maintenance Shutdown Expense", "Total Depreciation", "EBITDA"]
+    PL = {f"D{i}": (None, e) for i, e in enumerate(etiket, 1)}
+    OC = {"D1": (None, "A Domestic - Sales Quantity"), "D2": (None, "A Domestic Sales - Unit Price"),
+          "D3": (None, "B Domestic - Sales Quantity"), "D4": (None, "B Domestic Sales - Unit Price")}
+    S = {"M-PL": PL, "M- OC": OC, "M-Traded G.Inputs": {}}
+    qa, pa, qb, pb, ua = 3.0, 5.0, 2.0, 7.0, 4.0
+    ebitda = qa * pa + qb * pb - qa * ua
+    h = _H({("M- OC", "V1"): qa, ("M- OC", "V2"): pa, ("M- OC", "V3"): qb, ("M- OC", "V4"): pb,
+            ("M-PL", "V1"): qa * pa, ("M-PL", "V2"): qb * pb, ("M-PL", "V5"): -qa * ua, ("M-PL", "V6"): 0.0,
+            ("M-PL", "V12"): ebitda})
+    return h, S, ua
+
+
+def _yamalar(monkeypatch, ua):
+    from types import SimpleNamespace
+    b4 = elle_kontrol.blok4
+    monkeypatch.setattr(b4, "okuyucu_girdileri", lambda h, S, K: SimpleNamespace(sayac={"model_hucresi:x": 1}))
+    monkeypatch.setattr(b4, "coz", lambda g: (None, None, None, None))
+    monkeypatch.setattr(b4, "stok_fiyati", lambda a, g, pcu: {"A": ua}.get(a))
+
+
+def test_ebitda_koprusu_fiyatsiz_urun_listelenir(monkeypatch):
+    h, S, ua = _mini_model()
+    _yamalar(monkeypatch, ua)
+    k = elle_kontrol.ebitda_koprusu(h, S, "V", ["U"])
+    assert k["fiyatsiz_urun"] == ["B"]                 # sessiz 0 değil
+    assert k["kalan_sifir"] and all(k["elle_model_ile_esit"].values())
+    assert k["model_hucresi_girdi"] == {"model_hucresi:x": 1}
+
+
+def test_ebitda_koprusu_fiyatli_urun_listelenmez(monkeypatch):
+    h, S, ua = _mini_model()
+    _yamalar(monkeypatch, ua)
+    monkeypatch.setattr(elle_kontrol.blok4, "stok_fiyati", lambda a, g, pcu: {"A": ua, "B": 0.0}.get(a))
+    k = elle_kontrol.ebitda_koprusu(h, S, "V", ["U"])
+    assert k["fiyatsiz_urun"] == [] and k["kalan_sifir"]
