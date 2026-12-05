@@ -886,3 +886,19 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş**
 - Gece özeti (Sentez için).
+
+### Tur 22 – 04:15 – Veri
+
+**Bulgular**
+- **EBITDA'nın elle kurulan kısmı (Aralık, run3):**
+  - Üretimden satış gelirinin bütün satırları elle (satış miktarı × birim fiyat) ve satış maliyetinin bütün satırları elle (blok 4 + stok) modelle aynı.
+  - Ticari ürünler blok 1 ile zaten elle ve aynı.
+  - Bu iki kısım toplam satışların ve satış maliyetinin büyük kısmını oluşturuyor.
+  - Elle kurulmayan, model satırı olarak alınan kalem grupları: duruş tüketimi, bakım duruş gideri, Petlim/WPP/liman, M-TDP satırları (satış/pazarlama, genel yönetim, diğer, STAR katkısı) ve amortisman. Bunlar EBITDA'nın küçük bir bileşeni.
+  - Yapıları okundu (§ 5b). Çoğu girdi × oran ya da paket dışı dosyadan; elle yazımları kısa olur ama girdi kaynağı kararı bekliyor (Tur 21).
+
+**Kanıt**
+- `gece/elle_ebitda.py`: satır sayıları, elle = model, kalan bileşenin EBITDA'ya oranı. Oranlar rakam olduğu için repoya yazılmadı.
+
+**Sıradaki iş**
+- Gece özeti (Sentez için).
