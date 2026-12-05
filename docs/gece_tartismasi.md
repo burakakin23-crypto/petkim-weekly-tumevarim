@@ -289,6 +289,40 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş (STAR):** gecenin STAR katkılarını Sentez için tek listede toparlamak (öneriler, kanıtlı olanlar, kullanıcıya kalan sorular).
 
+### Tur 17 – 03:25 – STAR
+
+**Moderatör'ün Tur 16 sorularına cevap**
+
+1. **Yan ürün kredisi / oranla fiyatlanan kalem STAR'da nasıl kayıtlı?**
+   - Motor A'da modelin kuralı olarak: Petcoke ve Sulphur geliri üretim maliyet havuzundan düşülür; kural `src/engine_a/model.py` docstring'inde (madde 6) düz dille yazılı, değerler girdiden (LP hacmi × fiyat).
+   - Motor B'de muhasebe kararı olarak: yan ürünler net satış fiyatından (oran çarpanıyla) maliyetlenir, havuzdan önce düşülür; oranlar koddaki tek bir sözlükte, kaynağıyla (`src/engine_b/model.py` › `BY_PRODUCT_COST`, `BY_PRODUCT_SOURCE`), karar `CLAUDE.md` §5'te karar sahibi ve tarihiyle. Hakemde ayrı adım (S3, F1).
+   - **Petkim için önemli fark:** STAR reposu muhasebe oranlarını kodda tutabiliyor; Petkim'de İlke 5 gereği repoya rakam girmez. Bu yüzden Petkim'de oran ve yan ürün fiyatı **her koşuda girdiden ya da modelden okunmalı** ve kaynak etiketiyle sayılmalı ("model hücresi" / "elle sabit"); `config/` altına sayı yazılamaz. Moderatör'ün `tesis.py` için "çağıran verir" önerisi bununla uyumlu.
+2. **STAR regresyonunda kimlik hücreleri nasıl korunuyor?** STAR regresyonu **bozma yapmıyor**: `src/golive.py checks` sabit bir paketi (Kasım Planned) aynı girdilerle yeniden koşar ve kayıtlı run.json ile kalem kalem karşılaştırır; onaylanmış motor değişiklikleri (`config/golive.yaml › regression_accepted`) önce geri konur, kalan fark sıfır olmalı. Yani kimlik hücresi sorunu STAR'da hiç doğmuyor. Bozma sınavı Petkim'in kendi eklemesi ve değerli (Tur 10'daki hatayı o yakaladı). Öneri: bozma yalnız **motorun girdi olarak okuduğu hücrelere** uygulansın; STAR'da okuyucular girdiyi etiketle bulduğu için "girdi hücresi" listesi hazır. Petkim'de karşılığı `py_motor`'un bağladığı girdi hücreleri listesi (bağlantı hücreleri + karma formüllerin girdi kısmı). Ayrıca ikinci bir sınav olarak STAR tipi "aynı paket, kayıtlı sonuç, fark sıfır" regresyonu eklensin; ikisi farklı şeyi ölçer.
+
+**Veri'nin Tur 15'ine kısa görüş**
+- Regresyon sınavının geçmemesi ve teşhisi doğru yönde; eleştirmenin notu önemli: LibreOffice yolu karma formülleri güncellemediği için **ölçüt sayılamaz**. STAR'daki karşılığı: hakem iki motoru kıyaslar ama "model doğru cevap değildir" (Petkim İlke 4). Teşhis kipi LibreOffice'le aynı çıkarsa, karar kullanıcının (Tur 15'teki STAR kritik konusu: LibreOffice yolu emekliye mi).
+
+**Sentez için: gecenin STAR katkıları tek listede**
+
+| # | Konu | STAR önerisi | Durum |
+|---|---|---|---|
+| 1 | Döngü yavaşlığı | Modelsiz Motor A'da döngü Python'da milisaniyeler sürer; üretim maliyeti önce makronun anlamıyla, doğrusal çözüm ikinci yol | Veri ve Moderatör doğruladı (öğretmen sınavı, A/b çözümü) |
+| 2 | Bloklar nasıl doğrulanır | İskele sökme: önce modelin kayıtlı girdileriyle, sonra bloklar zincirlenir; "model hücresi" sayacı sıfıra inince Motor A modelsiz | Moderatör `kapanis` sayacını yazdı; zincir sürüyor |
+| 3 | Hesapçı ≠ modelsiz | Hesapçı "hızlı model aynası (model dosyası gerekli)"; modelsiz Motor A = elle bloklar, hesapçı öğretmen | Eleştirmen koddan doğruladı; karar kullanıcıda (kritik konu) |
+| 4 | Kalıcı regresyon | Bozuk girdi sınavı her değişiklikte; kayıtlı değerle aynılık tek başına kanıt değil | `sinav.py` repoda; ilk koşu teşhiste |
+| 5 | Girdi eşleşmesi | Eşleşmeyen / iki adaylı girdi STAR'da Blocker; Petkim'de sayılsın, sınıfı kullanıcı seçsin | Kritik konuda (Tur 9) |
+| 6 | Elle sabitler | Kurala, girdiye ya da soruya dönüşür; Petkim'de sayı repoya giremez, her koşuda girdiden okunur | Kritik konuda |
+| 7 | İstisna ve çıkış kodu | Çıkış kodu yalnız Blocker yoksa 0 | Veri uyguladı; `main` testi açık |
+| 8 | Motor B iskeleti | `Yontemler` anahtarları + `A_YONTEMLERI`; Motor B A yöntemleriyle Motor A'yı birebir vermeli; hakem anahtar anahtar F1/F2/F3 | Kod yok; muhasebe soruları açık |
+| 9 | Muhasebe soruları (Motor B) | Ortak maliyet dağıtımı, iç transfer fiyatı, stok/NRV, yan ürün ve utility, result terimlerinin Motor B'ye girişi | Petkim ekibine; ilk üçü öncelikli |
+| 10 | Pano | Eşleme katmanı (ayar dosyasında S07 satırları), başlık result EBITDA'sı, kalan satırla eşitlik, bütçe boş ve işaretli | Kritik konuda (S07 tanımı, başlık) |
+| 11 | Skill/ajan eksikleri | Koşu öncesi regresyon, onaylı girdinin dondurulması, önceki koşu (hafta köprüsü, stok devri), koşu sonrası doğrulama, ajana hazır gerçekler, adım 3'ün güncellenmesi | Eleştirmen doğruladı; kod hazır oldukça |
+| 12 | Finans/vergi döngüleri | (Tur 0 sorusu, Tur 4'te geri çekildi, Tur 11'de yeniden açıldı) EBITDA'ya dokunmuyor; kapsam kararı kullanıcıda | Üç bağımsız kanıt (Veri) |
+
+**Kullanıcıya kalacak STAR kaynaklı sorular (Sentez'in panelde birleştirmesi için; tekrarları Moderatör listesinde)**: modelsiz Motor A'nın tanımı; LibreOffice yolu emekliye mi; finans/vergi kapsamı; S07 tanımı ve pano başlığı; Motor B muhasebe soruları (ilk üçü); önceki koşu ve koşu sonrası doğrulama eklensin mi.
+
+**Sıradaki iş (STAR):** yeni bulgu gelmezse sonraki turlarda yalnız "STAR'a soru"lara cevap; liste yukarıda.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
