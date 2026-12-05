@@ -1,17 +1,19 @@
-"""Motor A – Python yolu (LibreOffice'siz). GECE DALI DENEMESİ; kullanıcı onayı olmadan main'e girmez.
+"""Motor A – Python yolu (LibreOffice'siz). Haftalık koşunun Motor A yolu (#90, 05.12.2026).
 
 Modelin formülleri `src/model_kod/hesapci.py` ile Python'da hesaplanır; girdi dosyaları modelin dış
 bağlantı hücrelerine `src/model_kod/girdi.py` ile bağlanır; döngü kırma alanları makronun anlamıyla
 (kopya → yapıştır, modelin kendi toleransı, Jacobi turları) kapatılır. Sonuç LibreOffice yolu
-(`engine_a.run`) ile aynı biçimde döner: P&L satırları + bulgular.
+(`engine_a.run`, kontrol yolu) ile aynı biçimde döner: P&L satırları + bulgular.
 
-Sessiz varsayılan yoktur; her biri bulgu olarak sayılır:
-- bağlanmamış dış bağlantı (girdisi pakette olmayan dosya): hücre sayısıyla, kitap adıyla;
-- iki aday bulan girdi eşlemesi;
+Sessiz varsayılan yoktur (#91, 05.12.2026): bulunamayan her değer bulgu olarak sayılır.
+- bağlanmamış dış kitap (bağlantı hücresi ya da formül içindeki dış başvuru modelin önbellek
+  değeriyle kalır): Blocker; kitap `config/engine_a.yaml › kabul_edilen_dis_kitaplar` listesindeyse
+  Warning. Liste kullanıcıdan gelir;
+- iki aday bulan girdi eşlemesi: Blocker;
+- boş kaynak hücre (Excel gibi 0 okunur), hesaplanmayan tanımlı ad, döngüsel başvuru (0 okunur),
+  kopya hatası, P&L'de Excel hatası: Warning, sayısıyla;
 - döngü kapanmazsa: `blocking_pairs` → Blocker, diğerleri → Warning;
-- hesaplanamayan hücre (desteklenmeyen işlev ya da çözülemeyen formül) → Blocker.
-Bulguların Blocker / Warning sınıfı Motor A'nın mevcut kurallarından alınmıştır; yeni sınıflar
-(bağlanmamış dış bağlantı) kullanıcı kararına kadar Warning'dir (gece tartışması, kritik konu).
+- istisna: Blocker.
 """
 from __future__ import annotations
 
@@ -151,6 +153,21 @@ def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall
     return h, acik, max_rounds, "tur sınırı"
 
 
+def kitap_adi(kit: dict, n) -> str:
+    """Dış kitabın dosya adı (modelin bağlantı kaydından); bulunamazsa numarasıyla."""
+    hedef = (kit.get(n) or {}).get("hedef", "") if n is not None else ""
+    return urllib.parse.unquote(Path(hedef.replace("\\", "/")).name) or f"dış bağlantı {n}"
+
+
+def dis_kitap_bulgusu(kod: str, ad: str, sayi: int, ne: str, kabul) -> Issue:
+    """#91: bağlanmamış dış kitap Blocker; kullanıcının kabul listesindeki kitap Warning."""
+    kabul_edildi = any(k.strip() and k.strip().lower() in ad.lower() for k in (kabul or []))
+    sev = WARNING if kabul_edildi else BLOCKER
+    ek = " Kabul listesinde (config/engine_a.yaml)." if kabul_edildi else \
+        " Girdi pakette yok; kitap pakete eklenmeli ya da kullanıcı kabul listesine almalı."
+    return Issue(sev, kod, f"{ad}: {sayi} {ne} modelin önbellek değeriyle kaldı.{ek}")
+
+
 def run(model, year: int, month: int, config: dict | None = None, sources=(), log=None,
         karma_girdiden: bool = True) -> dict:
     """Her istisna Blocker olur; sonuç sözlüğü her durumda döner.
@@ -182,6 +199,7 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
     bag = {n: it for n, it in bag.items() if it}
     bag_rapor = bag_tum                             # bağlanmayan her bağlantı aşağıda sayılır
     kit = girdi.dis_kitaplar(model)
+    kabul = [str(k) for k in (cfg.get("kabul_edilen_dis_kitaplar") or [])]
     dosya_sayfa, degerler = {}, {}
     for s in sources:
         s = str(s)
@@ -204,12 +222,11 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
         kapsamda = [x for x in items if x[0] in giris]
         gerek = {x[2] for x in kapsamda}
         aday = [d for d, ss in dosya_sayfa.items() if gerek <= ss] if kapsamda else []
-        ad = urllib.parse.unquote(Path(kit.get(n, {}).get("hedef", "").replace("\\", "/")).name) or f"dış bağlantı {n}"
+        ad = kitap_adi(kit, n)
         if len(aday) > 1:
             issues.append(Issue(BLOCKER, "py_girdi_iki_aday", f"{ad}: {len(aday)} girdi dosyası aynı sayfalara sahip."))
         else:
-            issues.append(Issue(WARNING, "py_bagsiz_dis_baglanti",
-                                f"{ad}: {len(items)} bağlantı hücresi modelin önbellek değeriyle kaldı (girdi pakette yok)."))
+            issues.append(dis_kitap_bulgusu("py_bagsiz_dis_baglanti", ad, len(items), "bağlantı hücresi", kabul))
     for d in set(es.values()):
         need = sorted({x[2] for n, f in es.items() if f == d for x in bag[n]})
         degerler[d] = {k: {c: v for c, (f, v) in cells.items()} for k, cells in result_file.read(d, need).sheets.items()}
@@ -233,14 +250,15 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
                             "değer girdiden okunup formül uygulanır. Kaynağı ekibe sorulmalı.", location="; ".join(karma)))
     bos = sum(1 for v in sabit.values() if v is None)
     if bos:
-        issues.append(Issue(INFO, "py_girdi_bos", f"{bos} bağlantı hücresinin kaynağı boş; Excel gibi 0 okunur."))
+        issues.append(Issue(WARNING, "py_girdi_bos", f"{bos} bağlantı hücresinin kaynağı boş; Excel gibi 0 okundu."))
     issues.append(Issue(INFO, "py_girdi_baglandi", f"{len(sabit)} bağlantı hücresine girdi yazıldı ({len(set(es.values()))} dosya)."))
 
     tol_ad = cfg.get("tolerance_name", "Tolerance")
     h0 = hesapci_kur(sayfalar, dizi, adlar, None, dis)
     tol = ad_degeri(h0, tol_ad)
     if h0.atlanan_adlar:
-        issues.append(Issue(INFO, "py_ad_atlandi", f"{len(h0.atlanan_adlar)} tanımlı ad dış dosyaya ya da #REF'e gidiyor; hesaplanmadı."))
+        issues.append(Issue(WARNING, "py_ad_atlandi", f"{len(h0.atlanan_adlar)} tanımlı ad dış dosyaya ya da #REF'e gidiyor; hesaplanmadı.",
+                            location="; ".join(h0.atlanan_adlar)))
     if not isinstance(tol, (int, float)):
         issues.append(Issue(BLOCKER, "py_tolerans", f"{tol_ad} okunamadı."))
         return {"lines": [], "issues": issues}
@@ -281,10 +299,14 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
             if isinstance(v, XErr):
                 hesaplanamayan += 1
             rows[r - 1][c0] = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
-    for kod, kume in h.sayac.items():
+    if h.sayac.get("dongusel_basvuru"):
+        issues.append(Issue(WARNING, "py_dongusel_basvuru", f"{len(h.sayac['dongusel_basvuru'])} hücre (döngüsel başvuru, 0 okundu)."))
+    bag_hucre = {(sh, ref) for it in bag_tum.values() for sh, ref, _s, _c in it}   # yukarıda sayıldı
+    for n, kume in sorted(getattr(h, "dis_onbellek_kitap", {}).items(), key=lambda x: str(x[0])):
+        kume = kume - bag_hucre
         if kume:
-            sev = WARNING if kod == "dongusel_basvuru" else INFO
-            issues.append(Issue(sev, f"py_{kod}", f"{len(kume)} hücre ({'döngüsel başvuru, 0 okundu' if kod == 'dongusel_basvuru' else 'formül içinde dış başvuru, önbellek değeri'})."))
+            issues.append(dis_kitap_bulgusu("py_dis_onbellek", kitap_adi(kit, n), len(kume),
+                                            "hücrede formül içindeki dış başvuru", kabul))
     if getattr(h, "kopya_hata", 0):
         issues.append(Issue(WARNING, "py_kopya_hata", f"son turda {h.kopya_hata} kopya hücresi hata verdi; yapıştırma değeri değişmedi."))
     if hesaplanamayan:
@@ -293,24 +315,33 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
             "hesapci": h, "sayfalar": sayfalar, "kolon": n2col(c0 + 1)}
 
 
+def calistir(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
+    """`run`'ı derin formül zincirleri için büyük yığınlı bir iş parçacığında çalıştırır.
+    İş parçacığı sonuç vermeden biterse (yığın taşması gibi) Blocker döner; sessiz yarıda kalma yok."""
+    import threading
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
+    eski = threading.stack_size()
+    threading.stack_size(1 << 29)
+    out: dict = {}
+    try:
+        th = threading.Thread(target=lambda: out.update(run(model, year, month, config, sources, log)))
+        th.start()
+        th.join()
+    finally:
+        threading.stack_size(eski)
+    if not out:
+        return {"lines": [], "issues": [Issue(BLOCKER, "py_istisna", "koşu yarıda kaldı (iş parçacığı sonuç vermedi)")]}
+    return out
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Motor A – Python yolu (deneme)")
+    ap = argparse.ArgumentParser(description="Motor A – Python yolu")
     ap.add_argument("--model", required=True)
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--month", type=int, required=True)
     ap.add_argument("--source", action="append", default=[])
     a = ap.parse_args(argv)
-    sys.setrecursionlimit(200000)
-    import threading
-    threading.stack_size(1 << 29)          # derin formül zincirleri için büyük yığın
-    out = {}
-    th = threading.Thread(target=lambda: out.update(run(a.model, a.year, a.month, sources=a.source,
-                                                        log=lambda m: print(m, flush=True))))
-    th.start()
-    th.join()
-    if not out:
-        print("Blocker  py_istisna: koşu yarıda kaldı")
-        return 1
+    out = calistir(a.model, a.year, a.month, sources=a.source, log=lambda m: print(m, flush=True))
     for i in out.get("issues", []):
         print(f"{i.severity:8} {i.code}: {i.message}")
     print(f"P&L satırı: {len(out.get('lines', []))}")

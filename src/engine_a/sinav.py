@@ -1,9 +1,14 @@
-"""Motor A regresyon sınavı: LibreOffice yolu ↔ Python yolu, aynı (bilerek bozulmuş) girdiyle (gece denemesi).
+"""Motor A regresyon sınavı: LibreOffice yolu ↔ Python yolu, aynı (bilerek bozulmuş) girdiyle.
 
 Sınav, girdinin modelin kayıtlı durumundan farklı olduğu bir haftayı taklit eder: model girdi dosyasının
 (Motor A'nın girdi sayfalarındaki) bütün sayı hücreleri aynı oranla çarpılmış bir kopyası üretilir; iki motor bu
 kopyayla koşar ve koşu ayının P&L satırları satır satır karşılaştırılır. Çıktı yalnız sayım ve evet/hayırdır.
 Bozuk kopya gerçek veriden üretildiği için yalnız `_staging/` altına yazılır (repo dışı).
+
+Çıkış kodu teşhis kipine bağlıdır: karma girdi formülleri (#96 açık) LibreOffice yolundaki gibi önbellekte
+bırakıldığında iki yol satır satır aynı olmalıdır. Normal kipteki fark (karma formüllerin girdiden hesaplanması)
+bilgi olarak yazılır, sınavı düşürmez. Python yolu koşu yolu olduğu için (#90) her motor değişikliğinden sonra
+gerçek pakette çalıştırılır (skill `petkim-motor-degisikligi`).
 
 Kullanım (gerçek pakette elle): python -m src.engine_a.sinav --model M.xlsx --source GIRDI.xlsx … --year Y --month M [--oran 1.05]
 """
@@ -110,7 +115,9 @@ def main(argv=None) -> int:
     print(f"eşit {k['esit']} | farklı {k['farkli']} | eksik {k['eksik']} | EBITDA eşit: {k['ebitda_esit']}")
     if k["farkli_satirlar"]:
         print("farklı satırlar:", "; ".join(k["farkli_satirlar"][:20]))
-    return 0 if k["farkli"] == 0 and k["eksik"] == 0 and k["ebitda_esit"] else 1
+    gecti = k2["farkli"] == 0 and k2["eksik"] == 0 and k2["ebitda_esit"] and bool(lo.get("lines"))
+    print(f"sınav (teşhis kipi): {'GEÇTİ' if gecti else 'GEÇMEDİ'}")
+    return 0 if gecti else 1
 
 
 if __name__ == "__main__":

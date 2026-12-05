@@ -291,6 +291,7 @@ class Hesapci:
         self._suren = set()
         self.sayac = {"dis_onbellek": set(), "dongusel_basvuru": set()}
         self.dis_deger = None    # (kitap no, sayfa, hücre) → değer ya da _YOK
+        self.dis_onbellek_kitap = {}   # kitap no → önbellekten okunan hücreler (bağlanmamış dış kitap)
         self.cur = None          # hesaplanan hücre (sayfa, satır, sütun) – ROW() için
 
     def cell(self, sheet, ref):
@@ -318,8 +319,10 @@ class Hesapci:
                 v = self._tek(v) if isinstance(v, Range) else _scalar(v)
             except XErr as e:
                 v = e
-            except _Dis:
+            except _Dis as e:
                 self.sayac["dis_onbellek"].add(key)   # formül içinde dış başvuru: önbellek değeri
+                md = re.search(r"\[(\d+)\]", str(e))
+                self.dis_onbellek_kitap.setdefault(int(md.group(1)) if md else None, set()).add(key)
             except Exception:
                 self.memo.pop(key, None)
                 self.cur = onceki

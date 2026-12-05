@@ -12,7 +12,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .common import BLOCKER, INFO, PIPELINE, Issue
+from .common import BLOCKER, INFO, PIPELINE, WARNING, Issue
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "_runs"
@@ -42,7 +42,9 @@ def main(argv=None) -> int:
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--month", type=int, required=True)
     ap.add_argument("--version", required=True)
-    ap.add_argument("--motor-a", action="store_true", help="Motor A'yı da çalıştır (uzun sürer)")
+    ap.add_argument("--motor-a", action="store_true", help="Motor A'yı da çalıştır")
+    ap.add_argument("--motor-a-yol", choices=["python", "libreoffice"], default="python",
+                    help="Motor A yolu (#90): python = koşu yolu; libreoffice = kontrol yolu")
     a = ap.parse_args(argv)
 
     issues: list[Issue] = []
@@ -62,12 +64,17 @@ def main(argv=None) -> int:
 
     if a.motor_a and out.get("lines"):
         models = [c.path for c in cards if c.roles == ["ana_model"]]
-        model = next((p for p in models if p.suffix.lower() == ".xlsb"), models[0] if models else None)
+        model = next((p for p in models if p.suffix.lower() == ".xlsx"), models[0] if models else None)
         sources = [by_role["model_alt"]] if "model_alt" in by_role else []
         if model is None:
             issues.append(Issue(BLOCKER, "model_yok", "Motor A için ana model gerekli"))
         else:
-            ma = engine_a.run(model, a.year, a.month, sources=sources)
+            if a.motor_a_yol == "python":
+                from .engine_a import py_motor
+                ma = py_motor.calistir(model, a.year, a.month, sources=sources)
+            else:
+                ma = engine_a.run(model, a.year, a.month, sources=sources)
+            issues.append(Issue(INFO, "motor_a_yolu", f"Motor A yolu: {a.motor_a_yol} ({model.name})"))
             issues += ma["issues"]
             rows = {l["row"]: l["value"] for l in ma["lines"]}
             ebitda = [l for l in ma["lines"] if l["label"] == "EBITDA"]
