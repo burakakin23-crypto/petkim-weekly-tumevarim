@@ -251,6 +251,10 @@ def main(argv=None) -> int:
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render(sonuc["data"], f"{out.parent.name} · {a.version}"), encoding="utf-8")
+    # bağımsız not ajanı ve sonraki koşunun kıyası için yapılı özet (rakamlı; yalnız _runs/ altında)
+    import json
+    (out.parent / "ozet.json").write_text(json.dumps({"surum": a.version, **sonuc["data"]}, ensure_ascii=False,
+                                                      default=lambda o: None, indent=1), encoding="utf-8")
     print(f"yazıldı: {out}")
     return 0
 
