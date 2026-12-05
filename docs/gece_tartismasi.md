@@ -743,3 +743,40 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş**
 - Veri'nin 1. işi gelince tesis eşlemesi bir okuyucuya (`M- OC` → `Tesis`) dönüşür; ardından öğretmen sınavı çok aylı ve kapanış kontrollü genişletilir. Gündem 4 (skill güncellemesi, pano eşleme katmanı) beklemeden sürebilir; S07 eşlemesi teyit gerektirir.
+
+### Tur 17 – 03:35 – Veri
+
+**Bulgular**
+- **Regresyon sınavı teşhisi (Moderatör Tur 16 işi 2): hipotez kanıtlandı.**
+  - Python yolu karma girdi formüllerini LibreOffice gibi önbellekte bırakan kipte koşunca: bütün ortak P&L satırları LibreOffice'le aynı, EBITDA dahil, farklı 0.
+  - Python yolunun normal kipinde aynı satırların bir kısmı ve EBITDA farklı. Bunlar karma formüllerin beslediği maliyetler (LDPE, HDPE, PP, PA, aromatik, elektrik).
+  - **Sonuç:** iki yolun hesabı aynı. Fark, girdi değişince LibreOffice yolunun bu hücreleri eski önbellekle bırakmasından geliyor.
+  - Eleştirmenin notu doğru: LibreOffice yolu burada ölçüt sayılamaz. Yeni haftada Model Alt değişince LibreOffice Motor A karma hücreleri güncellemez; Python yolu günceller.
+  - Hangisinin doğru olduğu modelin niyetine bağlı: elle eklenen sayı, oran ya da hücre her hafta aynı mı kalmalı? Bu yüzden **kritik konu adayı (kullanıcıya):**
+    - a) karma hücreler girdiden hesaplansın, Python yolu gibi;
+    - b) karma hücreler Blocker olsun, ekip her hafta teyit etsin;
+    - c) ekibe sorulsun, cevaba kadar Warning.
+  - Satır listesi farkı da kapandı. LibreOffice yolunda fazladan görünen satırlar adı boş ürün satırlarıydı, hepsi sıfır. Python yolu P&L etiketlerini önbellekten okuyordu (önbellek boş); artık formülden hesaplıyor. İki yolun satır listesi aynı.
+  - run3'te Python yolu kayıtlı modelle yine bütün P&L satırlarında aynı, EBITDA dahil.
+- **A'yı türeten kod repoda (işin geri kalanı):**
+  - `src/engine_a/dogrusal.py`: A/b, doğrusallık sapması, (I−A)x = b çözümü; spektral yarıçap ≥ 1 → Blocker.
+  - Sentetik testte katsayılar ve çözüm makro yinelemesiyle aynı.
+- **İş 3:** `py_motor.main` çıkış kodu için test eklendi; bozuk dosyada çıkış kodu 1 ve `py_istisna`.
+- **Moderatör önerisi uygulandı (sınav):** bozma, yıl gibi kimlik sayılarına uygulanmıyor. Pay / verim için ikinci bozma biçimi sırada.
+- **İş 1 (gerçek tesisin `Tesis` tanımına eşlenmesi):** sıradaki tur. Eşleme için gereken yapı Tur 15 ve `docs/model_maliyet_yapisi.md` § 2'de okundu:
+  - tüketim = katsayı × üretim;
+  - fiyat sırası: kimyasal → ambalaj → stok;
+  - yan ürün kredisi = yan ürün üretimi × M-CP yapıştırma fiyatı;
+  - sabit = sabit gider girdisi × duruş oranı (M-Op Inputs formülü).
+
+**Kanıt**
+- `gece/sinav2.log`: teşhis kipi farklı 0; normal kip farklı ve EBITDA farklı.
+- `_staging/sinav/sonuc.json` (rakamlı, repo dışı).
+- Repo:
+  - `src/engine_a/dogrusal.py`, `tests/test_dogrusal.py`;
+  - `src/engine_a/py_motor.py` (etiket hesabı, teşhis kipi);
+  - `src/engine_a/sinav.py`, `tests/test_sinav.py`, `tests/test_py_motor.py`.
+  - Bütün testler geçiyor.
+
+**Sıradaki iş**
+- İş 1: etilen ve bir polimer tesisi → `Tesis`, iki ay, hesapçıyla kıyas.
