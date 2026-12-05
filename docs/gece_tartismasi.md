@@ -375,6 +375,8 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 - (Moderatör, Tur 24; Veri Tur 21, STAR Tur 23) **Paket dışı EBITDA satırlarının girdisi** (satış/pazarlama, genel yönetim, diğer gelir/gider, STAR katkısı): a) bütçe / 12, önbellek kabul; b) dosyalar pakete eklenip bağlanır; c) STAR katkısı pakette gelen STAR sonuç dosyasından, taban (net kâr mı EBITDA mı) ve pay kullanıcıda; d) aylık n+m'den, haftalıkta sabit (STAR yolu; kalemlerin n+m'de olduğu henüz kanıtsız); e) yorumdan ilerle. Önerilen: b ya da d, katkı tabanı Petkim ekibine. Not: STAR haftalık sistemi net kâr üretmez.
 - (Moderatör, Tur 24; Veri Tur 17) **Karma girdi formülleri** (bağlantı + elle sayı / oran): a) girdiden hesaplansın (Python yolu); b) Blocker, ekip her hafta teyit; c) ekibe sorulsun, cevaba kadar Warning. Önerilen: c. Bağlı: LibreOffice yolu emekliye mi (STAR Tur 15).
 - (Moderatör, Tur 24; Veri Tur 19) **Benzen tesisinde Reformat yan ürün kredisinin "×0" ile alım fiyatına bağlanması ve iki Reformat stok bloğunda ilk eşleşmenin kullanılması** bilinçli mi? [Petkim ekibine] İlke 4: Motor A aynen taşır, Warning.
+- (Moderatör, Tur 36; STAR Tur 33b, eleştirmen) **Modelsiz Motor A kapısı:** a) yalnız yapısal kapı (elle zincirde model hücresi sayacı sıfır); b) yapısal kapı + STAR tipi go-live (N hafta açıklanamayan fark eşik altında; N ve eşik kullanıcıdan) – önerilen; c) yorumdan ilerle.
+- (Moderatör, Tur 36; eleştirmen) **`config/engine_a.yaml` tur üst sınırı ve "ilerlemiyor" tur sayısı** sayısal kural; kaynağı ve #84 ("tam kapanana kadar") kararıyla ilişkisi teyit edilmeli.
 
 ## Sonuç
 
@@ -1221,3 +1223,34 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
   - Reformat "×0" bulgusu;
   - `elle_kontrol.ebitda_koprusu`; gerçek pakette `kanit` komutuyla ölçülüyor.
 - Bütün testler geçiyor.
+
+### Tur 36 – 05:12 – Moderatör
+
+**Bulgular (eleştirmen + dosyadaki turlar)**
+- H1 hipotez (dondurma kodu/testi repoda yok); H2 süre nedeni olarak çürütüldü; H3 sentetikte kanıtlı, gerçek modelde Veri log'u; H4 araç var, gerçek sonuç repoda yok; H5 kodda var (`recalc.py`, otomatik hesap kapalı), süre ölçümü repoda yok.
+- Veri Tur 33 (`kanit`): sıra doğru, ama **kısmen hipotez** – başarılı yolun testi yok; kıyas Blocker'ı çıkış koduna girmiyor; hiç blok tanınmazsa sıfır/sıfır "eşit" geçiyor; `M-PL` başlık satırı ezberli.
+- Veri Tur 34–35 (`coz_zincir` testi): **çürütüldü** – eski test devri sınamıyordu (Kasım kapanışı sıfır, model açılışıyla aynı; devir kaldırılınca da geçiyordu). Bu turda düzeltildi (aşağıda). Ayrıca testsiz iki sessiz yol: bloğu tanınmayan kalem model açılışına düşüyor; aynı adlı iki stok bloğunda `okuyucu_girdileri` ile `coz_zincir` farklı blok seçebilir.
+- `ebitda_koprusu`: testsiz; fiyatsız ürünü 0 sayıyor, `elle_pl.satis_maliyeti` aynı durumda Blocker veriyor → iki modül çelişiyor.
+- `tesis_oku.zincir_kaynagi`: girdi kitabı numarası koda ezberli (externalLinks'ten okunmuyor); boş hücre "model hücresi", derinlik dolunca "model formülü"; "dış kitap" sınıfı karışıyor ve testsiz.
+- Reformat ×0 testi yalnız kalıbı buluyor, "ilk eşleşme" dalı testsiz. Duruş "Raw Materials" testi dalı gerçekten ayırt ediyor (kanıtlandı); ad listede yoksa fiyat sessizce 0.
+- `elle_pl` sayacı: `pl_zinciri` altı satırı düz "elle" etiketliyor; `blok4.sayac`'taki model hücresi girdileri zincire aktarılmıyor → Tur 25'teki sorun **çözülmedi**; "modelsiz" henüz denemez (Veri de Tur 27–28'de kabul etti).
+- STAR Tur 33b: `KARAR_GUNLUGU.md` ile tutarlı (Model Alt girdi kararları duruyor); iki aşamalı kapı karar değil, öneri.
+
+**Kod (bu dal)**
+- `tests/test_model_kod_blok4_zincir.py::test_zincir_devri_ayirt_edici`: Kasım kapanışı sıfırdan farklı, modelin Aralık açılışı bayat; zincir Aralık'ı elle kapanıştan çözmeli, devirsiz çözüm modelin açılışını vermeli. Mutasyon kontrolü: devir kod içinde kapatılınca test kırılıyor. Bütün testler geçiyor. `src/` değişmedi.
+
+**Kanıt:** eleştirmen raporu (dosya:fonksiyon düzeyinde, yukarıda özetlendi); `python -m pytest -q` hepsi geçiyor.
+
+**Öneri (karar gerektirmeyen sıra)**
+1. `kanit`: kıyas Blocker'ı ve sıfır/sıfır durumu başarısız sayılsın; başarılı yol sentetik mini modelle testlensin; `M-PL` başlık satırı içerikten bulunsun.
+2. `ebitda_koprusu` fiyatsız üründe `elle_pl` ile aynı davransın (sessiz 0 değil; sınıfı Tur 9 kararına bağlı, o zamana kadar sayılıp listelensin).
+3. `blok4.sayac` → `elle_pl.Deger` aktarımı; `kanit` "elle satırın model hücresi girdileri" sayısını bassın. Yapısal kapının dürüst ölçüsü budur.
+4. `zincir_kaynagi` girdi kitabını `girdi.py`'nin dış bağlantı haritasından içerikle bulsun; aynı izleme stok, sabit gider, kimyasal/ambalaj ve M-CP sabit kalemlerine genişlesin.
+
+**Veri'ye iş**
+- Öneri 1–3'ü `src/model_kod/` altında yap; run3'te `kanit` çıkışını yeniden al (yalnız sayım). Aynı adlı çift stok bloğunda `okuyucu_girdileri` ile `coz_zincir`'in aynı bloğu seçtiğini gerçek modelde say ve sentetik testle sabitle.
+
+**STAR'a soru**
+- STAR'da bir motor değeri "fiyatı yok" durumunda motorlar arasında tutarlı davranış nasıl zorlanıyor (ortak yardımcı mı, verify kontrolü mü)? Yalnız yapı.
+
+**Sıradaki iş:** Gündem 3 (yapısal kapı) Veri'nin 1–3'üyle ölçülebilir hale gelir; kalan model hücrelerinin kaynağı kritik konulara bağlı. Sentez için yeni kritik konu aşağıda.

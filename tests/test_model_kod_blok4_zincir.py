@@ -64,3 +64,24 @@ def test_carpi_sifir_bulgusu():
     h2.adlar["ForecastStartPeriod"] = 1.0
     g = blok4.okuyucu_girdileri(h2, S, "V")
     assert any("×0" in b and "V44" in b for b in g.bulgular)
+
+
+def test_zincir_devri_ayirt_edici():
+    """Moderatör Tur 36 (eleştirmen): Kasım kapanışı sıfırdan farklı, modelin Aralık açılışı bayat (elle kapanıştan
+    farklı). Zincir Aralık'ı elle kapanıştan çözmeli; devirsiz tek ay çözümü modelin bayat açılışını vermeli."""
+    h0, S = _model()
+    S["M-Inv"]["U112"] = (None, 7.0)                                              # Kasım tüketimi → kapanış miktarı ≠ 0
+    S["M-Inv"]["V109"] = ("=IF(V$5 = ForecastStartPeriod,$F105,1)", None)        # bayat açılış miktarı
+    S["M-Inv"]["V124"] = ("=IF(V$5 = ForecastStartPeriod,$G105,100)", None)      # bayat açılış değeri
+    h = Hesapci(S, list(S))
+    h.adlar["ForecastStartPeriod"] = 1.0
+    (_, pu, *_), (_, pv, _, gv, bv) = blok4.coz_zincir(h, S, ["U", "V"])
+    assert bv is None
+    uc_u = (40 + 72) / 10
+    kap_q, kap_v = 10 - 7, (40 + 72) - 7 * uc_u                                   # Kasım elle kapanışı
+    assert abs(gv.stok["R"][0] - kap_q) < 1e-9 and abs(gv.stok["R"][1] - kap_v) < 1e-9
+    beklenen = (10 * (kap_v + 72) / (kap_q + 6) + 10) / 5
+    assert abs(pv["P"] - beklenen) < 1e-9
+    assert abs(pv["P"] - h.cell("M- OC", "V22")) > 1e-6                          # model bayat açılışla farklı
+    tek, *_ = blok4.coz(blok4.okuyucu_girdileri(h, S, "V"))                     # devirsiz: modelin açılışı
+    assert abs(tek["P"] - h.cell("M- OC", "V22")) < 1e-9
