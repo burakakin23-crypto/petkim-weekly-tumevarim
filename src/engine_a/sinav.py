@@ -29,8 +29,11 @@ def bozuk_kopya(kaynak, cikti, oran: float, sayfalar) -> int:
             continue
         for row in wb[ad].iter_rows():
             for c in row:
-                if isinstance(c.value, (int, float)) and not isinstance(c.value, bool):
-                    c.value = float(c.value) * oran
+                v = c.value
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    if float(v).is_integer() and 1900 <= v <= 2100:
+                        continue                     # yıl gibi kimlik sayıları bozulmaz
+                    c.value = float(v) * oran
                     n += 1
     Path(cikti).parent.mkdir(parents=True, exist_ok=True)
     wb.save(cikti)
