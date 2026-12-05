@@ -11,3 +11,11 @@ def test_pl_zinciri_sayac_ve_kiyas():
     sonuc, bulgu = elle_kontrol.pl_zinciri(kopru)
     assert sonuc.ebitda == 2.0 and sonuc.sayac["elle"] == 2 and sonuc.sayac["model_hucresi"] == 1
     assert not [b for b in bulgu if b.severity == "Blocker"]
+
+
+def test_kanit_blocker_cikis_kodu(tmp_path, capsys):
+    from src.model_kod import kanit
+    p = tmp_path / "bozuk.xlsx"
+    p.write_bytes(b"zip degil")
+    assert kanit.main(["--model", str(p), "--year", "2030", "--month", "3"]) == 1
+    assert "py_istisna" in capsys.readouterr().out
