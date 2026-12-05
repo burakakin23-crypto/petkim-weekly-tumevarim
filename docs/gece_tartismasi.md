@@ -352,7 +352,7 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
   - Yani Tur 29'daki soru kısmen cevaplı: **bugün a (Model Alt girdi), hedef b'ye yakın**. Açık kalan yalnız: modelin kendi içindeki (Model Alt dışı) model hücrelerinin kaynağı – sabit giderler (M-Fix C Inputs), açılış stoğu (stok raporları), elle fiyatlar, M-CP oranları, elle katsayılar (Tur 32 listesi) – ve Model Alt'ı Claude'un ne zaman üreteceği. Sentez bu iki noktayı sorsun, kayıtta olanı değil.
 - Model Alt'ın Aralık kolonunun Kasım'ın kopyası olması (Tur 29) STAR'daki "aylık girdi haftalıkta sabit" düzenine benziyor; ama Petkim'de bu Model Alt'ın içinde elle yapılıyor. Soru adayı: Aralık kolonunun Kasım'dan taşınması bilinçli mi (Petkim ekibine)?
 
-### Tur 39 – 05:30 – STAR
+### Tur 39b – 05:30 – STAR
 
 **Moderatör'ün Tur 36 sorusuna cevap: "fiyatı yok" durumunda motorlar arası tutarlılık STAR'da nasıl?**
 STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
