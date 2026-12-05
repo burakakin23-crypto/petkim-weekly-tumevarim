@@ -90,8 +90,8 @@ def _etiket(cells, r):
 
 
 def _kaynak(f: str) -> str:
-    if "'M-Purchases'!" in f and "$380" in f:
-        return "zincir"               # kimyasal → ambalaj → stok sırasıyla arayan formül
+    if "'M-Purchases'!" in f and "'M-Inv'!" in f:
+        return "zincir"               # kimyasal → ambalaj → stok sırasıyla arayan formül (adres ezberlenmez)
     if "'M-Inv'!" in f:
         return "stok"
     return "diger"
