@@ -415,3 +415,10 @@ Kullanıcı: "şimdi modelli çalış, sonra öğreniriz". Koşu modelin `.xlsx`
 - Köprü: açıklanamayan kalan sıfır.
 - Bulgu: result'ın satış maliyeti satırındaki model terimi Motor A'dan çok küçük bir farkla ayrılıyor (EBITDA'da milyonda birin altında). Döngünün toleransla kapanmasından kaynaklanıyor görünüyor; model hatası değil. Böyle bir farkın nasıl sınıflanacağı açık soru (`ACIK_SORULAR.md` #86).
 
+## Gece tartışması ve gece dalının birleştirilmesi (05.12.2026)
+
+4–5 Aralık gecesi Motor A ve modelin öğrenilmesi için çok katılımcılı bir tartışma yapıldı (Veri, STAR, Moderatör/eleştirmen, Sentez); kayıt `docs/gece_tartismasi.md`, sonuç bölümü "Sonuç". Bütün kod `gece-tartisma-2026-12-04` dalında. Tartışmanın kritik konuları `ACIK_SORULAR.md` #87–#109 ve soru panelinde (G87–G109).
+
+- **Birleştirme parça parça (#110, kullanıcı: "onaylıyorum parça parça birleşsin").** İlk parçada karar gerektirmeyenler `main`'e girer: açık sorular (#87–#109), gece tartışması kaydı (`docs/gece_tartismasi.md`) ve model maliyet yapısı taslağı (`docs/model_maliyet_yapisi.md`, teyitsiz taslak; kural değildir). Motor kodu (`src/engine_a/` Python yolu, regresyon sınavı, doğrusal çözücü), elle bloklar (`src/model_kod/`), pano (`src/outputs/pano*`, `config/pano.yaml`) ve skill/ajan metinleri ilgili sorular cevaplandıkça ayrı değişiklik istekleriyle ve her biri kullanıcı onayıyla girer. *Gerekçe:* kullanıcı cevabı.
+- **Test altyapısı ilk parçaya girmedi.** Dalın bütün testleri yeni modülleri çağırıyor ve `numpy` bağımlılığı yalnız doğrusal çözücü için; kendi koduyla birlikte girecek. *Gerekçe:* testler koduyla ayrılamıyor; kodsuz girerse `main`'de testler kırılır.
+
