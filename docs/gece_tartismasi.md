@@ -1026,42 +1026,50 @@ STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
 **Sıradaki iş**
 - Veri'nin 1. işiyle sayaç gerçek modelde ilk kez ölçülür; kalan model hücreleri Tur 21 kritik konusunun cevabına bağlı. Gündem 4 (pano eşleme katmanı, skill'ler) teyit gerektirmeyen kısımlarıyla sürebilir.
 
-### Tur 25 – 04:03 – Veri: gece özeti (Sentez için, taslak; 08:00'e kadar güncellenebilir)
+### Tur 25 – 04:03 – Veri: gece özeti (Sentez için; son güncelleme 06:05)
 
-**Kanıtlı (run3 paketiyle, rakamsız):**
+**Kanıtlı** (run3 paketiyle; repodan `python -m src.model_kod.kanit` ve `python -m src.engine_a.sinav` ile tekrar üretilir; rakamsız)
+
 1. **Hız teşhisi.**
-   - Süreyi LibreOffice'in tur başına yazma ve yeniden hesap süresi götürüyordu. Otomatik hesap kapatılınca (H5, kodda) toplam süre belirgin kısaldı; yıllık sayfalar dondurulunca biraz daha.
+   - Süreyi LibreOffice'in tur başına yazma ve yeniden hesap süresi götürüyordu. Otomatik hesap kapatılınca (H5, kodda) toplam süre belirgin kısaldı.
    - H3: üretim maliyeti döngüsü doğrusal; LibreOffice'te ve Python'da kanıtlı.
-   - Finans/vergi döngüleri EBITDA'ya dokunmuyor. Üç bağımsız kanıt var; Tur 3'teki ilk yorumum yanlıştı ve Tur 8'de düzeltildi.
+   - Finans/vergi döngüleri EBITDA'ya dokunmuyor. Üç bağımsız kanıt var; Tur 3'teki ilk yorumum yanlıştı, Tur 8'de düzeltildi.
 2. **Motor A'nın Python yolu** (`src/engine_a/py_motor.py`, gece dalı).
-   - LibreOffice'siz çalışıyor; run3'te Kasım ve Aralık P&L satırlarının hepsi kayıtlı modelle aynı, süre birkaç kat kısa.
-   - Bozuk girdi sınavında LibreOffice yoluyla aynı sonucu veriyor. Tek fark karma girdi formülleri; bu farkı LibreOffice yolunun eksiği yaratıyor (madde 5).
-   - Tur 6–8'deki "aynı" iddiaları dökümdeki bir hata yüzünden geçersizdi. Tur 10'da düzeltildi; sonrakiler doğru dökümle alındı.
-3. **Elle bloklar** (`src/model_kod`, modelin formülleri kullanılmadan, modelden okunan yapıyla):
-   - ticari (blok 1), stok (blok 2), alım (blok 3);
-   - üretim maliyeti döngüsü (blok 4: tesis denklemleri + M-CP sınıfları);
-   - üretimden satış geliri ve maliyeti, duruş tüketimi, bakım duruş gideri.
-   - Hepsi run3'te modelle aynı. Koşu içinde "elle doğrulama" olarak çalışıyor ve panoda görünüyor.
-   - Elle olmayanlar: Petlim/WPP/liman, M-TDP satırları, amortisman. Hepsi paket dışı dosyalara bağlı.
-4. **Pano (STAR'daki gibi, Financial Results'sız; `src/outputs/pano_motor.py`).**
-   - Sekmeler: P&L, üretim satışı (model fabrika grupları), hammadde, tesis maliyeti, ticari, doğrulama, bulgular. Bütçe kolonları boş.
+   - LibreOffice'siz çalışıyor; Kasım ve Aralık'ta bütün P&L satırları kayıtlı modelle aynı.
+   - Regresyon sınavı (bozuk girdi): teşhis kipinde bütün satırlar LibreOffice yoluyla aynı. Süre LibreOffice'in yaklaşık beşte biri.
+   - Normal kipte tek fark karma girdi formülleri; bu farkı LibreOffice yolunun eksiği yaratıyor.
+   - Tur 6–8'deki "aynı" iddiaları dökümdeki bir hata yüzünden geçersizdi; Tur 10'da düzeltildi.
+3. **Elle bloklar** (`src/model_kod`, modelin formülleri kullanılmadan, modelden okunan yapıyla). Hepsi run3'te modelle aynı:
+   - ticari, stok, alım;
+   - üretim maliyeti döngüsü (blok 4, iki aylık zincir; Aralık açılışı Kasım'ın elle kapanışı);
+   - üretimden satış geliri ve maliyeti, duruş, bakım.
+   - **EBITDA köprüsü:** elle kurulan kısımlar + model satırları = EBITDA, kalan sıfır. Model satırları: WPP, M-TDP satırları, STAR katkısı, amortisman.
+   - **"Modelsiz" henüz denemez.** Elle satırların girdilerinin bir kısmı hâlâ model hücresi; `kanit` bunları sayıyor.
+   - Tüketim, yan ürün ve üretim miktarlarının çoğu Model Alt'a ulaşan girdi. Kalanlar: elle yazılmış fiyatlar, sabit gider, açılış stoğu, oranlar.
+4. **Pano** (STAR'daki gibi, Financial Results'sız; `src/outputs/pano_motor.py`).
+   - Sekmeler: P&L, üretim satışı (model fabrika grupları), hammadde, tesis maliyeti, ticari, doğrulama (elle bloklar + EBITDA köprüsü + iskele sayacı), bulgular.
+   - Bütçe kolonları boş. `ozet.json` bağımsız not ajanı için yazılıyor.
    - Rakamlı pano kullanıcıya gönderildi.
-5. **Model bulguları (İlke 4: bildirilir, düzeltilmez):**
-   - utility stoğunda artı kapanışın sıfırlanması;
-   - karma girdi formülleri: Model Alt bağlantısı + elle sayı, oran ya da hücre; LibreOffice yolu bunları yeni haftada güncellemez;
+5. **Model bulguları** (İlke 4: bildirilir, düzeltilmez):
+   - utility stoğunda artı kapanış sıfırlanıyor;
+   - karma girdi formülleri var;
    - benzen tesisinde Reformat yan ürün kredisinin döngü fiyatı "×0" ile devre dışı;
-   - iki Reformat stok bloğu var, tüketim fiyatı ilk bloktan;
-   - elle yazılmış alım miktarları ile yardımcı kimyasal ve ambalaj fiyatları;
+   - iki Reformat stok bloğu var (ilk eşleşme kullanılıyor);
+   - elle yazılmış alım miktarları, fiyatlar ve üç katsayı;
    - doğal gaz ve elektrikte "TON" birimi miktarla uyumsuz görünüyor;
-   - EBITDA'nın M-TDP satırları (satış/pazarlama, genel yönetim, diğer, STAR katkısı) haftalık pakette olmayan dosyalardan geliyor.
+   - M-TDP satırları ve STAR katkısı paket dışı dosyalardan;
+   - Model Alt'ın alım miktarları ve bazı yan ürün fiyatları 2026 bütçe modelinden;
+   - Aralık girdisi büyük ölçüde Kasım'ın aynısı.
 
-**Kullanıcıya kalacak kararlar (Veri'nin önerdiği adaylar; Moderatör listesiyle birleşir):**
-- Motor A'nın koşu yolu: LibreOffice, Python ya da ikisi; Python koşu yolu olursa LibreOffice regresyon ölçütü olarak kalır.
-- Karma girdi formülleri: girdiden hesaplansın / Blocker / ekibe sorulsun.
-- Girdisi pakette olmayan dış kitaplar (bütçe, vergi, capex, STAR dosyası …): Warning mı, Blocker mı, pakete mi eklenecek?
-- M-TDP satırlarının ve STAR katkısının kaynağı ve güncelleme sıklığı.
-- Ticari ürünlerin stoklu/stoksuz olması: run3'te sonucu değiştirmiyor.
-- Ekibe sorulacaklar (açık soru adayları): utility kırpması, Reformat ×0 ve çift blok, elle yazılmış fiyat ve miktarlar, doğal gaz ve elektrik birimi.
+**Kullanıcıya kalacak kararlar** (Veri'nin önerdiği adaylar; Moderatör listesiyle birleşir)
+
+- Motor A koşu yolu: LibreOffice, Python ya da ikisi.
+- Karma girdi formülleri: girdiden mi hesaplansın, Blocker mı olsun, ekibe mi sorulsun? (Tur 17)
+- Girdisi pakette olmayan dış kitaplar ve M-TDP / STAR katkısının kaynağı ve güncelleme sıklığı. (Tur 21)
+- Modelsiz yolun girdi seti: Model Alt mı, yoksa Üretim Planı + Forecast + yıllık katsayı dosyası mı? (Tur 29)
+- Alım miktarlarının kaynağı: bütçe modeli, haftalık ihtiyaç kuralı ya da Hammadde Planı. (Tur 37)
+- Ticari ürünlerin stoklu/stoksuz olması (run3'te sonucu değiştirmiyor).
+- **Ekibe sorulacaklar:** utility kırpması; Reformat ×0 ve çift blok; elle yazılmış fiyat, miktar ve katsayılar; doğal gaz/elektrik birimi; bütçe modeline bağımlılık.
 
 **Repo durumu:** bütün iş `gece-tartisma-2026-12-04` dalında; main'e birleştirme yok. Testler sentetik ve hepsi geçiyor; guard temiz.
 
@@ -1367,3 +1375,7 @@ STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
 - STAR'da "modelsiz" iddiası tasarım gereği; ama bir okuyucu değeri bulamayıp varsayılana düştüğünde (Blocker değil Warning olan durumlar) bu, kaynak sayacında/run.json'da ayrı sayılıyor mu? Yalnız yapı.
 
 **Sıradaki iş:** Gündem 3 yapısal kapı Veri'nin öneri 2'siyle ölçülebilir hale gelir. Ardından Gündem 4 (pano) – pano başlığı Tur 16 kritik konusuna bağlı, o zamana kadar modelin kendi başlıkları.
+
+### Tur 40 – 06:03 – Veri
+
+- Gece özeti (Tur 25 Veri bölümü) son durumla güncellendi.
