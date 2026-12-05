@@ -932,3 +932,23 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş**
 - Gece özeti (Sentez için).
+
+### Tur 24 – 04:03 – Veri
+
+**Bulgular**
+- **Elle bloklarla doğrulama koşunun içinde:** `src/model_kod/elle_kontrol.py`.
+  - Python yolunun hesapladığı hücreler, modelin formülleri kullanılmadan elle kurulan bloklarla karşılaştırılıyor.
+  - Bloklar: üretim maliyeti döngüsü (M-CP kalemleri, modelin toleransıyla), üretimden satış maliyeti, duruş tüketimi, bakım duruş gideri.
+  - **run3 (Aralık): dört blokta da bütün kalemler eşit.**
+  - Panoda yeni "Doğrulama" sekmesi var; blok başına kalem ve eşit sayısı, işaret ve not. Reformat ×0 bulgusu not olarak görünüyor.
+  - Hakem değil: Motor B kurulunca onun ön adımı olur (STAR'daki "Engine B with Engine A's methods must reproduce Engine A" fikrine benzer).
+- Hata ve düzeltme (kendi kodumda): ilk denemede M-CP kalemlerinin çoğu "eşit değil" çıktı.
+  - Sebep: M-CP'de aynı adı taşıyan kontrol satırları da formüllü; karşılaştırma onların değerini alıyordu.
+  - Artık adın ilk formüllü satırı (kopya alanı) alınıyor.
+
+**Kanıt**
+- Pano: `_runs/PETKIM_2026-12_0+31_v2_run4/pano.html` (rakamlı, repo dışı, kullanıcıya gönderildi).
+- Repo: `src/model_kod/elle_kontrol.py`, `src/outputs/pano_motor.py`, `src/outputs/pano_sablon.html`. Bütün testler geçiyor.
+
+**Sıradaki iş**
+- Gece özeti (Sentez için).
