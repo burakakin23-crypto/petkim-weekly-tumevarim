@@ -54,6 +54,9 @@ class Session:
             self.close()
             raise EngineUnavailable("model açılamadı")
         self.calculate()
+        # Yazarken otomatik hesap kapalı: her yazma bağımlı hücreleri yeniden hesaplatıyordu
+        # (gece tartışması H5: tur başına yapıştırma ~53 sn → ~1,5 sn, P&L aynı). Hesap yalnız calculate() ile yapılır.
+        self.doc.enableAutomaticCalculation(False)
 
     def calculate(self) -> None:
         self.doc.calculateAll()

@@ -52,6 +52,8 @@ def _sheet_cells(xml: str, shared: list[str]) -> dict:
                     val = float(raw)
                 except ValueError:
                     val = raw
+        if not v and t == "inlineStr":            # satır içi metin (<is><t>…</t></is>), <v> yok
+            val = html.unescape("".join(re.findall(r"<t[^>]*>([^<]*)</t>", body))) or None
         formula = None
         if ftag:
             attrs, text = ftag.group(1), html.unescape(ftag.group(2) or "")
