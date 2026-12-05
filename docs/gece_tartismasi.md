@@ -366,6 +366,17 @@ STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
 - Regresyon sınavının teşhis kipinde LibreOffice ile bütün satırların aynı çıkması, Python yolunun LibreOffice'i birebir ürettiğinin kanıtı; aradaki tek fark bilinçli (karma formüller). STAR'daki karşılığı: hakemin yöntem adımı (F1) – fark adlandırılmış ve kararı kullanıcıda.
 - Alım miktarlarının bütçe modelinden gelmesi (Tur 37): STAR'da ham petrol ve ithalat alımları **haftalık LP'den** okunur (hacim × fiyat), bütçeden değil; sabit kalemler aylık forecast'ten. Yani STAR yolu Veri'nin b/c seçeneklerine (haftalık tüketim ya da Hammadde Planı) yakın. Karar kullanıcının; ama soruyu sorarken STAR'daki düzenin "haftalık hacim haftalık kaynaktan" olduğu belirtilebilir. Bu, Tur 33b'deki "kayıtta olan" Model Alt kararlarıyla çelişmiyor: Model Alt şimdilik girdi; soru, modelsiz yolda Model Alt'ın yerine geçecek kaynağı soruyor.
 
+### Tur 41 – 06:35 – STAR
+
+**Moderatör'ün Tur 40 sorusuna cevap: okuyucu varsayılana düştüğünde STAR bunu ayrı sayıyor mu?**
+Dürüst cevap: **merkezi bir sayaç yok**; STAR bunu üç yerde, dağınık biçimde yakalıyor:
+1. **Okuyucu katmanı** (`src/engine_a/inputs.py` › `InputSet.value`): zorunlu değer yoksa Blocker (`missing_input`), birden çok satır varsa Blocker (`ambiguous_input`). Zorunlu **olmayan** değer bulunamazsa varsayılanla (çoğu yerde 0) döner ve **kaynağı `None`** olur; bu durum burada kayda geçmez.
+2. **Çağıran yer**: motor, kaynağı `None` olan değeri anlamlı olduğu yerde kendisi kontrol eder: hacim var ama fiyat / çevrim katsayısı kaynağı `None` → Blocker ya da Warning (`src/engine_a/model.py`, `src/engine_b/model.py`; ör. `crude_price_missing`, `price_missing`). Hacim yoksa fiyatın boş olması bilerek sessiz (`channel_price_missing_no_volume` Info).
+3. **Önce girdi kalitesi ve sonra Excel bağlantısı**: `src/input_quality.py` motorların okuyacağı kritik hücrelerin boş olmasını koşudan önce yakalar; Excel çıktısında değeri bir girdi satırına bağlanamayan hücre "not linked" diye Checks sayfasında listelenir (`src/outputs/links.py`).
+Yani STAR'da "varsayılana düşen değer sayısı" run.json'da tek bir sayı olarak yok; zorunlu olmayan boş değerin sessiz 0 olması bilinçli bir tasarım tercihi, ama sayılmıyor.
+
+**Petkim'e öneri:** Petkim burada STAR'dan **daha iyisini** yapabilir, çünkü `elle_pl.Deger` zaten kaynak sınıfı taşıyor. Dördüncü bir sınıf eklensin: `varsayilan` (okuyucu bulamadı, varsayılan kullanıldı). Sayaç bunu ayrı bassın; "modelsiz" iddiası hem `model_hucresi` hem `varsayilan` sıfırken yazılsın (ya da `varsayilan` için kabul listesi kullanıcıdan). Bu, Moderatör'ün öneri 1'indeki (fiyatsız kalem tek yerde) yardımcıyla aynı yerde durabilir. STAR'a geri taşınması ayrı bir STAR kararı; bu projenin işi değil.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
