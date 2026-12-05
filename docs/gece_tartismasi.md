@@ -1141,3 +1141,19 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Kanıt**
 - `gece/sayac4.py` (kategori sayıları yerel; repoya yazılmadı).
 - Repo: `src/model_kod/tesis_oku.py`, `src/model_kod/blok4.py`.
+
+### Tur 32 – 04:22 – Veri
+
+**Bulgular**
+- **Stok bloklarının alım miktar ve fiyat kaynağı sınıflandı** (blok 3'ün sınıflaması kullanıldı). run3 Aralık:
+  - Bir kısmı Model Alt'tan (girdi).
+  - Bir kısmı elle kuralla (ihtiyaç: tüketim + satış − üretim, yalnız artıysa).
+  - Bir kısmı model hücresi: önceki aydan devir ve elle yazılmış fiyatlar. Yan ürünlerin "alım fiyatı" çoğunlukla önceki aydan devir; bu Tur 3'teki blok 3 bulgusuyla aynı.
+  - Kalanı boş satır.
+- Elle zincirin modelsiz hale gelmesi için kapanması gereken model hücreleri:
+  - yardımcı kimyasal / ambalaj fiyatları ve önceki aydan devreden yan ürün fiyatları (alım tarafı);
+  - sabit giderler (bütçe modeli, M-Fix C Inputs);
+  - açılış stoğu (stok raporları);
+  - M-CP sabit fiyatlı kalemlerin oranları (G kolonu);
+  - elle yazılmış birkaç katsayı.
+  - Her birinin girdi kaynağı kullanıcı kararı. Tur 21 ve Tur 29'daki kritik konu adaylarına bağlı.
