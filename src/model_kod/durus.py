@@ -30,8 +30,9 @@ def duruslar(h, S: dict, K: str, g: "blok4.Girdiler", pcu: dict, sheet: str = "M
     val = lambda sh, c: _num(h.cell(sh, c))
     out = []
     toplamlar = sorted(int(k[1:]) for k, (_, v) in D.items() if re.fullmatch(r"D\d+", k) and v == "Total Cost")
-    bas_bakim = next((int(k[1:]) for k, (_, v) in D.items() if re.fullmatch(r"D\d+", k)
-                      and isinstance(v, str) and v.startswith("Maintanance Shutdown Costs") and int(k[1:]) < 2000), None)
+    # bakım bölümünün başı: bu başlığın ilk geçtiği satır (adres ezberlenmez)
+    bas_bakim = min((int(k[1:]) for k, (_, v) in D.items() if re.fullmatch(r"D\d+", k)
+                     and isinstance(v, str) and v.startswith("Maintanance Shutdown Costs")), default=None)
     for t in toplamlar:
         f = D.get(f"{K}{t}", (None,))[0] or ""
         m = re.fullmatch(rf"=SUM\({K}(\d+):{K}(\d+)\)", f)
