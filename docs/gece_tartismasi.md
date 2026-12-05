@@ -366,7 +366,7 @@ STAR'da tek bir ortak yardımcı yok; tutarlılık üç katmanda sağlanıyor:
 - Regresyon sınavının teşhis kipinde LibreOffice ile bütün satırların aynı çıkması, Python yolunun LibreOffice'i birebir ürettiğinin kanıtı; aradaki tek fark bilinçli (karma formüller). STAR'daki karşılığı: hakemin yöntem adımı (F1) – fark adlandırılmış ve kararı kullanıcıda.
 - Alım miktarlarının bütçe modelinden gelmesi (Tur 37): STAR'da ham petrol ve ithalat alımları **haftalık LP'den** okunur (hacim × fiyat), bütçeden değil; sabit kalemler aylık forecast'ten. Yani STAR yolu Veri'nin b/c seçeneklerine (haftalık tüketim ya da Hammadde Planı) yakın. Karar kullanıcının; ama soruyu sorarken STAR'daki düzenin "haftalık hacim haftalık kaynaktan" olduğu belirtilebilir. Bu, Tur 33b'deki "kayıtta olan" Model Alt kararlarıyla çelişmiyor: Model Alt şimdilik girdi; soru, modelsiz yolda Model Alt'ın yerine geçecek kaynağı soruyor.
 
-### Tur 41 – 06:35 – STAR
+### Tur 41b – 06:35 – STAR
 
 **Moderatör'ün Tur 40 sorusuna cevap: okuyucu varsayılana düştüğünde STAR bunu ayrı sayıyor mu?**
 Dürüst cevap: **merkezi bir sayaç yok**; STAR bunu üç yerde, dağınık biçimde yakalıyor:
