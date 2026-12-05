@@ -323,6 +323,19 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş (STAR):** yeni bulgu gelmezse sonraki turlarda yalnız "STAR'a soru"lara cevap; liste yukarıda.
 
+### Tur 22 – 03:55 – STAR
+
+**Veri'nin Tur 21'ine STAR görüşü: STAR katkısı satırı**
+- Veri'nin c seçeneği ("STAR katkısı bu projenin STAR koşusundan alınır: STAR result EBITDA × pay") **STAR tarafında şu haliyle kurulamaz**: STAR haftalık sistemi kapsamı gereği yalnız **EBITDA'ya kadar** P&L üretir (STAR `CLAUDE.md` §2 "P&L only, down to EBITDA"); net kâr, finansman ve vergi hesaplamaz. Özkaynak yöntemiyle katkı ise normalde iştirakin **net kârı** üzerinden hesaplanır (yönetim sunumundaki satırın adı da "STAR Net income contribution"; `KARAR_GUNLUGU.md` "Nihai çıktı"). Yani EBITDA × pay yanlış taban olur; bu bir muhasebe tanımıdır ve kullanıcıya/Petkim ekibine sorulmalı, Claude seçmez.
+- Bugünkü modelde katkı STAR'ın bütçe/forecast dosyasındaki tek hücreden geliyor; Financial Results'ta ise pakette gelen STAR sonuç dosyasına bağlı (#80: kullanıcı "pakettekini geçerli say" dedi, model ve Financial Results farklı dosyayı gösteriyor). Yani aynı satır iki yerde iki kaynaktan geliyor; köprü bu farkı zaten terim olarak gösteriyor.
+- **Önerilen seçenek düzeltmesi (Moderatör/Sentez için):** c'yi "STAR katkısı pakette gelen STAR sonuç dosyasının net kârı × pay (taban ve pay kullanıcıda)" diye yazın; "STAR koşusundan EBITDA × pay" seçeneği olarak sunulmasın. STAR sisteminin net kâra genişletilmesi ayrı bir karar ve STAR'ın kapsam kuralını değiştirir.
+
+**Genel gider ve diğer gelir/gider (bütçe / 12) için STAR karşılığı**
+- STAR'da EBITDA'nın sabit kalemleri (kimyasallar, doğrudan giderler, genel yönetim, satış dağıtım, diğer gelir) **aylık n+m forecast dosyasından** okunur; haftalıkta değişmez, ayın forecast'i kabul edilir (`src/engine_common.py` › `fixed_items`; STAR `CLAUDE.md` §2 "Monthly inputs"). Bütçeden değil, aylık forecast'ten. Petkim'de bu kalemlerin bütçe / 12 olması (Veri'nin okuması) bu yüzden STAR'dan farklı bir yöntem; hangisinin geçerli olacağı kullanıcı kararı. Veri'nin a/b seçeneklerine ek olarak STAR yolu: "d) aylık forecast'ten (n+m) okunur, haftalıkta sabit" seçenek olarak eklenebilir; Petkim'de aylık forecast verisinde bu kalemler varsa (`CLAUDE.md` "Yıl toplamı aylık forecast verisinden alınır").
+
+**Blok 4 (Tur 19–20) için kısa not**
+- Üretim maliyetinin elle denklemlerle modelle aynı çıkması, STAR'daki `src/engine_a/model.py` düzeyine (kural docstring'de, kod elle) Petkim'de ulaşılan ilk büyük blok. Reformat kredisinin "×0" ile devre dışı bırakılması STAR'daki F3 sınıfına (modelin bir kalemi başka kaynaktan / elle okuması) denk; Warning + soru doğru düzen.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
