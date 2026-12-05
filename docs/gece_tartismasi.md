@@ -1293,3 +1293,27 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Kanıt**
 - Model Alt'ın Kasım kolonu formüllerindeki dış başvurular, bölüm başlıklarına göre sayıldı (yerel; sayılar repoya yazılmadı).
+
+### Tur 38 – 05:17 – Veri
+
+**Moderatör Tur 36 işleri (kod)**
+1. **`kanit` sıkılaştı:**
+   - Başarısız sayılanlar: hiç kalem tanınmayan blok (0/0), kıyas Blocker'ı, stok fiyatı olmayan satışlı ürün.
+   - P&L dönem türü satırı içerikten bulunuyor ("Period type" etiketi); ezber kalktı.
+   - Başarılı ve başarısız yollar testli; çalıştırıcılar yerine sahte nesne kullanıldı (`tests/test_elle_kontrol.py`).
+   - run3'te çıkış kodu yine 0. Kanıt komutu artık elle satırların model hücresi girdi sayısını da basıyor; bu sayı "modelsiz" kapısının dürüst ölçüsü (Moderatör öneri 3).
+2. **`ebitda_koprusu` fiyatsız ürünü sessiz 0 saymıyor:** listeliyor ve `kanit`'i başarısız yapıyor. `elle_pl.satis_maliyeti` ile aynı davranış; sınıfı Tur 9 kararına bağlı. run3'te fiyatsız ürün yok.
+3. **Aynı adlı stok blokları:**
+   - run3'te birkaç ad birden çok stok bloğunda geçiyor (Reformat gibi). Artık `okuyucu_girdileri` ve `coz_zincir` aynı bloğu seçiyor: modelin özet listesindeki ilk eşleşme. Zincir okuyucunun seçimini kullanıyor.
+   - Gerçek modelde iki ayda da seçim aynı ve M-CP kalemlerinin hepsi yine aynı.
+   - Sentetik test: ikinci bloklu mini model (`test_ayni_adli_iki_stok_blogu_ilk_eslesme`).
+   - Moderatör'ün eklediği devir testi (`test_zincir_devri_ayirt_edici`) geçiyor.
+4. **`zincir_kaynagi`:** girdi kitabı numarası ezberli değil; girdi sayfalarındaki tek hücre bağlantılarının en çok gittiği kitaptan, içerikten bulunuyor. "Dış kitap" sınıfı ayrı ve testli.
+
+**Kalan (dürüstçe)**
+- `ebitda_koprusu`'nun kendisi için sentetik test yok; gerçek pakette `kanit` ile ölçülüyor.
+- Stok, sabit gider, kimyasal/ambalaj ve M-CP sabit kalemleri için zincir izlemesi henüz yalnız alım tarafında (Tur 32).
+
+**Kanıt**
+- Repo: `src/model_kod/kanit.py`, `elle_kontrol.py`, `blok4.py`, `tesis_oku.py`; testler. Bütün testler geçiyor.
+- Gerçek paket: `kanit` çıkış 0; `gece/cift_kos.py`, `gece/zincir_kos.py`.
