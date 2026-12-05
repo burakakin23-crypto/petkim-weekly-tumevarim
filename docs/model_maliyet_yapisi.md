@@ -26,7 +26,9 @@ Model Alt (girdi) ─► M-Op Inputs / M-Purchases / M-Traded G.Inputs (bağlant
   1. yardımcı kimyasal fiyatı (M-Purchases),
   2. ambalaj fiyatı (M-Purchases),
   3. stok bloğunun "tüketim ve satış birim maliyeti" (M-Inv); bulunamazsa 0.
-- Sabit giderler (amortisman, işçilik, işletme malzemesi …) M-Fix C Inputs'tan, duruş gün oranıyla.
+- Sabit giderler (amortisman, işçilik, işletme malzemesi …) M-Fix C Inputs'tan: tutar × çalışılan gün / toplam gün.
+  Kalan pay (tutar × duruş günü / toplam gün) üretim maliyetine değil P&L'de "Maintenance Shutdown Expense"
+  satırına gider (M-Idle T & Maintanance S). Amortisman bu sabitlerin içinde; EBITDA'da "Total Depreciation" ile geri eklenir.
 - Yan ürün kredisi = yan ürün miktarı × yan ürün fiyatı (M-CP yapıştırma alanından); toplam maliyetten düşülür.
 - Toplam üretim maliyeti = hammadde + yakıt + ambalaj + kimyasal + utility + sabit − yan ürün kredisi.
 - Birim üretim maliyeti = toplam / ana ürün üretimi (üretim 0 → 0).
@@ -61,6 +63,25 @@ Satır başına kaynak:
   - **Proses gazları** (AYPE / AYPE-T / PP P.GAS): etilen birim maliyetinden oranla fiyatlanır.
   - **Aromatikler ve PA:** utility'lere ve aromatik ara ürünlere bağlı.
   - Bazı kalemler önceki ayın birim maliyetine de bağlı. Sebep: stok açılışı, açılış değeri önceki ayın kapanışı.
+
+## 5a. Elle doğrulama (gece, Veri)
+
+- `src/model_kod/blok4.py`: tesis denklemleri + M-CP sınıfları + stok fiyatı, elle yineleme.
+  run3'te iki forecast ayında bütün M-CP kalemleri modelle aynı.
+- Üretimden satış maliyeti = satış miktarı × stok fiyatı (ürünün stok bloğu): M-PL'nin üretim satış maliyeti
+  satırlarının hepsi elle hesapla aynı.
+- Modelde bir yan ürün kredisinde döngü fiyatı "×0" ile devre dışı (benzen tesisi, Reformat; alım fiyatı
+  kullanılıyor) ve iki Reformat stok bloğu var (tüketim fiyatı ilk eşleşen bloktan). İkisi de açık soru adayı.
+
+## 5b. Ürün dışı P&L satırları (okundu, elle yazılmadı)
+
+- Idle Time Costs: tesis başına duruş sırasındaki tüketim × fiyat (M-Idle T & Maintanance S).
+- Maintenance Shutdown Expense: sabit giderin duruş günü payı (yukarıda).
+- Petlim, WPP, Port: kendi sayfaları (M-Petlim, M-WPP & Port).
+- Satış/pazarlama, genel yönetim, diğer gelir/gider, STAR özkaynak katkısı, ticari depo gideri, "Other"
+  amortisman: M-TDP sayfasından.
+- Tesis amortismanı: M-Other Calc.
+- Gerçekleşen aylarda bu satırlar M-Act Fin Inputs'tan okunur ("Actual" kolonları).
 
 ## 6. EBITDA'ya dokunmayanlar
 

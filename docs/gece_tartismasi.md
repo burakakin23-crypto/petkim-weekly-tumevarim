@@ -842,3 +842,25 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Sıradaki iş**
 - Blok 4 + blok 2 (stok) + satış maliyeti → M-PL üretim satış maliyeti satırları elle; P&L'e kadar elle zincir.
 - Sentez için Veri özeti (08:00 öncesi).
+
+### Tur 20 – 03:58 – Veri
+
+**Bulgular**
+- **Üretimden satış maliyeti elle de aynı:** üretim bölümündeki satış maliyeti satırlarının hepsi elle hesapla aynı (M-PL'deki satırlar; adı boş satırlar sıfır).
+  - Hesap: satış miktarı (M- OC) × ürünün stok fiyatı.
+  - Stok fiyatı: elle blok 4'ün birim maliyeti + stok ağırlıklı ortalaması.
+  - Böylece üretim tarafında girdiden satış maliyetine kadar zincir elle kurulmuş oldu: tesis → M-CP → stok → satış maliyeti. Ticari tarafı blok 1 kapsıyor.
+- **Ürün dışı P&L satırları okundu** (elle yazılmadı; `docs/model_maliyet_yapisi.md` § 5b):
+  - Duruş tüketimi.
+  - Bakım duruş gideri: sabit giderin duruş günü payı. Üretim maliyetine çalışılan gün payı giriyor; ikisi tamamlayıcı.
+  - Petlim, WPP, liman.
+  - M-TDP'den gelen satış/pazarlama, genel yönetim, diğer gelir/gider ve STAR katkısı.
+  - Amortisman: sabit gider olarak maliyete giriyor, EBITDA'da geri ekleniyor.
+
+**Kanıt**
+- `gece/elle_smm.py` (satır sayısı, elle = model).
+- `docs/model_maliyet_yapisi.md` (§ 2 sabit ve duruş, § 5a elle doğrulama, § 5b ürün dışı satırlar).
+
+**Sıradaki iş**
+- Veri'nin gece özeti (Sentez için; ayrı bölüm, 07:30 civarı).
+- Kalan sürede M-TDP ve duruş bloklarının elle yazımı. Bunlar büyük ölçüde girdi × oran; önce yapı okunacak.
