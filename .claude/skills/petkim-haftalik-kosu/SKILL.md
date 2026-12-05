@@ -32,6 +32,7 @@ Ana oturum komutları DOĞRUDAN çalıştırır. Sorular kullanıcıya AskUserQu
 - Köprü: `aciklanamayan_fark` Blocker'dır; teslim edilmez.
 - Kurulmadı: Motor B (2.4), hakem (2.5).
 - **Python yolu (gece dalı denemesi; kullanıcı kararına kadar seçenek, varsayılan değil):** `python -m src.engine_a.py_motor --model <model.xlsx> --year Y --month M --source <girdi> …`. LibreOffice'siz; run3'te P&L satır satır kayıtlı modelle aynı. Bulguları: `py_bagsiz_dis_baglanti` (girdisi pakette olmayan kitap), `py_karma_girdi_formulu` (girdi bağlantısı + elle işlem; LibreOffice yolu bu hücreleri güncellemez), `py_istisna` (Blocker). Hangi yolun koşu yolu olacağı ve bu bulguların sınıfı kullanıcı kararıdır; karar gelmeden iki yolun sonucu farklıysa SOR.
+- Elle bloklarla kanıt (gece dalı denemesi): `python -m src.model_kod.kanit --model … --source … --year Y --month M` – Python yolu + elle bloklar (blok 4, satış maliyeti, duruş) + EBITDA köprüsü; çıktı yalnız sayım. Eşit olmayan blok ya da köprü kalanı varsa DUR ve kullanıcıya göster (sınıfı kullanıcı kararı).
 - Regresyon (kod değişikliğinden sonra): `python -m src.engine_a.sinav --model … --source … --year Y --month M` – iki yolu bozuk girdi kopyasıyla kıyaslar (kopya `_staging/`'de).
 
 ## 4. Bağımsız not

@@ -96,6 +96,18 @@ Satır başına kaynak:
 
 ## 7. Girdi kapsamı
 
+### 7a. Model Alt'ın kaynakları (gece, Veri Tur 29)
+
+- Model Alt da türetilmiş bir kitaptır. Kaynakları:
+  - 2026 bütçe modeli (sabit giderler, bazı fiyatlar, M-CP'den yan ürün fiyatları);
+  - Üretim Planı (haftalık pakette);
+  - Forecast dosyası, "Satış ve Ticari Bütçe" ve "Hammadde" sayfaları (pakette);
+  - eski Model Alt, geçmiş satış dosyaları ve başka dosyalar.
+- Aralık kolonu büyük ölçüde Kasım'ın aynısıdır.
+- Tesis katsayılarının ve üretimin çoğu modelde Model Alt'a düz bağlantıdır (girdi). Birkaç katsayı modelde elle yazılmıştır (açık soru adayı).
+
+### 7b. Mevcut kapsam
+
 - Motor A'nın bağladığı girdi: Model Alt. Paketteki diğer dosyalar modele bağlı değil.
 - Modelin bağlı olduğu ama pakette olmayan kitaplar önbellek değeriyle kalıyor:
   - genel gider bütçesi,
