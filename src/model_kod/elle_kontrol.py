@@ -65,3 +65,92 @@ def kontrol(h, S: dict, K: str, tol: float = 1e-3) -> list[dict]:
             sec = [(e_, m_) for bb, _t, e_, m_ in L if bb == b]
             out.append({"blok": ad, "toplam": len(sec), "esit": sum(1 for e_, m_ in sec if _esit(e_, m_)), "not": "", "bulgular": []})
     return out
+
+
+def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
+    """EBITDA = elle kurulan kısımlar + model satırı olarak alınan kısımlar; ikincisinin kaynağı etiketlenir.
+    onceki: koşu ayına kadar forecast ay kolonları (ticari stok devri için), ör. ['U', 'V']."""
+    from . import ticari
+    PL = S["M-PL"]
+    lab = lambda D, r: " ".join(str(D.get(f"D{r}", (None, ""))[1] or "").split())
+    v = lambda sh, c: _num(h.cell(sh, c))
+    satir = {}
+    for k in PL:
+        if re.fullmatch(r"D\d+", k):
+            satir.setdefault(lab(PL, int(k[1:])), int(k[1:]))
+    g = blok4.okuyucu_girdileri(h, S, K)
+    pcu, x, tur, bl = blok4.coz(g)
+    tg = sorted(int(k[1:]) for k in PL if re.fullmatch(r"D\d+", k) and lab(PL, int(k[1:])) == "Trade Goods")
+    son_gelir, son_smm = satir["Total Sales"], satir["Total Cost of Sales"]
+    # üretim: miktar × fiyat ve miktar × stok fiyatı
+    OC = S["M- OC"]
+    q, p = {}, {}
+    for k, (f, val) in OC.items():
+        m = re.fullmatch(r"D(\d+)", k)
+        if m and isinstance(val, str):
+            l = " ".join(val.split())
+            mq = re.fullmatch(r"(.+?) (Domestic|Export) - Sales Quantity", l)
+            mp = re.fullmatch(r"(.+?) (Domestic|Export) Sales - Unit Price", l)
+            if mq:
+                q[(mq.group(1), mq.group(2))] = q.get((mq.group(1), mq.group(2)), 0.0) + v("M- OC", f"{K}{m.group(1)}")
+            if mp:
+                p[(mp.group(1), mp.group(2))] = v("M- OC", f"{K}{m.group(1)}")
+    uretim_gelir = uretim_smm = 0.0
+    for k in PL:
+        m = re.fullmatch(r"D(\d+)", k)
+        if not m:
+            continue
+        r, l = int(m.group(1)), lab(PL, int(m.group(1)))
+        if r < tg[0] and l.endswith(" - Sales Revenue"):
+            a = l[:-16]
+            uretim_gelir += sum(q.get((a, t), 0.0) * p.get((a, t), 0.0) for t in ("Domestic", "Export"))
+        if son_gelir < r < tg[1] and l.endswith(" - Cost of Sales"):
+            a = l[:-16]
+            uretim_smm -= sum(q.get((a, t), 0.0) for t in ("Domestic", "Export")) * (blok4.stok_fiyati(a, g, pcu) or 0.0)
+    # ticari: blok 1, girdiler hesapçıdan
+    TI = S["M-Traded G.Inputs"]
+    hucre = {k: (None, h.cell("M-Traded G.Inputs", k) if k[0] != "D" else val) for k, (f, val) in TI.items()
+             if k.startswith("D") or re.fullmatch(rf"(?:{'|'.join(onceki)})\d+", k)}
+    inv = S.get("Traded G.Inv Inputs", {})
+    acilis = {}
+    for k, (f, val) in inv.items():
+        m = re.fullmatch(r"D(\d+)", k)
+        if m and isinstance(val, str):
+            acilis[ticari.norm(val)] = (_num(inv.get(f"G{m.group(1)}", (None, 0))[1]), _num(inv.get(f"I{m.group(1)}", (None, 0))[1]))
+    ticari_gelir = ticari_smm = 0.0
+    for urun, aylar in ticari.read_inputs(hucre, onceki).items():
+        r_ = ticari.compute(aylar, onceki, acilis.get(urun, (0.0, 0.0)))[K]
+        ticari_gelir += r_.revenue
+        ticari_smm -= r_.cogs
+    L = durus.duruslar(h, S, K, g, pcu) if "M-Idle T & Maintanance S" in S else []
+    durus_t = -sum(e for b, _t, e, _m in L if b == "durus_tuketimi")
+    bakim = -sum(e for b, _t, e, _m in L if b == "bakim")
+    elle = {"üretim geliri": uretim_gelir, "üretim satış maliyeti": uretim_smm, "ticari gelir": ticari_gelir,
+            "ticari satış maliyeti": ticari_smm, "duruş tüketimi": durus_t, "bakım duruş gideri": bakim}
+    model_satirlari = ["Petlim", "WPP", "Port", "Penalty Interest Revenue", "Trade Goods Warehouse Expense",
+                       "Marketing, Selling & Distribution Expenses", "General Administrative Expenses",
+                       "Other Income/Expense, net", "Petlim - Operating Expenses", "WPP - Operating Expenses",
+                       "Port - Operating Expenses", "Equity Pickup - STAR Rafineri", "Equity Pickup - Spare 1",
+                       "Equity Pickup - Spare 2", "Total Depreciation", "Other"]
+    # Petlim/WPP/Port hem gelir hem maliyet bölümünde aynı adla: ikisi de alınır
+    model = {}
+    for ad in model_satirlari:
+        rs = [int(k[1:]) for k in PL if re.fullmatch(r"D\d+", k) and lab(PL, int(k[1:])) == ad
+              and ((tg[0] < int(k[1:]) < son_gelir) or int(k[1:]) > tg[1])]
+        if ad in ("Petlim", "WPP", "Port"):           # gelir ve maliyet bölümleri; amortisman kırılımındaki aynı adlar hariç
+            rs = [r for r in rs if r < son_smm]
+        if ad in ("Petlim",):
+            rs = [r for r in rs if (PL.get(f"{K}{r}", (None,))[0] or "").startswith("=IF(")]
+        if ad == "Other":
+            rs = [r for r in rs if r > satir["Total Depreciation"]]
+        model[ad] = sum(v("M-PL", f"{K}{r}") for r in rs)
+    ebitda = v("M-PL", f"{K}{satir['EBITDA']}")
+    kalan = ebitda - sum(elle.values()) - sum(model.values())
+    kontrol_ = {"üretim geliri": sum(v("M-PL", f"{K}{r}") for r in range(1, tg[0]) if lab(PL, r).endswith(" - Sales Revenue")),
+                "üretim satış maliyeti": sum(v("M-PL", f"{K}{r}") for r in range(son_gelir + 1, tg[1]) if lab(PL, r).endswith(" - Cost of Sales")),
+                "ticari gelir": sum(v("M-PL", f"{K}{r}") for r in range(tg[0] + 1, son_gelir) if lab(PL, r).endswith(" - Sales Revenue")),
+                "ticari satış maliyeti": sum(v("M-PL", f"{K}{r}") for r in range(tg[1] + 1, son_smm) if lab(PL, r).endswith(" - Cost of Sales")),
+                "duruş tüketimi": v("M-PL", f"{K}{satir['Idle Time Costs']}"),
+                "bakım duruş gideri": v("M-PL", f"{K}{satir['Maintenance Shutdown Expense']}")}
+    return {"elle": elle, "elle_model_ile_esit": {k: _esit(elle[k], kontrol_[k]) for k in elle},
+            "model": model, "ebitda": ebitda, "kalan": kalan, "kalan_sifir": abs(kalan) <= 1e-6 * max(1.0, abs(ebitda))}
