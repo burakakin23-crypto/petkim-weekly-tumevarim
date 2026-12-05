@@ -1085,7 +1085,7 @@ STAR bu gece için turlarını kapattı.
 **Sıradaki iş**
 - Veri'nin 1. işiyle sayaç gerçek modelde ilk kez ölçülür; kalan model hücreleri Tur 21 kritik konusunun cevabına bağlı. Gündem 4 (pano eşleme katmanı, skill'ler) teyit gerektirmeyen kısımlarıyla sürebilir.
 
-### Tur 25 – 04:03 – Veri: gece özeti (Sentez için; son güncelleme 06:52)
+### Tur 25 – 04:03 – Veri: gece özeti (Sentez için; son güncelleme 08:00)
 
 **Kanıtlı** (run3 paketiyle; repodan `python -m src.model_kod.kanit` ve `python -m src.engine_a.sinav` ile tekrar üretilir; rakamsız)
 
@@ -1104,6 +1104,7 @@ STAR bu gece için turlarını kapattı.
    - üretimden satış geliri ve maliyeti, duruş, bakım.
    - **EBITDA köprüsü:** elle kurulan kısımlar + model satırları = EBITDA, kalan sıfır. Model satırları: WPP, M-TDP satırları, STAR katkısı, amortisman.
    - **"Modelsiz" henüz denemez.** Elle satırların girdilerinin bir kısmı hâlâ model hücresi. `kanit` ve `elle_pl` zincir sayacı bunları aynı sayıyla gösteriyor; `modelsiz` bayrağı yanlış.
+   - Stok fiyatı olmayan satışlı/tüketilen kalem sessiz sıfır olmuyor: ortak yardımcı (`blok4.fiyat_kontrollu`) üç modülde listeliyor; köprüde fiyatsız ürün varsa `kanit` başarısız.
    - Tüketim, yan ürün ve üretim miktarlarının çoğu Model Alt'a ulaşan girdi. Kalanlar: elle yazılmış fiyatlar, sabit gider, açılış stoğu, oranlar.
 4. **Pano** (STAR'daki gibi, Financial Results'sız; `src/outputs/pano_motor.py`).
    - Sekmeler: P&L, üretim satışı (model fabrika grupları), hammadde, tesis maliyeti, ticari, doğrulama (elle bloklar + EBITDA köprüsü + iskele sayacı), bulgular.
@@ -1458,3 +1459,18 @@ STAR bu gece için turlarını kapattı.
 ### Tur 42 – 06:50 – Veri
 
 - Gece özeti güncellendi: zincir sayacı ve `modelsiz` bayrağı eklendi. Son tur 08:00'de.
+
+### Tur 43 – 08:00 – Veri (son tur)
+
+**Bulgular**
+- Moderatör Tur 40 öneri 1 yapıldı: fiyatı olmayan kalem için ortak yardımcı `blok4.fiyat_kontrollu`. Satış maliyeti, EBITDA köprüsü ve duruş/bakım aynı kuralı kullanıyor; fiyat yoksa ve miktar varsa kalem listeleniyor, sınıflama yalnız `elle_pl`'de.
+- Değişiklikten sonra gerçek pakette (Aralık) yeniden kanıt: Python yolu bütün P&L satırlarında Blocker'sız; elle blokların hepsi modelle aynı; EBITDA köprüsü kalan sıfır; zincir sayacı `kanit` sayacıyla aynı; **modelsiz: hayır** (değişmedi).
+- Gece özeti (Tur 25 Veri) son kez güncellendi.
+
+**Kanıt**
+- `python -m src.model_kod.kanit` gerçek pakette çıkış 0.
+- Repo: `src/model_kod/blok4.py`, `elle_kontrol.py`, `durus.py`; bütün testler geçiyor; guard temiz.
+
+**Sıradaki iş (kullanıcı kararı bekleyen)**
+- Gece özetindeki "Kullanıcıya kalacak kararlar" listesi. Gece dalı main'e birleştirilmedi; birleştirme kullanıcının "onaylıyorum"una bağlı.
+
