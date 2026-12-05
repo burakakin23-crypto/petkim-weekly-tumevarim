@@ -322,20 +322,32 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
             "hesapci": h, "sayfalar": sayfalar, "kolon": n2col(c0 + 1)}
 
 
-def calistir(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
-    """`run`'ı derin formül zincirleri için büyük yığınlı bir iş parçacığında çalıştırır.
-    İş parçacığı sonuç vermeden biterse (yığın taşması gibi) Blocker döner; sessiz yarıda kalma yok."""
+def buyuk_yiginda(fn):
+    """`fn()`'i derin formül zincirleri için büyük yığınlı bir iş parçacığında çalıştırır; (sonuç, istisna) döner."""
     import threading
     sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
     eski = threading.stack_size()
     threading.stack_size(1 << 29)
-    out: dict = {}
+    kutu: dict = {}
+
+    def _is():
+        try:
+            kutu["sonuc"] = fn()
+        except Exception as e:                       # çağırana taşınır; sessiz değil
+            kutu["hata"] = e
     try:
-        th = threading.Thread(target=lambda: out.update(run(model, year, month, config, sources, log)))
+        th = threading.Thread(target=_is)
         th.start()
         th.join()
     finally:
         threading.stack_size(eski)
+    return kutu.get("sonuc"), kutu.get("hata")
+
+
+def calistir(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
+    """`run`'ı büyük yığınlı iş parçacığında çalıştırır.
+    İş parçacığı sonuç vermeden biterse (yığın taşması gibi) Blocker döner; sessiz yarıda kalma yok."""
+    out, _hata = buyuk_yiginda(lambda: run(model, year, month, config, sources, log))
     if not out:
         return {"lines": [], "issues": [Issue(BLOCKER, "py_istisna", "koşu yarıda kaldı (iş parçacığı sonuç vermedi)")]}
     return out

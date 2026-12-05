@@ -48,6 +48,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     issues: list[Issue] = []
+    pano_ma = None
     cards, found = intake.identify(a.folder)
     issues += found
     by_role = {c.roles[0]: c.path for c in cards if len(c.roles) == 1}
@@ -75,6 +76,8 @@ def main(argv=None) -> int:
             else:
                 ma = engine_a.run(model, a.year, a.month, sources=sources)
             issues.append(Issue(INFO, "motor_a_yolu", f"Motor A yolu: {a.motor_a_yol} ({model.name})"))
+            if a.motor_a_yol == "python":
+                pano_ma = ma
             issues += ma["issues"]
             rows = {l["row"]: l["value"] for l in ma["lines"]}
             ebitda = [l for l in ma["lines"] if l["label"] == "EBITDA"]
@@ -94,12 +97,19 @@ def main(argv=None) -> int:
                 issues.append(Issue(WARNING, "motor_a_karsilastirilamadi", "Motor A satır vermedi; model terimleri karşılaştırılmadı"))
     elif not a.motor_a:
         issues.append(Issue(INFO, "motor_a_calismadi", "Motor A bu koşuda çalıştırılmadı (--motor-a)"))
-    return _finish(a, issues, out)
+    return _finish(a, issues, out, pano_ma)
 
 
-def _finish(a, issues, out) -> int:
+def _finish(a, issues, out, pano_ma=None) -> int:
     from .outputs import bridge_xlsx
     d = next_run_dir(a.year, a.month, a.version)
+    if pano_ma is not None:                      # pano: Motor A (Python yolu) sonucundan, Financial Results'sız
+        from .outputs import pano_motor
+        yol, hata = pano_motor.uret(pano_ma, a.year, a.month, a.version, d)
+        if yol is not None:
+            print(f"yazıldı: {yol}")
+        else:
+            issues.append(Issue(WARNING, "pano_uretilmedi", f"Pano üretilmedi: {hata}"))
     if out is not None:
         out = dict(out, issues=issues)
         bridge_xlsx.write(d / f"{d.name}.xlsx", out, d.name,

@@ -25,7 +25,8 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 - Kurulmadı: hakem (2.5). Hakem kurulunca `petkim-bagimsiz-not` ajanı ayrı bağlamda çağrılır.
 
 ## 4. Teslim
-- Kurulmadı: koşu kaydı, Excel, pano, sunum beslemesi. Rakamlı çıktı `_runs/` altında kalır; kullanıcıya dosya olarak teslim edilir.
+- Koşu klasöründe Excel (köprü) ve Python yolu koşusunda pano (`pano.html`, modelin kendi başlıklarıyla; #99) ile `ozet.json` yazılır. Pano ve Excel kullanıcıya dosya olarak teslim edilir; rakamlı çıktı `_runs/` altında kalır, repoya girmez.
+- Kurulmadı: yönetim sunumunun S07 düzeni (Waterfall eşlemesi teyit edilince), bütçe kolonları, sunum beslemesi.
 
 ## Her koşuda
 - Cevaplanmayan konu kabul sayılmaz; model hatası düzeltilmez, bildirilir (Anayasa, İlke 4).
