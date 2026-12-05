@@ -427,6 +427,8 @@ STAR bu gece için turlarını kapattı.
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
 
+**Sentez (5 Aralık):** aşağıdaki konuların hepsi seçenekli soruya çevrildi ve `ACIK_SORULAR.md`'ye #87–#106 olarak eklendi (soru panelinde "Gece tartışması" grubu, G87–G106). Benzer konular birleştirildi: modelsiz tanım ve Python yolu koşu komutu → #90; hesapçının sessiz varsayılanları ve fiyatsız-hacimli kalem sınıfı → #91. Satırlar silinmedi.
+
 - ~~(STAR, Tur 0) Kur farkı, finansman ve vergi döngüleri kapsam dışı bırakılabilir mi?~~ Düştü: Veri Tur 3'te EBITDA'ya dokunduklarını gösterdi (STAR, Tur 4).
 - (Moderatör, Tur 5) **Ticari ürünler stoklu mu stoksuz mu?** Model ağırlıklı ortalamayla stok tutuyor; CLAUDE.md "stoksuz, alış = satış" diyor. Seçenekler: a) Motor A modeldeki gibi stoklu, Motor B cevaba göre (fark hakemde F1) – önerilen; b) her iki motor stoksuz; c) ekibe sorulsun. Çelişki yalnız açılış stoğu olan ya da alış ≠ satış olan ürün varsa gerçek (sayımı Veri'de).
 - (Moderatör, Tur 5) **Utility stoğunda artı kapanışın sıfırlanması** bilinçli mi? [Petkim ekibine] İlke 4: düzeltilmez, Motor A aynen taşır.
@@ -457,7 +459,83 @@ STAR bu gece için turlarını kapattı.
 
 ## Sonuç
 
-(08:00 Sentez yazar.)
+*Sentez, 5 Aralık sabahı. Yöntem: dalın kodu ve testleri okundu, testler çalıştırıldı (hepsi geçiyor, sentetik veri). Bağımsız bir hakem alt ajanı önce tartışmayı görmeden yalnız kodu ve testleri inceledi, sonra tartışmadaki iddiaları kanıtına göre sınıfladı. Sentez oturumunda gerçek girdi yoktur; gerçek pakette yapılan her ölçüm Veri'nin kaydına dayanır ve repodan ancak gerçek paketle tekrar üretilir. Bu bölüm karar değildir; kararlar "Kritik konular"dan açılan sorularla (`ACIK_SORULAR.md` #87–#106) kullanıcıdadır.*
+
+**Sınıflama dili.** *Kanıtlandı (repo)*: repoda bir test ya da komut her seferinde aynı sonucu üretiyor. *Kanıtlandı (gerçek paket, Veri)*: gerçek pakette ölçüldü, repodaki komutla (`kanit`, `sinav`) gerçek paketle tekrar üretilebilir, sentetik karşılığı yok. *Hipotez*: iddia var, tekrar üretilebilir kanıt yok. *Çürütüldü*: kod, test ya da sonraki tur çelişiyor.
+
+### 1. Koşu süresi neye gidiyordu
+
+- **LibreOffice'in yazma sırasında yeniden hesaplaması (H5).** Otomatik hesap açıkken döngünün her yapıştırması bağımlı hücreleri yeniden hesaplatıyordu; tur başına sürenin büyük kısmı buydu. Tur başına tam hesap ikinci büyük kalem, başlatma ve ilk hesap üçüncü. *Kanıtlandı (gerçek paket, Veri Tur 2)*; ölçüm betiği repoda yok, süre profili tekrar üretilemez. Düzeltme `src/engine_a/recalc.py`'de (yazarken otomatik hesap kapalı); testsiz.
+- **Tur sayısı (H2) sürenin ana nedeni değil.** *Çürütüldü* (Veri Tur 2, Moderatör Tur 5/9): P&L erken turda oturuyor; sonraki turlar finansman ve vergi çiftlerini kapatıyor.
+- **Her turda bütün kitabın hesaplanması (H1).** LibreOffice yolunda *kanıtlandı* (yapı gereği); "yıllık sayfalar dondurulursa EBITDA aynı kalır" *hipotez* (dondurma kodu ve testi yok).
+- **Finans/vergi döngüleri EBITDA'ya dokunmuyor.** Güçlü *hipotez*: Veri'nin bozma deneyleri (Tur 8, 10, 11) bunu gösteriyor, Tur 3'teki ters yorum çürütüldü; ama durağan kanıt (`kapanis` gerçek pakette) repoda tekrar üretilmiş değil.
+
+### 2. Hangi çözüm kanıtlandı
+
+- **Python yolu (`src/engine_a/py_motor.py` + `src/model_kod/hesapci.py`): modelin formüllerini LibreOffice'siz hesaplıyor.** Gerçek pakette Kasım ve Aralık'ta bütün P&L satırları kayıtlı modelle aynı (Veri Tur 11, 12, 43). Bozuk girdi sınavında (`python -m src.engine_a.sinav`) teşhis kipinde bütün satırlar LibreOffice yoluyla aynı, süre yaklaşık beşte biri (Veri Tur 36). *Kanıtlandı (gerçek paket, Veri)*. Hesapçının Excel'e özgü davranışları (ROUND, SUMIFS jokeri, SUMPRODUCT boyut hatası, döngüsel ve dış başvuru sayacı) *kanıtlandı (repo)*; `py_motor`'un uçtan uca yolu (girdi eşleme, karma formül, M-PL okuma) sentetik testsiz.
+- **Bu çözüm "hızlı model aynası"dır, modelsiz Motor A değildir:** model dosyası hâlâ gerekir (STAR Tur 7, eleştirmen).
+- **Normal kipteki tek fark karma girdi formülleri** (bağlantı + elle sayı): Python yolu bunları girdiden hesaplıyor, LibreOffice yolu önbellekten kalıyor. Gerçek pakette bir kez gözlendi, *hipotez* düzeyinde açıklama (Veri Tur 17, 36).
+- **Üretim maliyeti döngüsü doğrusal (H3); (I−A)x=b çözümü makro yinelemesiyle aynı.** Sentetikte *kanıtlandı (repo)* (`test_dogrusal`, `test_model_kod_maliyet_cozucu`); gerçek pakette Veri'nin log'u (repo dışında).
+- **Elle bloklar modelle aynı** (`src/model_kod/`, modelin formülü kullanılmadan, modelden okunan yapıyla): ticari, stok, alım, üretim maliyeti döngüsü (blok 4, iki aylık zincir), üretimden satış geliri ve maliyeti, duruş, bakım. Gerçek pakette `python -m src.model_kod.kanit` çıkış 0 (Veri Tur 43, son değişiklikten sonra) – *kanıtlandı (gerçek paket, Veri)*. Sentetik mini modellerde blok 4 zinciri, aynı adlı iki stok bloğu ve duruş hammadde dalı mutasyonla ayırt edici – *kanıtlandı (repo)*. Bakım kontrolü totolojik (model hücresi aynı formülü içeriyor); tek başına kanıt sayılmaz.
+- **EBITDA köprüsü (elle kısımlar + model satırları = EBITDA, kalan sıfır)** gerçek pakette sağlanıyor; ama bu **kapsam kontrolüdür, bağımsız kanıt değildir**: elle satırlar modelle aynı olduktan sonra kalan, yalnız modelin EBITDA satırının bu satırların toplamı olup olmadığını ölçer (hakem).
+- **"Modelsiz" henüz denemez.** Zincir sayacı gerçek pakette sıfır değil (Veri Tur 41, 43). Sayacın kapsamı da eksik: üretim satış miktar/fiyatı, duruş ve ticari girdileri sayılmıyor (Moderatör Tur 43); `modelsiz` iki ayrı yerde iki farklı anlamla tanımlı – "tek tanım" iddiası *çürütüldü*. "Sessiz varsayılan yok" iddiası kısmen *çürütüldü*: `blok4._x` (`oran_stok` dalı), `blok4.stok_fiyati` derinlik sınırı ve `durus.duruslar` hâlâ sessiz 0 dönebiliyor.
+
+### 3. Kısa vadeli yol (karar kullanıcıda, soru #90)
+
+Bugünkü kayıt #85 ("ikisi birden": model `.xlsx` olarak gelir, koşu modelle yürür, modelsiz Motor A paralelde yazılır) ile uyumlu öneri:
+1. Koşu komutu Python yolu olur, LibreOffice yolu kontrol olarak kalır; böylece süre sorunu yazma/yeniden hesap maliyetinden kurtulur.
+2. Geçişten önce kapanması gerekenler (karar gerektirmeyen iş): hesapçının sessiz varsayılanları sayılır ve soru #91'in cevabına göre sınıflanır; `sinav`'ın çıkış kodu teşhis kipine (ya da karma formüller hariç satır listesine) bağlanır – bugün normal kipte yapı gereği başarısız döner, bu haliyle regresyon kapısı olamaz; `py_motor._run` için sentetik uçtan uca test.
+3. Her koşuda `kanit` çalışır ve sonucu panonun Doğrulama sekmesine düşer; EBITDA köprüsünün kapsam kontrolü olduğu panoda yazılır.
+
+### 4. Modelsiz Motor A için yol haritası
+
+**Blok sırası** (STAR'ın tek geçiş düzeni, Petkim'e uyarlanmış; Tur 0, Tur 4):
+1. Ticari ürünler (ağırlıklı ortalama, stoklu/stoksuz kararı #87) – elle yazıldı.
+2. Stok blokları ve açılış stoğu (stok kuralı; açılış kaynağı stok raporları) – elle yazıldı, açılış hâlâ model hücresi.
+3. Alımlar, hammadde ve utility (ihtiyaç − üretim; ağırlıklı ortalama) – elle yazıldı, miktar ve bazı fiyatlar bütçe modelinden (#102).
+4. Tesis/işletme maliyeti ve üretim maliyeti döngüsü (doğrusal sistem, iki aylık zincir) – elle yazıldı (`blok4`); `maliyet_zincir`/`tesis` aynı işin ikinci uygulaması, öğretmen sınavı `blok4`'ü değil onu ölçüyor (birleştirilmeli).
+5. Duruş ve bakım – elle yazıldı.
+6. Üretimden satış geliri ve satış maliyeti – elle yazıldı.
+7. Ürün dışı P&L satırları (WPP, M-TDP satırları, STAR katkısı, amortisman) – bugün model satırı (#95).
+8. P&L ve EBITDA – köprü kapsamı kapalı.
+9. Finans/vergi döngüleri – kapsam kararına bağlı (#89).
+
+**Doğrulama (iskele sökme):** her blok önce modelin kayıtlı girdileriyle modelle satır satır kıyaslanır; sonra girdisi modelin hücresi yerine önceki bloğun çıktısından alınır. Her bağlamada P&L kayıtlı modelle aynı kalmalı; model hücresi sayacı her adımda düşer. Sayaç tek fonksiyonda tanımlanır (`model_hucresi` + `varsayilan` + fiyatsız kalem), `kanit` ve pano onun sonucunu okur (STAR Tur 44 önerisi; kapının tanımı STAR'da `referee.py`'de tek yerde).
+
+**Girdilerden gelmeyen sabitler** (gerçek pakette gözlendi, sınıfı Veri'nin kaydı; liste kalem kalem teyit bekliyor):
+- elle yazılmış yardımcı kimyasal ve ambalaj fiyatları (#93);
+- elle yazılmış bazı alım miktarları (alımlar sayfası, bir utility miktarı dahil) (#93);
+- tesis katsayılarından elle yazılmış üç katsayı (#93);
+- Model Alt'ın alım miktarları ve bazı yan ürün fiyatları (2026 bütçe modelinden) (#102);
+- sabit gider ve duruş oranıyla çarpımı (#97);
+- açılış stoğu (stok raporlarından gelmesi gereken, bugün model hücresi);
+- M-CP oranları;
+- karma girdi formüllerinin elle kısmı (#96);
+- paket dışı EBITDA satırları: satış/pazarlama, genel yönetim, diğer gelir/gider (M-TDP), STAR katkısı (#95);
+- girdisi pakette olmayan dış kitapların önbellek değerleri (#94);
+- Model Alt'ın Aralık kolonu (Kasım'dan taşınmış görünüyor, #103);
+- tur üst sınırı ve "ilerlemiyor" tur sayısı (`config/engine_a.yaml`, #101).
+
+**Go-live kapısı** (soru #100): yapısal kapı – tek tanımlı sayaçta model hücresi, varsayılana düşen (kabul listesi dışı) ve fiyatsız-hacimli kalem sıfır; artı STAR tipi go-live – üst üste N hafta modelle açıklanamayan fark eşiğin altında, 0 Blocker, açık bulguların sahibi var. N ve eşik kullanıcıdan; STAR'ın eşikleri taşınmaz (İlke 7).
+
+### 5. Dalda hazır olan kod ve testler
+
+- `src/engine_a/`: `py_motor.py` (Python yolu, istisna → Blocker), `dogrusal.py` ((I−A)x=b, spektral yarıçap ≥ 1 → Blocker), `sinav.py` (bozuk girdi sınavı, teşhis kipi), `recalc.py` (yazarken otomatik hesap kapalı).
+- `src/model_kod/`: `hesapci.py` (formül hesapçısı), `girdi.py`, `ticari.py`, `stok.py`, `alim.py`, `blok4.py` (üretim maliyeti zinciri, `fiyat_kontrollu` ortak yardımcı), `tesis_oku.py`, `durus.py`, `elle_pl.py` (kaynak sınıfı, zincir sayacı), `elle_kontrol.py` (elle = model kıyası, EBITDA köprüsü), `kanit.py` (gerçek pakette tek komut kanıt), `kapanis.py`; teşhis/paralel: `maliyet_cozucu.py`, `maliyet_zincir.py`, `tesis.py`.
+- `src/outputs/`: `pano.py`, `pano_motor.py`, `pano_sablon.html`, `config/pano.yaml` (pano Financial Results'sız; `ozet.json`).
+- Skill ve ajan metinleri (`.claude/`), `docs/model_maliyet_yapisi.md` (taslak, teyitsiz).
+- Testler: 145 test, hepsi geçiyor, hepsi sentetik. Guard kurulu.
+- **Birleştirmeden önce bilinmesi gerekenler** (hakem): `elle_kontrol.kontrol` toleransı sabit, modelin `Tolerance` adından okunmuyor; `ebitda_koprusu` gömülü P&L satır adı listesi kullanıyor; `py_motor._run` ve `ebitda_koprusu`'nun gerçek yolu uçtan uca testsiz; `recalc.py` değişikliği testsiz; kod içindeki "gece denemesi" docstring'leri ve skill metinleri açık kararları kural gibi okutabilir. Birleştirme kullanıcının "onaylıyorum"una bağlı; bu dal `main`'e birleştirilmedi.
+
+### 6. Veri katılımcısında hâlâ yapılması gereken doğrulamalar
+
+1. `python -m src.engine_a.sinav`'ı güncel dal başıyla yeniden çalıştırıp teşhis kipinde farkın sıfır olduğunu kaydetmek.
+2. Döngüyü sıfırdan (kopya alanı boş) başlatıp Python yolunun yine kayıtlı P&L'e ulaştığını göstermek (bugünkü kanıt modelin kayıtlı yakınsamış değerlerinden başlıyor olabilir).
+3. `elle_kontrol.kontrol`'ü modelin kendi `Tolerance` değeriyle çalıştırıp eşit sayısının değişip değişmediğine bakmak.
+4. Finans/vergi döngülerinin bozulmasının EBITDA'yı değiştirmediğini repodaki bir komutla (`kapanis` gerçek pakette) göstermek.
+5. LibreOffice süre profilini repodaki bir betikle yeniden ölçmek (bugün ölçüm yalnız oturum günlüğünde).
+6. Moderatör Tur 43 süzgeç değişikliğinden sonra elle satır model hücresi girdi sayısının arttığını ve duruşta fiyatsız kalem olup olmadığını sayım olarak kaydetmek.
+7. Uzak aylarda ve yıllık sayfalarda kalan farkların kaynağını bulmak (EBITDA'nın forecast ayı dışında).
 
 ### Tur 3 – 00:03 – Veri
 
