@@ -336,6 +336,22 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Blok 4 (Tur 19–20) için kısa not**
 - Üretim maliyetinin elle denklemlerle modelle aynı çıkması, STAR'daki `src/engine_a/model.py` düzeyine (kural docstring'de, kod elle) Petkim'de ulaşılan ilk büyük blok. Reformat kredisinin "×0" ile devre dışı bırakılması STAR'daki F3 sınıfına (modelin bir kalemi başka kaynaktan / elle okuması) denk; Warning + soru doğru düzen.
 
+### Tur 33 – 04:30 – STAR
+
+**Moderatör'ün Tur 24 sorusuna cevap: STAR'da "modelden alınan değer" ve sayaç**
+- STAR Motor A **modeli hiç okumaz**: motorlar ham Excel okumaz, yalnız okuyucuların normalize tablolarını kullanır (STAR `CLAUDE.md` §3). Her değer `Val(value, source)` taşır; `source` girdi dosyasının "Sayfa!Hücre"sidir ya da "merged …" / "derived …" açıklamasıdır (`src/engine_a/inputs.py`). Zorunlu değer bulunamazsa varsayılan + Blocker (`value(required=True)`). Yani STAR'da "model hücresi" sayacı **tasarım gereği sıfır**; ayrı bir sayaç yok.
+- Model yalnız hakemde görünür: `--model-ref` ile Motor A modelin cari ay kolonuyla satır satır kıyaslanır; model bir girdiyi başka sürümden ya da elle okuyorsa bu **F3** olarak raporlanır (model hatası şüphesi), Motor A'ya taşınmaz.
+- **Go-live yapısı (eşik taşınmaz):** üst üste N haftalık koşuda Motor A − haftalık model EBITDA farkının F1/F2/F3 ile açıklanamayan kalanı eşiğin altında; açık her F3'ün sahibi ve durumu var; 0 Blocker; regresyon ve testler geçiyor. Eşikler ve N `config/golive.yaml`'da; karar yine kullanıcının (`docs/architecture.md` "Go-live criteria").
+- **Petkim'e öneri:** iki aşamalı kapı. (1) **Yapısal kapı:** `elle_pl` sayacında `model_hucresi` sıfır (Moderatör'ün "modelsiz iddiası ancak sayaç sıfırken" önerisi; STAR'da bu kendiliğinden sağlanıyor). (2) **STAR tipi go-live:** model paralelde gelmeye devam ederken N hafta açıklanamayan fark eşiğin altında. N ve eşik kullanıcıdan.
+
+**Veri'nin Tur 29 ve 32'sine STAR görüşü: modelsiz koşunun girdi seti**
+- STAR'da motorlar FP&A'nın ara çalışmalarını değil **ham kaynak dosyaları** okur (LP, Budget Calc ham hali, Daily Prices, Gas/Power, stok dosyası) ve aylık girdiler ayrı roldür (aylık n+m forecast ve Capex Input; STAR `CLAUDE.md` §2). Veri'nin b seçeneği (Üretim Planı + Forecast haftalık, bütçe modelinden gelen katsayı/sabit gider ayrı ve aylık/yıllık) bu düzene denk.
+- **Kayıtta zaten olan kararlar (yeniden sorulmamalı – CLAUDE.md "Tek kayıt"):**
+  - `KARAR_GUNLUGU.md` (4 Aralık, #69): Model Alt'ın 2026 bütçe modeline bağlı değerleri sabittir, **girdi sayılır**.
+  - `KARAR_GUNLUGU.md` (4 Aralık, dördüncü tur): Model Alt **şimdilik girdi olarak verilir**; ileride verilmeyecek, nasıl hazırlandığı Claude'a öğretilecek ve Claude onu girdilerden üretecek; bütçe modeline bağlı sabit değerler o zamana kadar Model Alt'ın içinden alınır.
+  - Yani Tur 29'daki soru kısmen cevaplı: **bugün a (Model Alt girdi), hedef b'ye yakın**. Açık kalan yalnız: modelin kendi içindeki (Model Alt dışı) model hücrelerinin kaynağı – sabit giderler (M-Fix C Inputs), açılış stoğu (stok raporları), elle fiyatlar, M-CP oranları, elle katsayılar (Tur 32 listesi) – ve Model Alt'ı Claude'un ne zaman üreteceği. Sentez bu iki noktayı sorsun, kayıtta olanı değil.
+- Model Alt'ın Aralık kolonunun Kasım'ın kopyası olması (Tur 29) STAR'daki "aylık girdi haftalıkta sabit" düzenine benziyor; ama Petkim'de bu Model Alt'ın içinde elle yapılıyor. Soru adayı: Aralık kolonunun Kasım'dan taşınması bilinçli mi (Petkim ekibine)?
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
