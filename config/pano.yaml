@@ -1,0 +1,47 @@
+# Pano ayarları (gece tartışması denemesi). Rakam içermez.
+# Satır ve grup adları yönetim sunumundan okunmuştur (KARAR_GUNLUGU "Nihai çıktı: yönetim sunumu");
+# ürün → grup eşlemesi Claude'un okumasıdır, kullanıcı teyidi bekler (docs/gece_tartismasi.md, kritik konular).
+pl_rows:                      # Financial Results 'PL' sayfasındaki etiketler, sırayla
+  - Revenue
+  - COGS
+  - Gross Profit
+  - General administrative expenses
+  - Selling and distribution expenses
+  - Other Income/expense(net)
+  - STAR Equity Pick-up
+  - EBITDA
+product_sheet: "12"           # Financial Results ürün sayfası: B ad, C miktar, D ciro, E SMM, F birim fiyat, G birim maliyet, H brüt kâr
+groups:
+  Polymers: [AYPE, AYPE-T, YYPE, PP]
+  Aromatics: [BENZEN, C5 KARIŞIMI, TOLUEN, Reformate, PARAKSİLEN, NAPHTHA - AROMATIC]
+  Plastics: [PA, PVC]
+  Ethylene: [ETILEN, AROMATİK YAĞ, C4, PS PROPİLEN (PSP)]
+  Other: [ACN]
+
+# Motor A (Python yolu) panosu – gece denemesi. Etiketler modelin M-PL sayfasındaki adlarıdır (rakam yok).
+# Ürün gruplaması modelin kendi fabrika başlıklarıdır (M-PL), Claude'un gruplaması değildir.
+motor:
+  pl_sheet: M-PL
+  pl_rows:
+    - Total Sales
+    - Total Cost of Sales
+    - Gross Profit/Loss
+    - Marketing, Selling & Distribution Expenses
+    - General Administrative Expenses
+    - Other Income/Expense, net
+    - Petlim - Operating Expenses
+    - WPP - Operating Expenses
+    - Port - Operating Expenses
+    - Equity Pickup - STAR Rafineri
+    - Operating Profit/Loss
+    - Total Depreciation
+    - EBITDA
+  toplam_satirlari: [Gross Profit/Loss, Operating Profit/Loss, EBITDA]
+  satis_bolumu_sonu: Total Sales          # gelir bölümü bu satırda biter
+  maliyet_bolumu_sonu: Total Cost of Sales
+  ticari_baslik: Trade Goods
+  miktar_sayfalari: [M- OC, M-Traded G.Calc]
+  kartlar:
+    - {ad: Toplam EBITDA, satir: EBITDA}
+    - {ad: Brüt kâr, satir: Gross Profit/Loss}
+    - {ad: STAR katkısı, satir: Equity Pickup - STAR Rafineri}
