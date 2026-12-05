@@ -152,5 +152,18 @@ def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
                 "ticari satış maliyeti": sum(v("M-PL", f"{K}{r}") for r in range(tg[1] + 1, son_smm) if lab(PL, r).endswith(" - Cost of Sales")),
                 "duruş tüketimi": v("M-PL", f"{K}{satir['Idle Time Costs']}"),
                 "bakım duruş gideri": v("M-PL", f"{K}{satir['Maintenance Shutdown Expense']}")}
-    return {"elle": elle, "elle_model_ile_esit": {k: _esit(elle[k], kontrol_[k]) for k in elle},
+    return {"elle": elle, "elle_model_ile_esit": {k: _esit(elle[k], kontrol_[k]) for k in elle}, "referans_elle": kontrol_,
             "model": model, "ebitda": ebitda, "kalan": kalan, "kalan_sifir": abs(kalan) <= 1e-6 * max(1.0, abs(ebitda))}
+
+
+def pl_zinciri(kopru: dict):
+    """`ebitda_koprusu` sonucunu Moderatör'ün `elle_pl` zincirine bağlar: elle satırlar `elle`, model satırları
+    `model_hucresi`; değerler zaten işaretli olduğundan işaret +1. Döner: (ZincirSonucu, kıyas bulguları)."""
+    from .elle_pl import ELLE, MODEL_HUCRESI, Deger, PLSatiri, kiyas, pl_zincir
+    satirlar = [PLSatiri(ad, Deger(v, ELLE, "elle blok")) for ad, v in kopru["elle"].items()]
+    satirlar += [PLSatiri(ad, Deger(v, MODEL_HUCRESI, "M-PL")) for ad, v in kopru["model"].items()]
+    sonuc = pl_zincir(satirlar)
+    referans = {ad: v for ad, v in kopru["model"].items()}
+    referans.update(kopru.get("referans_elle", {}))
+    bulgu = kiyas(sonuc, referans, tol=1e-6 * max(1.0, abs(kopru["ebitda"])))
+    return sonuc, bulgu

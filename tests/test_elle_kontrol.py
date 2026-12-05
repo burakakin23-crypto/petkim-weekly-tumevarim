@@ -3,3 +3,11 @@ from src.model_kod import elle_kontrol
 
 def test_esit():
     assert elle_kontrol._esit(1.0, 1.0 + 1e-9) and not elle_kontrol._esit(1.0, 1.1)
+
+
+def test_pl_zinciri_sayac_ve_kiyas():
+    kopru = {"elle": {"gelir": 10.0, "maliyet": -7.0}, "model": {"genel gider": -1.0},
+             "referans_elle": {"gelir": 10.0, "maliyet": -7.0}, "ebitda": 2.0}
+    sonuc, bulgu = elle_kontrol.pl_zinciri(kopru)
+    assert sonuc.ebitda == 2.0 and sonuc.sayac["elle"] == 2 and sonuc.sayac["model_hucresi"] == 1
+    assert not [b for b in bulgu if b.severity == "Blocker"]

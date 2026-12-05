@@ -26,6 +26,7 @@ class Girdiler:
     kalem: dict             # M-CP adı → sınıf demeti
     stok: dict              # ad → (açılış q, açılış v, üretim q, alım q, alım fiyatı)
     bulgular: list[str] = field(default_factory=list)
+    sayac: dict = field(default_factory=dict)   # sessiz dal sayımları (gece Tur 25 Moderatör işi 2)
 
 
 def _x(ad, g: Girdiler, pcu, derin=0):
@@ -133,11 +134,20 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
             il = lab(I, int(a2.group(1)))
             kalem[ad] = ("oran_stok", re.sub(r" Consumption & Sales Cost per Unit$", "", il), G)
         else:
-            kalem[ad] = ("sabit", _num(h.cell("M-Op Inputs", f"{K}{gr}")))
+            taninan = bool(re.fullmatch(rf"=\(*'M-Purchases'!{K}\d+\*\$?G\$?\d+(\*1000)?(\)\+{K}\d+\)/2)?|='\[\d+\][^!]+'!{K}\d+|=\$G\$\d+\*'M-Purchases'!{K}\d+|={K}\d+\+\$G\$\d+", g))
+            kalem[ad] = ("sabit", _num(h.cell("M-Op Inputs", f"{K}{gr}")), "tanınan" if taninan else "tanınmayan")
     sv = lambda hd, k: _num(h.cell("M-Inv", f"{K}{hd + OFS[k]}"))
     stok = {a: (sv(hd, "bop"), sv(hd, "v_bop"), sv(hd, "prod"), sv(hd, "purch"), sv(hd, "uc_purch")) for a, hd in blok.items()}
     # modelde devre dışı bırakılmış döngü fiyatı (×0 + başka fiyat): bildirilir, düzeltilmez
     for k, (f, v) in OC.items():
         if re.fullmatch(rf"{K}\d+", k) and isinstance(f, str) and re.search(r"\*0\s*\+", f):
             bulgu.append(f"Warning: M- OC!{k}: döngü fiyatı ×0 ile devre dışı, yerine başka fiyat ({lab(OC, int(k[len(K):]))}).")
-    return Girdiler(tesisler, kalem, stok, bulgu)
+    sayac = {
+        "sabit_taninan": sum(1 for k in kalem.values() if k[0] == "sabit" and k[2] == "tanınan"),
+        "sabit_taninmayan_formul": sum(1 for k in kalem.values() if k[0] == "sabit" and k[2] == "tanınmayan"),
+        "stok_paydasi_sifir": sum(1 for v in stok.values() if not (v[0] + v[2] + v[3])),
+        "m_cp_disi_yan_urun": sum(1 for t in tesisler.values() for y, q, p in t.yan if y and y not in kalem and q),
+        "stok_blogu_olmayan_tuketim": sum(1 for t in tesisler.values() for s_ in t.satirlar
+                                          if s_.kaynak == "stok" and s_.kalem not in stok and s_.tuketim),
+    }
+    return Girdiler(tesisler, kalem, stok, bulgu, sayac)

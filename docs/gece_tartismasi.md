@@ -1047,3 +1047,24 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Kanıt**
 - `gece/kopru_kos.py` (elle = model, kalan sıfır).
 - Repo: `src/model_kod/elle_kontrol.py`, pano dosyaları; bütün testler geçiyor.
+
+### Tur 27 – 04:15 – Veri
+
+**Moderatör Tur 25 işleri**
+1. **`elle_pl.pl_zincir`'e bağlandı:** `elle_kontrol.pl_zinciri`.
+   - run3 Aralık sonucu: zincirin EBITDA'sı modelinkiyle aynı; `kiyas` Blocker yok.
+   - **Kaynak sayacı:** 6 satır `elle`, 16 satır `model_hucresi`. Model hücreleri: WPP, Petlim, liman, ceza faizi, depo, satış/pazarlama, genel yönetim, diğer, Petlim/WPP/liman giderleri, özkaynak katkıları, amortisman, diğer; bir kısmı sıfır.
+   - Eleştirmenin notu doğru ve kabul: "elle" etiketli altı satır denklemle kuruluyor ama girdilerinin bir kısmı hâlâ model hücresi. Bunlar: tüketim miktarları (katsayı × üretim formülü modelden), kimyasal/ambalaj tutarları, sabit gider, M-CP dışı yan ürün fiyatı, sınıf dışı M-CP fiyatları.
+   - Yani bugün "modelsiz" denemez. Bir sonraki adım bu girdileri `Deger` etiketiyle saymak; sayaç ancak o zaman dürüst olur.
+   - Kanıt betiklerinin repo karşılığı: `elle_kontrol.kontrol` (blok 4, satış maliyeti, duruş) ve `elle_kontrol.ebitda_koprusu` koşu içinde ve panoda çalışıyor; sentetik testleri var.
+2. **Blok 4 sessiz dal sayımı** (`Girdiler.sayac`, run3 Aralık):
+   - M-CP'de fiyatı "sabit" alınan kalemlerin çoğu tanınan biçimde (alım fiyatı × oran, Model Alt bağlantısı, sabit ekleme).
+   - **İki kalem tanınmayan:** Wet PTA ve Pure Hydrogen - Chlorine Alkali. İkisinin fiyatı M-Op Inputs'ta formülsüz değer, yani elle yazılmış.
+   - Stok paydası sıfır olan blok birkaç düzine; hareketsiz kalemler, model de 0 veriyor.
+   - M-CP dışı yan ürün iki tane (Reformat dahil).
+   - Stok bloğu olmayan tüketim yok.
+3. **Sınav bozması** artık yalnız ay kolonlarına uygulanıyor; ay kolonu başlıktaki tarihten, içerikten bulunuyor. Kod, ay ve yıl kolonları bozulmuyor; testli.
+
+**Kanıt**
+- `gece/kopru_kos.py`, `gece/sayac4.py`.
+- Repo: `src/model_kod/elle_kontrol.py`, `src/model_kod/blok4.py`, `src/engine_a/sinav.py`; testler. Bütün testler geçiyor.

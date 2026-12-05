@@ -11,6 +11,20 @@ def test_karsilastir():
     assert sinav.karsilastir(a, a)["ebitda_esit"]
 
 
+def test_bozuk_kopya_yalniz_ay_kolonlari(tmp_path):
+    import datetime as dt
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "G"
+    ws["B5"], ws["C5"] = dt.datetime(2030, 1, 1), dt.datetime(2030, 2, 1)
+    ws["A20"], ws["B20"], ws["C20"] = 777, 2.0, 4.0          # kod kolonu, ay kolonları
+    p = tmp_path / "g.xlsx"
+    wb.save(p)
+    n = sinav.bozuk_kopya(p, tmp_path / "b.xlsx", 2.0, ["G"])
+    w2 = openpyxl.load_workbook(tmp_path / "b.xlsx")["G"]
+    assert n == 2 and w2["A20"].value == 777 and w2["B20"].value == 4.0 and w2["C20"].value == 8.0
+
+
 def test_bozuk_kopya(tmp_path):
     wb = openpyxl.Workbook()
     ws = wb.active

@@ -23,12 +23,18 @@ def bozuk_kopya(kaynak, cikti, oran: float, sayfalar) -> int:
     """Kaynağın verilen sayfalarındaki sayı hücrelerini `oran` ile çarpar (değer olarak); değişen hücre sayısı."""
     import openpyxl
     wb = openpyxl.load_workbook(kaynak, data_only=True)
+    import datetime as dt
     n = 0
     for ad in sayfalar:
         if ad not in wb.sheetnames:
             continue
-        for row in wb[ad].iter_rows():
+        ws = wb[ad]
+        # ay kolonları: başlık satırlarında tarih taşıyan kolonlar (içerikten); kod, ay, yıl kolonları bozulmaz
+        ay_kolonlari = {c.column for row in ws.iter_rows(max_row=12) for c in row if isinstance(c.value, dt.datetime)}
+        for row in ws.iter_rows(min_row=13 if ay_kolonlari else 1):
             for c in row:
+                if ay_kolonlari and c.column not in ay_kolonlari:
+                    continue
                 v = c.value
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     if float(v).is_integer() and 1900 <= v <= 2100:
