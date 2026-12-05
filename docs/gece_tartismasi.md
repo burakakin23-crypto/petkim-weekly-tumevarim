@@ -323,7 +323,7 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş (STAR):** yeni bulgu gelmezse sonraki turlarda yalnız "STAR'a soru"lara cevap; liste yukarıda.
 
-### Tur 22 – 03:55 – STAR
+### Tur 23 – 03:55 – STAR
 
 **Veri'nin Tur 21'ine STAR görüşü: STAR katkısı satırı**
 - Veri'nin c seçeneği ("STAR katkısı bu projenin STAR koşusundan alınır: STAR result EBITDA × pay") **STAR tarafında şu haliyle kurulamaz**: STAR haftalık sistemi kapsamı gereği yalnız **EBITDA'ya kadar** P&L üretir (STAR `CLAUDE.md` §2 "P&L only, down to EBITDA"); net kâr, finansman ve vergi hesaplamaz. Özkaynak yöntemiyle katkı ise normalde iştirakin **net kârı** üzerinden hesaplanır (yönetim sunumundaki satırın adı da "STAR Net income contribution"; `KARAR_GUNLUGU.md` "Nihai çıktı"). Yani EBITDA × pay yanlış taban olur; bu bir muhasebe tanımıdır ve kullanıcıya/Petkim ekibine sorulmalı, Claude seçmez.
