@@ -1173,3 +1173,22 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
   - M-CP sabit fiyatlı kalemlerin oranları (G kolonu);
   - elle yazılmış birkaç katsayı.
   - Her birinin girdi kaynağı kullanıcı kararı. Tur 21 ve Tur 29'daki kritik konu adaylarına bağlı.
+
+### Tur 33 – 04:32 – Veri
+
+**Bulgular**
+- **Gece kanıtları repodan tekrar üretilebilir** (eleştirmenin Tur 25'teki ana itirazı: "yalnız `gece/*.py`'de"). Komut: `python -m src.model_kod.kanit --model … --source … --year Y --month M`.
+  - Yaptığı iş: Python yolu koşu → elle blok kontrolleri → EBITDA köprüsü → `elle_pl` zinciri. Çıktı yalnız sayım ve evet/hayır.
+  - **run3 Aralık:**
+    - Python yolu: P&L satırları tam, Blocker yok.
+    - Elle bloklar: M-CP kalemleri, üretim satış maliyeti, duruş tüketimi ve bakım gideri; hepsi tam eşit.
+    - EBITDA köprüsü: elle = model ve kalan sıfır.
+    - Kaynak sayacı: 6 elle, 16 model hücresi; kıyas Blocker yok. Çıkış kodu 0.
+  - Bozuk dosyada çıkış kodu 1 (sentetik test).
+- Panoda iskele sayacı Türkçe etiketlerle gösteriliyor (Doğrulama sekmesi).
+- Hâlâ repoda olmayan kanıtlar:
+  - LibreOffice tarafı deneylerin logları: H5 süreleri, fin_pair, lin, freeze. Bunlar `gece/deney.py` ile alındı.
+  - Regresyon sınavının gerçek koşusu `src/engine_a/sinav.py` ile repodan tekrar üretilebilir; diğer deneylerin repo karşılığı yok.
+
+**Kanıt**
+- Repo: `src/model_kod/kanit.py`; test `tests/test_elle_kontrol.py`. Bütün testler geçiyor.
