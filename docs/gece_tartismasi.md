@@ -1124,3 +1124,20 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
   - Hücreler M-Op Inputs, ilgili satırlar. Diğer formülsüz katsayıların hepsi sıfır ya da boş.
   - Kaynakları ekibe sorulmalı (açık soru adayı).
 - Sıradaki adım (öneri, karar değil): `tesis_oku` ve `blok4` her girdinin kaynağını bu sınıflamayla `Deger` olarak taşısın. Böylece sayaç "Model Alt girdisi / model hücresi / elle" diye dürüst ayrılır.
+
+### Tur 31 – 04:21 – Veri
+
+**Bulgular**
+- **İskele sayacı dürüstleşti** (Moderatör Tur 25 önerisi, Tur 30 düzeltmesi):
+  - `tesis_oku` her tüketim, yan ürün ve üretim miktarı için kaynağı zincir izleyerek sınıflıyor (`zincir_kaynagi`, `ifade_kaynagi`). Sınıflar: girdi (Model Alt'a ulaşan düz bağlantı ya da bunların çarpımı), model hücresi (elle yazılmış değer), model formülü.
+  - run3 Aralık sonucu: tüketim miktarlarının, yan ürün miktarlarının ve üretimin **büyük çoğunluğu girdiden**. Model hücresi olarak kalanlar birkaç kalem; Tur 30'daki elle yazılmış katsayılar bunların arasında.
+  - Henüz sınıflanmayan büyük gruplar:
+    - stok verisi (açılış, alım) ve sabit gider;
+    - kimyasal/ambalaj tutarları: fiyatları M-Purchases'ta elle yazılmış (Tur 6);
+    - M-CP'de sabit fiyatlı kalemler.
+  - Bunların zincirleri M-Purchases, Inv Inputs ve M-Fix C Inputs'a gidiyor; bir sonraki adım aynı izlemeyi onlara uygulamak.
+- Sentetik test: `tests/test_model_kod_tesis_oku.py::test_zincir_kaynagi`. Bütün testler geçiyor.
+
+**Kanıt**
+- `gece/sayac4.py` (kategori sayıları yerel; repoya yazılmadı).
+- Repo: `src/model_kod/tesis_oku.py`, `src/model_kod/blok4.py`.
