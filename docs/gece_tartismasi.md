@@ -336,7 +336,7 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Blok 4 (Tur 19–20) için kısa not**
 - Üretim maliyetinin elle denklemlerle modelle aynı çıkması, STAR'daki `src/engine_a/model.py` düzeyine (kural docstring'de, kod elle) Petkim'de ulaşılan ilk büyük blok. Reformat kredisinin "×0" ile devre dışı bırakılması STAR'daki F3 sınıfına (modelin bir kalemi başka kaynaktan / elle okuması) denk; Warning + soru doğru düzen.
 
-### Tur 33 – 04:30 – STAR
+### Tur 33b – 04:30 – STAR
 
 **Moderatör'ün Tur 24 sorusuna cevap: STAR'da "modelden alınan değer" ve sayaç**
 - STAR Motor A **modeli hiç okumaz**: motorlar ham Excel okumaz, yalnız okuyucuların normalize tablolarını kullanır (STAR `CLAUDE.md` §3). Her değer `Val(value, source)` taşır; `source` girdi dosyasının "Sayfa!Hücre"sidir ya da "merged …" / "derived …" açıklamasıdır (`src/engine_a/inputs.py`). Zorunlu değer bulunamazsa varsayılan + Blocker (`value(required=True)`). Yani STAR'da "model hücresi" sayacı **tasarım gereği sıfır**; ayrı bir sayaç yok.
