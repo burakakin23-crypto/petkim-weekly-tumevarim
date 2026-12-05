@@ -33,3 +33,24 @@ def test_zincir_kaynagi():
     assert zincir_kaynagi(s, "A", "V1") == "girdi"
     assert zincir_kaynagi(s, "A", "V2") == "model_hucresi"
     assert zincir_kaynagi(s, "A", "V3") == "model_formulu"
+
+
+def test_zincirli_fiyat_kaynagi_ad_listesinden():
+    zincir = ("=IFERROR(INDEX('M-Purchases'!V$1:V$2,MATCH($D9,'M-Purchases'!$D$1:$D$2,0)),"
+              "IFERROR(INDEX('M-Purchases'!V$3:V$4,MATCH($D9,'M-Purchases'!$D$3:$D$4,0)),"
+              "IFERROR(INDEX('M-Inv'!V$1:V$2,MATCH($D3,'M-Inv'!$D$1:$D$2,0)),0)))").replace("$1:V$2,MATCH", "$1:V$2,MATCH")
+    zincir = zincir.replace("'M-Purchases'!$D$1:$D$2", "'M-Purchases'!$D$380:$D$381").replace("'M-Purchases'!V$1:V$2", "'M-Purchases'!V$380:V$381")
+    c = {
+        "D1": (None, "Q Production"), "V1": (None, 4.0),
+        "D2": (None, "kim Consumption"), "V2": ("=V$1 * V9", None), "V9": (None, 1.0), "D9": (None, "kim"),
+        "D3": (None, "kim Consumption & Sales Cost per Unit"), "V3": (zincir, None),
+        "V4": ("=V3 * V2", None),
+        "D5": (None, "Auxiliaries and Chemcials Cost"), "V5": ("=V30", None), "V30": ("=SUM(V4:V4)", None),
+        "D20": (None, "Total Production Cost"), "V20": ("=SUM(V5:V5)", None),
+        "D22": (None, "Production Cost per Unit"), "V22": ("=IFERROR(V20 / V1,)", None),
+    }
+    pur = {"D380": (None, "kim"), "V380": (None, 6.0), "D3": (None, "amb"), "V3": (None, 1.0)}
+    s = {"M- OC": c, "M-Purchases": pur, "M-Inv": {}}
+    h = Hesapci(s, list(s))
+    t = oku(h, c, "V", alim=pur)[0]
+    assert t.satirlar[0].kaynak == "kimyasal" and t.satirlar[0].fiyat == 6.0 and t.toplam == 24.0
