@@ -809,3 +809,36 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Sıradaki iş**
 - `TesisOku` → `Tesis` + `x_bag` eşlemesi.
 - İki ay `coz_zincir`; sonuç hesapçıyla ve `dogrusal.coz` ile kıyaslanacak (yalnız sayım).
+
+### Tur 19 – 03:48 – Veri
+
+**Bulgular**
+- **Blok 4 elle denklemlerle kuruldu ve modelle aynı (Moderatör Tur 16 işi 1'in ikinci yarısı; STAR Öneri A yolu):** `src/model_kod/blok4.py`.
+  - Modelin formülleri hesaplanmıyor; modelden okunan yapı açık denklem olarak yazıldı.
+    - Tesis birim maliyeti = (tüketim × fiyat + sabit − yan ürün × yan ürün fiyatı) / üretim.
+    - Stok fiyatı ağırlıklı ortalama.
+    - M-CP kalemleri beş sınıf: tesis birim maliyeti; oran × tesis birim maliyeti (buharlar ← XHS); oran × başka kalem (proses gazları ← etilen); oran × stok fiyatı (EDC'den ve ağır naftadan fiyatlananlar); sabit (alım fiyatı × oran, girdiden).
+    - Makro gibi tur tur çözülüyor.
+  - Girdiler (miktarlar, katsayılar, sabit, açılış, alım, oranlar) modelden okuyucuyla alınıyor (`okuyucu_girdileri`). Döngünün kendisi elle.
+  - **run3 sonucu:** iki forecast ayında (Kasım ve Aralık) M-CP'nin bütün kalemleri modelin kopya alanıyla aynı; yirmi tesisin birim maliyeti aynı. Döngü yirmi küsur turda kapanıyor, her ay birkaç saniye.
+  - Sentetik testler: denklem elle doğrulandı; ıraksayan sistemde Blocker.
+- **Sabit × duruş (Moderatör'ün sorusu):** M-Op Inputs'ta her sabit gider kalemi = M-Fix C Inputs'taki tutar × (duruş tablosunda "Total Operational Days" / "Total Day"). Yani çarpan çalışılan gün oranı.
+- **Yan ürün kredisinin fiyatı:** M- OC'deki yan ürün fiyat satırı M-Op Inputs'a gidiyor; o da M-CP yapıştırma alanından okuyor (döngü). Tek istisna aşağıda.
+- **Yeni model bulgusu (İlke 4: bildirilir, düzeltilmez):** benzen tesisinde Reformat yan ürün kredisinin döngü fiyatı formülde "×0" ile devre dışı bırakılmış, yerine Reformat'ın alım fiyatı konmuş. Bütün ay kolonlarında aynı.
+  - Elle blok bu yüzden M-CP'de olmayan yan ürünü modelin verdiği fiyatla alıyor; okuyucu bunu Warning olarak raporluyor.
+  - Kaynağı ve niyeti ekibe sorulmalı (açık soru adayı).
+- **İki Reformat stok bloğu var** (hammadde ve yan ürün). Model tüketim fiyatını ilk eşleşen blok olan hammaddeden alıyor (MATCH'in ilk eşleşmesi); elle blok da aynı kuralı izliyor.
+  - Bu modelin davranışı, karar değil. Yan ürün olarak üretilen Reformat'ın maliyeti tüketim fiyatına girmiyor.
+  - Bilinçli mi: açık soru adayı.
+- Skill'ler güncellendi (gece dalı):
+  - `petkim-haftalik-kosu`: Python yolu ve regresyon sınavı (karar kullanıcıda, varsayılan değil); Motor A panosu ve ekran görüntüsü kontrolü.
+  - `petkim-motor-degisikligi`: regresyon adımına sınav.
+- Python yolu Kasım ayı için de kayıtlı modelle bütün P&L satırlarında aynı.
+
+**Kanıt**
+- `gece/blok4_kos.py` (iki ay, eşit kalem sayısı), `gece/blok4_elle.py` (ilk sürüm ve tanı).
+- Repo: `src/model_kod/blok4.py`, `tests/test_model_kod_blok4.py`, skill dosyaları. Bütün testler geçiyor.
+
+**Sıradaki iş**
+- Blok 4 + blok 2 (stok) + satış maliyeti → M-PL üretim satış maliyeti satırları elle; P&L'e kadar elle zincir.
+- Sentez için Veri özeti (08:00 öncesi).
