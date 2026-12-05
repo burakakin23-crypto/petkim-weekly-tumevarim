@@ -45,6 +45,7 @@
   <section id="s-ozet"></section>
   <section id="s-uretim"></section>
   <section id="s-hammadde"></section>
+  <section id="s-tesis"></section>
   <section id="s-ticari"></section>
   <section id="s-kopru"></section>
   <section id="s-bulgu"></section>
@@ -64,7 +65,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 document.getElementById("baslik").textContent = D.baslik;
 document.getElementById("olusturma").textContent = D.olusturma;
 
-const tabs = [["s-ozet", "EBITDA / P&L"], ["s-uretim", "Üretim satışı"], ...(D.hammadde ? [["s-hammadde", "Hammadde"]] : []), ["s-ticari", "Ticari ürünler"], ["s-kopru", "Köprü"], ["s-bulgu", "Bulgular"]];
+const tabs = [["s-ozet", "EBITDA / P&L"], ["s-uretim", "Üretim satışı"], ...(D.hammadde ? [["s-hammadde", "Hammadde"]] : []), ...(D.tesisler ? [["s-tesis", "Tesis maliyeti"]] : []), ["s-ticari", "Ticari ürünler"], ["s-kopru", "Köprü"], ["s-bulgu", "Bulgular"]];
 const nav = document.getElementById("nav");
 tabs.forEach(([id, ad], i) => {
   const b = document.createElement("button"); b.textContent = ad;
@@ -113,6 +114,16 @@ if (D.hammadde) {
   document.getElementById("s-hammadde").innerHTML = `<div class="box"><h2>Hammadde tüketimi (miktar modelin biriminde, USD/birim, kUSD)</h2><table><tr><th>Hammadde</th><th>Birim</th><th>Tüketim</th><th>Birim maliyet</th><th>Tüketim tutarı</th><th>Alım</th><th>Alım fiyatı</th></tr>${body}
   <tr class="total"><td>Toplam</td><td></td><td></td><td></td>${td(sum("tutar") / 1e3, 0)}<td></td><td></td></tr></table>
   <div class="note">${esc(D.hammadde_not || "")}</div></div>`;
+}
+
+// Tesis maliyeti
+if (D.tesisler) {
+  const sira = ["Hammadde", "Yakıt", "Ambalaj", "Kimyasal", "Utility"];
+  const bols = [...new Set([...sira, ...D.tesisler.flatMap((t) => Object.keys(t.bolumler))])].filter((b) => D.tesisler.some((t) => b in t.bolumler));
+  const head = `<tr><th>Tesis</th><th>Üretim</th>${bols.map((b) => `<th>${esc(b)}</th>`).join("")}<th>Sabit</th><th>Yan ürün kredisi</th><th>Toplam</th><th>Birim maliyet</th><th>Tutarlı</th></tr>`;
+  const body = D.tesisler.filter((t) => t.uretim || t.toplam).map((t) => `<tr><td>${esc(t.ad)}</td>${td(t.uretim, 0)}${bols.map((b) => td(t.bolumler[b] == null ? null : t.bolumler[b] / 1e3, 0)).join("")}${td(t.sabit / 1e3, 0)}${td(-t.kredi / 1e3, 0)}${td(t.toplam / 1e3, 0)}${td(t.birim, t.birim !== null && Math.abs(t.birim) < 10 ? 3 : 0)}<td>${t.tutarli ? "✓" : "✗"}</td></tr>`).join("");
+  document.getElementById("s-tesis").innerHTML = `<div class="box"><h2>Tesis üretim maliyeti (miktar modelin biriminde, kUSD, USD/birim)</h2><div style="overflow-x:auto"><table>${head}${body}</table></div>
+  <div class="note">${esc(D.tesis_not || "")}</div></div>`;
 }
 
 // Ticari ürünler (S10)

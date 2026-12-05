@@ -1,0 +1,26 @@
+from src.model_kod.hesapci import Hesapci
+from src.model_kod.tesis_oku import oku
+
+
+def test_tesis_toplami_satirlardan_kurulur():
+    c = {
+        "D1": (None, "Q Production"), "V1": (None, 10.0),
+        # tüketim, fiyat, maliyet
+        "D2": (None, "ham Consumption"), "V2": ("=V$1 * V9", None), "V9": (None, 2.0),
+        "D3": (None, "ham Consumption & Sales Cost per Unit"), "V3": ("=IFERROR(INDEX('M-Inv'!V$1:V$2,1),0)", None),
+        "V4": ("=V3 * V2", None),
+        "D5": (None, "Raw Material Cost"), "V5": ("=V30", None),
+        "D6": (None, "Fixed Costs"), "V6": ("=V31", None),
+        "D7": (None, "By Product Cost"), "V7": ("=V32 * -1", None),
+        "V30": ("=SUM(V4:V4)", None), "V31": (None, 7.0),
+        "V32": ("=SUM(V12:V12)", None), "D12": (None, "yan"), "V12": ("=V13 * V14", None), "V13": (None, 0.5), "V14": (None, 4.0),
+        "D20": (None, "Total Production Cost"), "V20": ("=SUM(V5:V7)", None),
+        "D22": (None, "Production Cost per Unit"), "V22": ("=IFERROR(V20 / V1,)", None),
+    }
+    s = {"M- OC": c, "M-Inv": {"V1": (None, 3.0)}}
+    h = Hesapci(s, list(s))
+    t = oku(h, c, "V")
+    assert len(t) == 1 and t[0].ad == "Q" and t[0].uretim == 10.0
+    assert abs(t[0].yeniden_toplam() - t[0].toplam) < 1e-12
+    st = t[0].satirlar[0]
+    assert st.kalem == "ham" and st.katsayi == 2.0 and st.fiyat == 3.0 and t[0].sabit == 7.0 and t[0].yan == [("yan", 4.0, 0.5)]

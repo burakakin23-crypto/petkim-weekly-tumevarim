@@ -59,6 +59,27 @@ def _hammadde(h, sayfalar, kolon, m):
     return sorted(out, key=lambda x: -(x["tutar"] or 0.0))
 
 
+# tesis bloklarında bölüm adları tesisten tesise yazımca farklı ("Fuels Cost" / "Fuels Costs"); anahtar sözcükle birleşir
+_BOLUM = {"raw material": "Hammadde", "fuel": "Yakıt", "packaging": "Ambalaj", "auxiliar": "Kimyasal", "utilit": "Utility"}
+
+
+def _tesisler(h, sayfalar, kolon):
+    from ..model_kod.tesis_oku import oku
+    if "M- OC" not in sayfalar:
+        return None
+    out = []
+    for t in oku(h, sayfalar["M- OC"], kolon, alim=sayfalar.get("M-Purchases")):
+        bol = {}
+        for st in t.satirlar:
+            ad = _BOLUM.get(next((k for k in _BOLUM if k in st.bolum.lower()), ""), st.bolum)
+            bol[ad] = bol.get(ad, 0.0) + st.tutar
+        kredi = sum(q * p for _, q, p in t.yan)
+        out.append({"ad": t.ad, "uretim": t.uretim, "bolumler": bol, "sabit": t.sabit, "kredi": kredi,
+                    "toplam": t.toplam, "birim": t.toplam / t.uretim if t.uretim else None,
+                    "tutarli": abs(t.yeniden_toplam() - t.toplam) <= 1e-6 * max(1.0, abs(t.toplam))})
+    return out
+
+
 def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg: dict) -> dict:
     m = cfg["motor"]
     pl = m["pl_sheet"]
@@ -116,6 +137,7 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
         elif liste:
             uretim[fab] = liste
     hammadde = _hammadde(h, sayfalar, kolon, m)
+    tesisler = _tesisler(h, sayfalar, kolon)
     get = lambda ad: next((r["lf"] for r in pl_rows if r["ad"] == ad), None)
     toplam_ciro = sum(u["ciro"] for g in uretim.values() for u in g) + sum(u["ciro"] for u in ticari)
     toplam_smm = sum(u["smm"] or 0.0 for g in uretim.values() for u in g) + sum(u["smm"] or 0.0 for u in ticari)
@@ -141,6 +163,8 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
         "ticari": sorted(ticari, key=lambda u: -abs(u["brut"] or 0.0)),
         "kopru": None,
         "hammadde": hammadde,
+        "tesisler": tesisler,
+        "tesis_not": "Kaynak: Motor A, M- OC tesis blokları. Her tesisin toplamı satırlarından yeniden kuruldu ve modelin toplamıyla karşılaştırıldı (tutarlılık sütunu). Yan ürün kredisi toplamdan düşülür. Bütçe kolonları henüz yok.",
         "hammadde_not": "Kaynak: Motor A, model stok sayfasının (M-Inv) hammadde blokları; tüketim ağırlıklı ortalama maliyetle değerlenir. Birim, modelin etiketidir; farklı birimlerdeki miktarlar toplanmaz. Doğal gaz ve elektrik gibi kalemlerde miktar büyüklüğü etiketle uyumsuz görünebilir: birim ekibe sorulacak (açık soru adayı). Bütçe kolonları henüz yok.",
         "ticari_not": "Kaynak: Motor A, M-PL Trade Goods bölümü ve ticari hesap sayfasının satış miktarları. Bütçe kolonları henüz yok.",
         "notlar": ["Kaynak: Motor A (Python yolu); Financial Results kullanılmadı.",
