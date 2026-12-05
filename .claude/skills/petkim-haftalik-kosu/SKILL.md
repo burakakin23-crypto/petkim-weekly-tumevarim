@@ -4,7 +4,7 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 ---
 # Petkim haftalık koşu
 
-**Durum: kısmi (04.12.2026).** Intake'in rol tanıması, Motor A ve köprü çalışır. Aşağıda "kurulmadı" yazan adım atlanmaz, yapılmış gibi de raporlanmaz: kullanıcıya o adımın henüz olmadığı söylenir. Kurallar `CLAUDE.md`'dedir; bu dosya yalnız sırayı tutar. Rakam yazılmaz.
+**Durum: kısmi (05.12.2026).** Intake'in rol tanıması, Motor A (Python yolu, #90) ve köprü çalışır. Aşağıda "kurulmadı" yazan adım atlanmaz, yapılmış gibi de raporlanmaz: kullanıcıya o adımın henüz olmadığı söylenir. Kurallar `CLAUDE.md`'dedir; bu dosya yalnız sırayı tutar. Rakam yazılmaz.
 
 ## 0. Girdileri al
 - Ekleri `_inputs/` altına kopyala; ham dosyalar değiştirilmez, commit edilmez. `python3 tools/guard.py index` çalıştır.
@@ -16,8 +16,9 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 - Kurulmadı: periyot okuma, bağlantı ve model kontrolleri, onay tablosu (Faz 2 adım 2.1'in kalanı).
 
 ## 2. Koşu
-- `python -m src.run _inputs --year Y --month M --version "<periyot ve versiyon>" --motor-a` → intake, Motor A, köprü; Excel `_runs/PETKIM_<YYYY-MM>_<versiyon>_run<n>/` altına yazılır. Motor A uzun sürer (döngü tam kapanana kadar).
+- `python -m src.run _inputs --year Y --month M --version "<periyot ve versiyon>" --motor-a` → intake, Motor A (Python yolu; model `.xlsx` olarak gerekir), köprü; Excel `_runs/PETKIM_<YYYY-MM>_<versiyon>_run<n>/` altına yazılır. LibreOffice yolu yalnız kontrol içindir: `--motor-a-yol libreoffice`.
 - Blocker varsa DUR ve göster. Aynı rolde iki dosya varsa hangisinin kullanılacağını SOR.
+- Bulunamayan değer (#91): girdisi pakette olmayan dış kitap Blocker'dır (`py_bagsiz_dis_baglanti`, `py_dis_onbellek`). Kitabı pakete eklemeyi ya da kabul listesine (`config/engine_a.yaml › kabul_edilen_dis_kitaplar`) almayı kullanıcıya SOR; listeye kendin ekleme. Boş kaynak hücre, hesaplanmayan ad ve döngüsel başvuru Warning'dir; sayısıyla raporla.
 - Kurulmadı: Motor B (2.4), hakem (2.5), intake onay tablosu.
 
 ## 3. Hakem ve bağımsız not

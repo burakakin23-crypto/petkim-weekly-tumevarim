@@ -13,3 +13,7 @@ stall_rounds: 3
 blocking_pairs: [prodcost_copy_area_m]
 # Girdi dosyalarının değerleri bu sayfalardaki bağlantı hücrelerine yazılır (modelin dış bağlantıları).
 input_sheets: [M-Purchases, M-Op Inputs, M-Traded G.Inputs]
+# Kullanıcı kararı (05.12.2026, #91): girdisi pakette olmayan (bağlanmamış) dış kitap Blocker'dır.
+# Kullanıcının kabul ettiği kitaplar buraya dosya adının bir parçası olarak yazılır; bu kitaplar Warning olur.
+# Liste kullanıcıdan gelir; Claude kendisi eklemez. Boş liste = bağlanmamış her dış kitap Blocker.
+kabul_edilen_dis_kitaplar: []
