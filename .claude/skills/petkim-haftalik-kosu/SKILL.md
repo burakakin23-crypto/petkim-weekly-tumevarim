@@ -31,13 +31,16 @@ Ana oturum komutları DOĞRUDAN çalıştırır. Sorular kullanıcıya AskUserQu
 - Bulgular: `dongu_kapanmadi` üretim maliyetinde Blocker, diğer döngülerde Warning. `F3_model_baglantisi` → result'ın gördüğü model değeri Motor A'dan farklı: model hatası adayı; düzeltilmez, kullanıcıya ve ekibe bildirilir (İlke 4).
 - Köprü: `aciklanamayan_fark` Blocker'dır; teslim edilmez.
 - Kurulmadı: Motor B (2.4), hakem (2.5).
+- **Python yolu (gece dalı denemesi; kullanıcı kararına kadar seçenek, varsayılan değil):** `python -m src.engine_a.py_motor --model <model.xlsx> --year Y --month M --source <girdi> …`. LibreOffice'siz; run3'te P&L satır satır kayıtlı modelle aynı. Bulguları: `py_bagsiz_dis_baglanti` (girdisi pakette olmayan kitap), `py_karma_girdi_formulu` (girdi bağlantısı + elle işlem; LibreOffice yolu bu hücreleri güncellemez), `py_istisna` (Blocker). Hangi yolun koşu yolu olacağı ve bu bulguların sınıfı kullanıcı kararıdır; karar gelmeden iki yolun sonucu farklıysa SOR.
+- Regresyon (kod değişikliğinden sonra): `python -m src.engine_a.sinav --model … --source … --year Y --month M` – iki yolu bozuk girdi kopyasıyla kıyaslar (kopya `_staging/`'de).
 
 ## 4. Bağımsız not
 - `petkim-bagimsiz-not` ajanını yalnız koşu klasörünün yoluyla çağır; koşunun bağlamını verme. Not `_runs/<koşu>/bagimsiz_not.md`'ye yazılır.
 - DİKKAT maddelerini ve soru adaylarını kullanıcıya göster; aday soru ancak kullanıcı onaylarsa `ACIK_SORULAR.md`'ye (rakamsız) girer.
 
 ## 5. Teslim ve kayıt
-- `_runs/<koşu>/<koşu>.xlsx` dosyasını SendUserFile (display attach) ile ver. Pano kurulunca pano da verilir.
+- `_runs/<koşu>/<koşu>.xlsx` dosyasını SendUserFile (display attach) ile ver.
+- Pano (gece dalı denemesi): `python -m src.outputs.pano_motor --model … --source … --year Y --month M --version "<periyot> <versiyon>" --out _runs/<koşu>/pano.html` → SendUserFile (display render). Sekmeler: P&L, üretim satışı, hammadde, tesis maliyeti, ticari, bulgular. Ürün grupları modelin fabrika başlıklarıdır; bütçe kolonları bütçe girdisi gelene kadar boş. Teslimden önce ekran görüntüsüyle bak (konsol hatası yok).
 - Kullanıcıya kısa özet: intake, Motor A (tur, açık hücre), köprü (açıklanamayan kalan), F3 adayları, açık sorular. Rakam yalnız dosyada.
 - Koşuyu `KARAR_GUNLUGU.md`'ye rakamsız yaz; yeni soruları `ACIK_SORULAR.md`'ye ekle (Petkim ekibine sorulacaksa işaretle). Commit + push (guard çalışır).
 - Hatırlat: "Dosyayı indirip şirket klasörüne kaydedin – oturum geçicidir."
