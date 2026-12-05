@@ -32,6 +32,25 @@ class Satir:
     fiyat: float
     kaynak: str          # kimyasal / ambalaj / stok / yok
     tutar: float
+    miktar_kaynagi: str = ""   # tüketim çarpanlarının kaynağı: girdi / model_hucresi (bkz. zincir_kaynagi)
+
+
+def zincir_kaynagi(S: dict, sheet: str, ref: str, girdi_kitaplari=("33",), derinlik: int = 12) -> str:
+    """Tek başvuruluk zinciri izler (='Sayfa'!Hücre → …): girdi kitabına ulaşırsa 'girdi';
+    formülsüz değerde biterse 'model_hucresi' (modelde elle yazılmış); başka formülde biterse 'model_formulu'."""
+    for _ in range(derinlik):
+        f = S.get(sheet, {}).get(ref, (None, None))[0]
+        if not isinstance(f, str):
+            return "model_hucresi"
+        m = re.fullmatch(r"='?\[(\d+)\][^!]+'?!\$?[A-Z]+\$?\d+", f)
+        if m:
+            return "girdi" if m.group(1) in girdi_kitaplari else "dis_kitap"
+        m = re.fullmatch(r"=(?:'((?:[^']|'')+)'!|([A-Za-z][\w\- ]*)!)?\$?([A-Z]+)\$?(\d+)", f)
+        if not m:
+            return "model_formulu"
+        sheet = (m.group(1) or m.group(2) or sheet).replace("''", "'")
+        ref = m.group(3) + m.group(4)
+    return "model_formulu"
 
 
 @dataclass
@@ -66,7 +85,8 @@ def _ad_listesi(cells, r1, r2):
             if re.fullmatch(r"D\d+", k) and r1 <= int(k[1:]) <= r2 and isinstance(v, str) and v.strip()}
 
 
-def oku(h, cells: dict, kolon: str, sheet: str = "M- OC", alim: dict | None = None) -> list[TesisOku]:
+def oku(h, cells: dict, kolon: str, sheet: str = "M- OC", alim: dict | None = None,
+        sayfalar: dict | None = None) -> list[TesisOku]:
     """alim: M-Purchases hücreleri; verilirse zincirli fiyatın hangi kaynaktan geldiği ada göre çözülür
     (formülün kendi aralıkları: kimyasal ve ambalaj ad listeleri)."""
     val = lambda r: h.cell(sheet, f"{kolon}{r}")
@@ -118,8 +138,15 @@ def oku(h, cells: dict, kolon: str, sheet: str = "M- OC", alim: dict | None = No
                     if len(ar) >= 2:
                         kim, amb = _ad_listesi(alim, *ar[0]), _ad_listesi(alim, *ar[1])
                         kaynak = "kimyasal" if kalem in kim else "ambalaj" if kalem in amb else "stok"
+                mk = ""
+                if sayfalar is not None:
+                    tf = form(tuk_r)
+                    op = re.fullmatch(rf"=\s*{kolon}\$?(\d+)\s*\*\s*{kolon}\$?(\d+)\s*", tf)
+                    if op:
+                        ks = {zincir_kaynagi(sayfalar, sheet, f"{kolon}{x}") for x in op.groups()}
+                        mk = "girdi" if ks == {"girdi"} else "model_hucresi" if "model_hucresi" in ks else "model_formulu"
                 ts.satirlar.append(Satir(kalem, lab, tuk, tuk / ts.uretim if ts.uretim else 0.0,
                                          _sayi(fiyat) if not isinstance(fiyat, XErr) else 0.0, kaynak,
-                                         _sayi(val(cr))))
+                                         _sayi(val(cr)), mk))
         out.append(ts)
     return out

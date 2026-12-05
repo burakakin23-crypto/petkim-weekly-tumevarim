@@ -85,7 +85,7 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
     CP, OP, I, OC = S["M-CP"], S["M-Op Inputs"], S["M-Inv"], S["M- OC"]
     lab = lambda D, r: " ".join(str(D.get(f"D{r}", (None, ""))[1] or "").split())
     bulgu = []
-    tesisler = {t.ad: t for t in oku(h, OC, K, alim=S.get("M-Purchases"))}
+    tesisler = {t.ad: t for t in oku(h, OC, K, alim=S.get("M-Purchases"), sayfalar=S)}
     pcu_row = {}
     for tr in sorted(int(k[1:]) for k, (f, v) in OC.items() if re.fullmatch(r"D\d+", k) and v == "Total Production Cost"):
         m = re.search(rf"{K}(\d+)\s*/\s*{K}(\d+)", OC.get(f"{K}{tr + 2}", (None,))[0] or "")
@@ -148,7 +148,9 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
         "stok_paydasi_sifir": sum(1 for v in stok.values() if not (v[0] + v[2] + v[3])),
         "m_cp_disi_yan_urun": sum(1 for t in tesisler.values() for y, q, p in t.yan if y and y not in kalem and q),
         # elle denklemlerin girdisi olup hâlâ model hücresinden okunanlar (iskele; "modelsiz" ancak bunlar sıfırken)
-        "model_hucresi_tuketim_miktari": sum(1 for t in tesisler.values() for s_ in t.satirlar if s_.tuketim),
+        "tuketim_miktari_girdiden": sum(1 for t in tesisler.values() for s_ in t.satirlar if s_.tuketim and s_.miktar_kaynagi == "girdi"),
+        "model_hucresi_tuketim_miktari": sum(1 for t in tesisler.values() for s_ in t.satirlar
+                                             if s_.tuketim and s_.miktar_kaynagi != "girdi"),
         "model_hucresi_sabit_fiyatli_tutar": sum(1 for t in tesisler.values() for s_ in t.satirlar if s_.kaynak != "stok" and s_.tutar),
         "model_hucresi_sabit_gider": sum(1 for t in tesisler.values() if t.sabit),
         "model_hucresi_yan_urun_miktari": sum(1 for t in tesisler.values() for y, q, p in t.yan if q),

@@ -24,3 +24,12 @@ def test_tesis_toplami_satirlardan_kurulur():
     assert abs(t[0].yeniden_toplam() - t[0].toplam) < 1e-12
     st = t[0].satirlar[0]
     assert st.kalem == "ham" and st.katsayi == 2.0 and st.fiyat == 3.0 and t[0].sabit == 7.0 and t[0].yan == [("yan", 4.0, 0.5)]
+
+
+def test_zincir_kaynagi():
+    from src.model_kod.tesis_oku import zincir_kaynagi
+    s = {"A": {"V1": ("='B'!V5", None), "V2": (None, 3.0), "V3": ("=V1*2", None)},
+         "B": {"V5": ("='[33]G'!V5", 1.0)}}
+    assert zincir_kaynagi(s, "A", "V1") == "girdi"
+    assert zincir_kaynagi(s, "A", "V2") == "model_hucresi"
+    assert zincir_kaynagi(s, "A", "V3") == "model_formulu"
