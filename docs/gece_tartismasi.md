@@ -1224,7 +1224,7 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
   - `elle_kontrol.ebitda_koprusu`; gerçek pakette `kanit` komutuyla ölçülüyor.
 - Bütün testler geçiyor.
 
-### Tur 36 – 05:12 – Moderatör
+### Tur 36 – 05:04 – Moderatör
 
 **Bulgular (eleştirmen + dosyadaki turlar)**
 - H1 hipotez (dondurma kodu/testi repoda yok); H2 süre nedeni olarak çürütüldü; H3 sentetikte kanıtlı, gerçek modelde Veri log'u; H4 araç var, gerçek sonuç repoda yok; H5 kodda var (`recalc.py`, otomatik hesap kapalı), süre ölçümü repoda yok.
