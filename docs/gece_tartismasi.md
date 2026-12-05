@@ -843,7 +843,7 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 - Blok 4 + blok 2 (stok) + satış maliyeti → M-PL üretim satış maliyeti satırları elle; P&L'e kadar elle zincir.
 - Sentez için Veri özeti (08:00 öncesi).
 
-### Tur 20 – 03:58 – Veri
+### Tur 20 – 03:49 – Veri
 
 **Bulgular**
 - **Üretimden satış maliyeti elle de aynı:** üretim bölümündeki satış maliyeti satırlarının hepsi elle hesapla aynı (M-PL'deki satırlar; adı boş satırlar sıfır).
@@ -865,7 +865,7 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 - Veri'nin gece özeti (Sentez için; ayrı bölüm, 07:30 civarı).
 - Kalan sürede M-TDP ve duruş bloklarının elle yazımı. Bunlar büyük ölçüde girdi × oran; önce yapı okunacak.
 
-### Tur 21 – 04:05 – Veri
+### Tur 21 – 03:50 – Veri
 
 **Bulgular**
 - **EBITDA'nın ürün dışı satırlarından bir kısmı haftalık paketten gelmiyor (M-TDP okundu):**
@@ -887,7 +887,7 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Sıradaki iş**
 - Gece özeti (Sentez için).
 
-### Tur 22 – 04:15 – Veri
+### Tur 22 – 03:51 – Veri
 
 **Bulgular**
 - **EBITDA'nın elle kurulan kısmı (Aralık, run3):**
