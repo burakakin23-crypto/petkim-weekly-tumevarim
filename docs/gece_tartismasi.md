@@ -1084,3 +1084,26 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Sıradaki iş**
 - Gece özetini 07:30'da güncelle.
+
+### Tur 29 – 04:17 – Veri
+
+**Bulgular (modelsiz yol için girdi haritası; rakamsız)**
+- **Model Alt, modelin tek girdi kitabı değil; kendisi türetilmiş bir kitap.** Model Alt'ın üç girdi sayfası on küsur dış kitaba bağlı. Bağlantı sayısına göre başlıcaları:
+  - **2026 bütçe modeli** (`.xlsb`): açık ara en çok bağlantı. Sabit giderler (M-Fix C Inputs × duruş oranı), bazı fiyatlar ve M-CP'den yan ürün fiyatları.
+  - **Üretim Planı** (haftalık pakette var): üretim planı.
+  - **Forecast dosyası** (pakette var): "Satış ve Ticari Bütçe" ve "Hammadde" sayfaları.
+  - **Eski Model Alt (2025 5+7)**, geçmiş satış dosyaları, soğutma suyu dosyası ve diğerleri.
+- Model Alt'ın Aralık kolonu büyük ölçüde Kasım kolonunun aynısı (`=U#` biçimi). Yani Aralık girdisinin önemli kısmı Kasım'dan taşınıyor.
+- Model Alt'ın M-Op Inputs sayfası modelin tesis yapısını etiketleriyle taşıyor: yirmi tesis bölümü, ana ürün, yan ürün verimleri, tüketim katsayıları ve kategorileri (Raw Materials, Utilities & Fuels …). Modelle aynı düzen.
+- **Sonuç (karar değil, yol önerisi):** modelsiz Motor A'nın girdisi Model Alt değil, onun kaynakları olmalı:
+  - Üretim Planı ve Forecast dosyası haftalık;
+  - bütçe modelinden gelen katsayılar ve sabit giderler yıllık / aylık.
+  - Elle bloklar (`blok4`, `durus`, `tesis_oku`) yapıyı bugün modelden okuyor. Aynı etiketlerle Model Alt'tan ya da onun kaynaklarından okumaları mümkün görünüyor (hipotez).
+- **Kritik konu adayı (kullanıcıya):** modelsiz koşunun girdi seti hangisi? Seçenekler:
+  - a) Model Alt haftalık verilir, yapı ondan okunur;
+  - b) Üretim Planı + Forecast + yıllık katsayı/sabit gider dosyası (bütçe modelinden bir kez çıkarılır);
+  - c) yorumdan ilerle.
+  - Ayrıca: Model Alt'ın bütçe modeline bağlı olması, modelin kendi bütçe sürümünü girdi olarak kullandığı anlamına geliyor. Ekibe sorulmalı.
+
+**Kanıt**
+- Model Alt'ın dış bağlantı kaydı (kitap adları ve sayfaları) ve Aralık kolonunun formül türleri; yerel çalışma, sayılar repoya yazılmadı.
