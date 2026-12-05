@@ -266,6 +266,15 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
     r0, c0 = yer
     hesaplanamayan = 0
     for r in range(r0 + 2, maxr + 1):
+        for c in range(1, c0 + 1):                 # etiket kolonları da formülden hesaplanır (önbellek boş olabilir)
+            lr = f"{n2col(c)}{r}"
+            if cells.get(lr, (None,))[0]:
+                try:
+                    lv = h.cell(pl, lr)
+                except ValueError:                 # etiket hesaplanamazsa önbellekteki etiket kalır
+                    continue
+                if not isinstance(lv, XErr):
+                    rows[r - 1][c - 1] = lv
         ref = f"{n2col(c0 + 1)}{r}"
         if cells.get(ref, (None,))[0]:
             v = h.cell(pl, ref)
