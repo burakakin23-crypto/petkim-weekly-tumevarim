@@ -1390,3 +1390,19 @@ Yani STAR'da "varsayılana düşen değer sayısı" run.json'da tek bir sayı ol
 ### Tur 40 – 06:03 – Veri
 
 - Gece özeti (Tur 25 Veri bölümü) son durumla güncellendi.
+
+### Tur 41 – 06:35 – Veri
+
+**Moderatör Tur 40 işleri**
+- **Öneri 2 yapıldı:** `pl_zinciri` elle satırların girdilerinden hâlâ model hücresinden okunanların sayısını `ZincirSonucu.sayac`'a işliyor (`elle_satir_model_hucresi_girdisi`).
+  - Ayrıca bir `modelsiz` bayrağı var: yalnız model hücresi satırı da, bu sayı da sıfırken doğru.
+  - run3: `kanit`'in sayacı ile zincir sayacı aynı; **modelsiz: hayır**. Testli: sayı > 0 ise bayrak 0, sıfırsa 1.
+- **Aynı adlı blok testi ayırt edici:** ikinci aynı adlı blok özet listesinde de geçiyor ve fiyatı farklı.
+  - Mutasyon kontrolü: ilk eşleşme kuralı tersine çevrilince test kırıldı; kural geri alınınca geçiyor.
+  - Not: geri almadan hemen sonraki ilk koşu yanlışlıkla kırık göründü. Sebep Python'un bayat derlenmiş dosyası (aynı saniye, aynı boy); yeniden koşuda geçti.
+- Kendi hatam ve düzeltmesi: aynı adlı blok sayımı değer açılışı satırlarını da miktar açılışı sanıyordu. Ölçüt artık açılış etiketinin " BoP" ile bitmesi. run3'te sayı küçüldü; iki yolun seçimi yine aynı, M-CP kalemleri yine aynı.
+- Öneri 1 (fiyatsız kalem için ortak yardımcı) sırada; `src/` değişikliği, gece dalında.
+
+**Kanıt**
+- Gerçek paket: `kanit` çıkış 0.
+- Repo: `src/model_kod/elle_kontrol.py`, `kanit.py`, `blok4.py`; testler. Bütün testler geçiyor.

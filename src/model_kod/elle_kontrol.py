@@ -169,6 +169,11 @@ def pl_zinciri(kopru: dict):
     satirlar = [PLSatiri(ad, Deger(v, ELLE, "elle blok")) for ad, v in kopru["elle"].items()]
     satirlar += [PLSatiri(ad, Deger(v, MODEL_HUCRESI, "M-PL")) for ad, v in kopru["model"].items()]
     sonuc = pl_zincir(satirlar)
+    # elle satırların girdilerinden hâlâ model hücresinden okunanların sayısı (yapısal kapının ölçüsü):
+    # "modelsiz" ancak hem model_hucresi satırı hem bu sayı sıfırken söylenebilir
+    mhg = sum((kopru.get("model_hucresi_girdi") or {}).values())
+    sonuc.sayac["elle_satir_model_hucresi_girdisi"] = mhg
+    sonuc.sayac["modelsiz"] = int(sonuc.sayac.get(MODEL_HUCRESI, 0) == 0 and mhg == 0)
     referans = {ad: v for ad, v in kopru["model"].items()}
     referans.update(kopru.get("referans_elle", {}))
     bulgu = kiyas(sonuc, referans, tol=1e-6 * max(1.0, abs(kopru["ebitda"])))

@@ -104,3 +104,13 @@ def test_ebitda_koprusu_fiyatli_urun_listelenmez(monkeypatch):
     monkeypatch.setattr(elle_kontrol.blok4, "stok_fiyati", lambda a, g, pcu: {"A": ua, "B": 0.0}.get(a))
     k = elle_kontrol.ebitda_koprusu(h, S, "V", ["U"])
     assert k["fiyatsiz_urun"] == [] and k["kalan_sifir"]
+
+
+def test_pl_zinciri_model_hucresi_girdisi_sayilir():
+    kopru = {"elle": {"gelir": 10.0}, "model": {}, "referans_elle": {"gelir": 10.0}, "ebitda": 10.0,
+             "model_hucresi_girdi": {"model_hucresi_sabit_gider": 3}}
+    sonuc, _ = elle_kontrol.pl_zinciri(kopru)
+    assert sonuc.sayac["elle_satir_model_hucresi_girdisi"] == 3 and sonuc.sayac["modelsiz"] == 0
+    kopru["model_hucresi_girdi"] = {}
+    sonuc, _ = elle_kontrol.pl_zinciri(kopru)
+    assert sonuc.sayac["modelsiz"] == 1

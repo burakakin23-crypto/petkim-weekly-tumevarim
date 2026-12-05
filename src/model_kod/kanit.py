@@ -54,7 +54,9 @@ def main(argv=None) -> int:
         print(f"EBITDA köprüsü: elle = model {sum(k['elle_model_ile_esit'].values())}/{len(k['elle'])}, kalan sıfır: {k['kalan_sifir']}")
         kb = sum(1 for b in bulgu if b.severity == "Blocker")
         print(f"Kaynak sayacı: {z.sayac}; kıyas Blocker {kb}")
-        print(f"Elle satırların model hücresi girdileri: {sum(k['model_hucresi_girdi'].values())} ({len(k['model_hucresi_girdi'])} kategori)")
+        mh = sum(k["model_hucresi_girdi"].values())
+        print(f"Elle satırların model hücresi girdileri: {mh} ({len(k['model_hucresi_girdi'])} kategori); "
+              f"zincir sayacıyla aynı: {z.sayac.get('elle_satir_model_hucresi_girdisi') == mh}; modelsiz: {bool(z.sayac.get('modelsiz'))}")
         if k["fiyatsiz_urun"]:
             print(f"Stok fiyatı olmayan satışlı ürün: {len(k['fiyatsiz_urun'])} – {', '.join(k['fiyatsiz_urun'][:10])}")
         ok &= k["kalan_sifir"] and all(k["elle_model_ile_esit"].values()) and kb == 0 and not k["fiyatsiz_urun"]

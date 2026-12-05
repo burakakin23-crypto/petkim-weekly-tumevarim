@@ -110,7 +110,8 @@ def okuyucu_girdileri(h, S: dict, K: str) -> Girdiler:
     adlar_ = {}
     for k_, (f_, v_) in I.items():
         m_ = re.fullmatch(rf"{K}(\d+)", k_)
-        if m_ and isinstance(f_, str) and f_.startswith(f"=IF({K}$5 = ForecastStartPeriod"):
+        if (m_ and isinstance(f_, str) and f_.startswith(f"=IF({K}$5 = ForecastStartPeriod")
+                and lab(I, int(m_.group(1))).endswith(" BoP")):       # miktar açılışı (değer açılışı aynı formülle başlar)
             hd_ = int(m_.group(1)) - OFS["bop"]
             adlar_.setdefault(lab(I, hd_ + OFS["open"]), []).append(hd_)
     cift_ad = {a: v for a, v in adlar_.items() if len(v) > 1}

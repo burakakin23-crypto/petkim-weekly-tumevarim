@@ -35,7 +35,7 @@ def _model():
     oc = {"D1": (None, "P Production"), "D2": (None, "R Consumption"), "D3": (None, "R Consumption & Sales Cost per Unit"),
           "D5": (None, "Raw Material Cost"), "D6": (None, "Fixed Costs"), "D7": (None, "By Product Cost"),
           "D43": (None, "Y"), "D20": (None, "Total Production Cost"), "D22": (None, "Production Cost per Unit")}
-    inv = {"D105": (None, "R"), "F105": (None, 4.0), "G105": (None, 40.0), "D30": (None, "R Consumption & Sales Cost per Unit")}
+    inv = {"D105": (None, "R"), "D109": (None, "R BoP"), "F105": (None, 4.0), "G105": (None, 40.0), "D30": (None, "R Consumption & Sales Cost per Unit")}
     cp = {"D16": (None, "P")}
     for K, o in (("U", "T"), ("V", "U")):
         a, b, c = _kolon(K, o)
@@ -90,13 +90,26 @@ def test_zincir_devri_ayirt_edici():
 def test_ayni_adli_iki_stok_blogu_ilk_eslesme():
     h, S = _model()
     inv = S["M-Inv"]
-    # aynı adla ikinci blok (ör. yan ürün bloğu); modelin özet listesi ilk bloğu gösteriyor
-    inv["D205"] = (None, "R")
+    # aynı adla ikinci blok, özet listesinde de geçiyor (satır 31) ve fiyatı farklı; model ilk eşleşmeyi (satır 30) kullanır
+    inv["D205"], inv["F205"], inv["G205"] = (None, "R"), (None, 1.0), (None, 61.0)
+    inv["D209"] = (None, "R BoP")
+    inv["D31"] = (None, "R Consumption & Sales Cost per Unit")
     for K, o in (("U", "T"), ("V", "U")):
         inv[f"{K}209"] = (f"=IF({K}$5 = ForecastStartPeriod,$F205,{o}214)", None)
+        inv[f"{K}210"], inv[f"{K}211"], inv[f"{K}212"], inv[f"{K}213"] = (None, 0.0), (None, 1.0), (None, 0.0), (None, 0.0)
+        inv[f"{K}214"] = (f"=SUM({K}209:{K}211)-SUM({K}212:{K}213)", None)
+        inv[f"{K}218"], inv[f"{K}219"] = (None, 0.0), (None, 83.0)
+        inv[f"{K}220"] = (f"=IFERROR(SUM({K}224:{K}226)/SUM({K}209:{K}211),)", None)
+        inv[f"{K}224"] = (f"=IF({K}$5 = ForecastStartPeriod,$G205,{o}229)", None)
+        inv[f"{K}225"], inv[f"{K}226"] = (f"={K}218*{K}210", None), (f"={K}219*{K}211", None)
+        inv[f"{K}229"] = (f"=SUM({K}224:{K}226)", None)
+        inv[f"{K}31"] = (f"={K}220", None)
     h2 = Hesapci(S, list(S))
     h2.adlar["ForecastStartPeriod"] = 1.0
-    g = blok4.okuyucu_girdileri(h2, S, "V")
+    g = blok4.okuyucu_girdileri(h2, S, "U")
     assert g.blok["R"] == 100 and g.sayac["ayni_adli_stok_blogu"] == 1
+    pcu, x, tur, bl = blok4.coz(g)
+    assert abs(pcu["P"] - h2.cell("M- OC", "U22")) < 1e-9          # model de ilk bloğun fiyatını kullanıyor
+    assert abs(pcu["P"] - (10 * (40 + 72) / 10 + 10) / 5) < 1e-9
     sonuc = blok4.coz_zincir(h2, S, ["U", "V"])
-    assert all(x[3].blok["R"] == 100 for x in sonuc)
+    assert all(x_[3].blok["R"] == 100 for x_ in sonuc)
