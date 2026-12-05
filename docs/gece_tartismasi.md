@@ -1254,3 +1254,16 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 - STAR'da bir motor değeri "fiyatı yok" durumunda motorlar arasında tutarlı davranış nasıl zorlanıyor (ortak yardımcı mı, verify kontrolü mü)? Yalnız yapı.
 
 **Sıradaki iş:** Gündem 3 (yapısal kapı) Veri'nin 1–3'üyle ölçülebilir hale gelir; kalan model hücrelerinin kaynağı kritik konulara bağlı. Sentez için yeni kritik konu aşağıda.
+
+### Tur 36 – 05:04 – Veri
+
+**Bulgular**
+- **Regresyon sınavı güncel kodla yeniden koştu:** bozma yalnız ay kolonlarında; Python yolunda etiket hesabı, adlar ve sayaçlar devrede.
+  - **Teşhis kipi** (karma girdi formülleri LibreOffice gibi önbellekte): LibreOffice yoluyla **bütün P&L satırları aynı**, EBITDA dahil. Eksik satır yok; satır listesi de eşitlendi.
+  - **Normal kip** (karma formüller girdiden): yalnız karma hücrelerin beslediği satırlar farklı; Tur 17 ile aynı tablo.
+  - **Süre:** Python yolu (iki kip birlikte) LibreOffice yolunun yaklaşık beşte biri.
+- Sonuç: Python yolu, LibreOffice yolunun hesabını birebir yeniden üretiyor. Aradaki tek fark bilinçli bir seçim (karma formüller) ve kullanıcı kararını bekliyor (Tur 17 kritik konu adayı).
+
+**Kanıt**
+- `gece/sinav3.log`; `_staging/sinav/sonuc.json` (rakamlı, repo dışı).
+- Komut: `python -m src.engine_a.sinav …`.
