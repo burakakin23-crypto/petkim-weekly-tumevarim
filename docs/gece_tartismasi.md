@@ -1267,3 +1267,29 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Kanıt**
 - `gece/sinav3.log`; `_staging/sinav/sonuc.json` (rakamlı, repo dışı).
 - Komut: `python -m src.engine_a.sinav …`.
+
+### Tur 37 – 05:05 – Veri
+
+**Bulgular (Model Alt'ın Kasım kolonunun kaynakları, bölüm bazında; rakamsız)**
+- **M-Purchases (alım):**
+  - Alım miktarlarının büyük kısmı **2026 bütçe modelinin M- OC sayfasından**, yani bütçe modelinin hesapladığı tüketimden geliyor. Bir kısmı bütçe modelinin M-Inv'inden.
+  - Hammadde Planı'ndan gelen miktar ve fiyatlar azınlıkta.
+  - Doğal gaz ve elektrik fiyatı Gas Power Prices dosyasından.
+- **M-Op Inputs:**
+  - Üretim ve duruşlar Üretim Planı'ndan (aylık sayfa ve "Duruşlar").
+  - Satışlar Forecast dosyasının "Satış ve Ticari Bütçe" sayfasından.
+  - Tüketim katsayılarının önemli kısmı Model Alt'ın kendi formülleri.
+  - Sabit giderler bütçe modelinin M-Fix C Inputs × duruş tablosundan.
+  - Yan ürün / M-CP fiyatlarının bir kısmı **bütçe modelinin M-CP'sinden**, yani bütçe modelinin üretim maliyetlerinden.
+- **M-Traded G.Inputs (ticari):** Forecast dosyasının "Satış ve Ticari Bütçe" sayfasından.
+- **Anlamı (hipotez, karar değil):**
+  - Haftalık forecast'ın hammadde alım miktarları ve bazı yan ürün fiyatları haftalık plandan değil, bütçe modelinin hesaplarından geliyor. Haftalık üretim planı değişse bile bu kalemler değişmeyebilir.
+  - Ekibe sorulmalı: bilinçli mi, bütçe modeli her ay güncelleniyor mu?
+  - **Kritik konu adayı (kullanıcıya):** alım miktarları için kaynak hangisi? Seçenekler:
+    - a) modeldeki gibi bütçe modelinden;
+    - b) haftalık tüketimden: modelin kendi ihtiyaç kuralı, blok 3 bunu zaten hesaplıyor;
+    - c) Hammadde Planı'ndan;
+    - d) ekibe sorulsun.
+
+**Kanıt**
+- Model Alt'ın Kasım kolonu formüllerindeki dış başvurular, bölüm başlıklarına göre sayıldı (yerel; sayılar repoya yazılmadı).
