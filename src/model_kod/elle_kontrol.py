@@ -33,7 +33,7 @@ def kontrol(h, S: dict, K: str, tol: float = 1e-3) -> list[dict]:
             kop[a] = _num(h.cell("M-CP", f"{K}{r}"))
     e = sum(1 for a, v in kop.items() if abs(x[a] - v) <= tol)
     out.append({"blok": "Üretim maliyeti döngüsü (M-CP kalemleri)", "toplam": len(kop), "esit": e,
-                "not": bl or f"{tur} tur; tolerans modelinki", "bulgular": g.bulgular})
+                "not": bl or f"{tur} tur; tolerans modelinki", "bulgular": g.bulgular, "sayac": g.sayac})
     # üretimden satış maliyeti
     OC, PL = S["M- OC"], S["M-PL"]
     q = {}

@@ -80,6 +80,34 @@ def _tesisler(h, sayfalar, kolon):
     return out
 
 
+_ISKELE_AD = {
+    "tuketim_miktari_girdiden": "Tüketim miktarı – girdiden (Model Alt)",
+    "model_hucresi_tuketim_miktari": "Tüketim miktarı – model hücresi",
+    "yan_urun_miktari_girdiden": "Yan ürün miktarı – girdiden",
+    "model_hucresi_yan_urun_miktari": "Yan ürün miktarı – model hücresi",
+    "uretim_girdiden": "Tesis üretimi – girdiden",
+    "model_hucresi_uretim": "Tesis üretimi – model hücresi",
+    "model_hucresi_sabit_fiyatli_tutar": "Kimyasal / ambalaj tüketim tutarı – model hücresi",
+    "model_hucresi_sabit_gider": "Sabit gider – model hücresi",
+    "model_hucresi_m_cp_sabit_fiyat": "Döngü dışı fiyatlı M-CP kalemi – model hücresi",
+    "alim_girdiden": "Alım miktarı/fiyatı – girdiden",
+    "alim_elle_kuralla": "Alım miktarı – elle kural (ihtiyaç)",
+    "alim_model_hucresi": "Alım miktarı/fiyatı – model hücresi (devir, elle değer)",
+    "alim_bos_ya_da_diger": "Alım – boş satır",
+    "sabit_taninan": "M-CP sabit fiyat – tanınan biçim",
+    "sabit_taninmayan_formul": "M-CP sabit fiyat – tanınmayan biçim",
+    "stok_paydasi_sifir": "Hareketsiz stok bloğu",
+    "m_cp_disi_yan_urun": "M-CP dışı yan ürün",
+    "stok_blogu_olmayan_tuketim": "Stok bloğu olmayan tüketim",
+}
+
+
+def _iskele_etiketli(sayac):
+    if not sayac:
+        return None
+    return {_ISKELE_AD.get(k, k): v for k, v in sayac.items()}
+
+
 def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg: dict) -> dict:
     m = cfg["motor"]
     pl = m["pl_sheet"]
@@ -177,6 +205,7 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
         "hammadde": hammadde,
         "tesisler": tesisler,
         "dogrulama": dogrulama,
+        "iskele": _iskele_etiketli(next((d.get("sayac") for d in dogrulama if d.get("sayac")), None)),
         "kopru_elle": None if not kopru_elle else {
             "elle": [{"ad": k, "deger": v / 1e6, "esit": kopru_elle["elle_model_ile_esit"][k]} for k, v in kopru_elle["elle"].items()],
             "model": [{"ad": k, "deger": v / 1e6} for k, v in kopru_elle["model"].items() if v],
