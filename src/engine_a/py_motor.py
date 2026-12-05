@@ -151,15 +151,18 @@ def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall
     return h, acik, max_rounds, "tur sınırı"
 
 
-def run(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
-    """Her istisna Blocker olur; sonuç sözlüğü her durumda döner."""
+def run(model, year: int, month: int, config: dict | None = None, sources=(), log=None,
+        karma_girdiden: bool = True) -> dict:
+    """Her istisna Blocker olur; sonuç sözlüğü her durumda döner.
+    karma_girdiden=False yalnız teşhis içindir: karma girdi formülleri LibreOffice yolu gibi önbellekte kalır."""
     try:
-        return _run(model, year, month, config, sources, log)
+        return _run(model, year, month, config, sources, log, karma_girdiden)
     except Exception as e:                           # sessiz yarıda kalma yok
         return {"lines": [], "issues": [Issue(BLOCKER, "py_istisna", f"{type(e).__name__}: {e}")]}
 
 
-def _run(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
+def _run(model, year: int, month: int, config: dict | None = None, sources=(), log=None,
+         karma_girdiden: bool = True) -> dict:
     cfg = config or load_config()
     issues: list[Issue] = []
     model = Path(model)
@@ -214,6 +217,8 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
     from ..model_kod.hesapci import _YOK
 
     def dis(n, sayfa, hucre):
+        if not karma_girdiden:
+            return _YOK
         d = es.get(n)
         if d is None or sayfa not in degerler.get(d, {}):
             return _YOK

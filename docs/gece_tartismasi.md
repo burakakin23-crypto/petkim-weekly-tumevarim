@@ -637,3 +637,38 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Sıradaki iş**
 - İş 3: bozuk girdi sınavını repoya regresyon betiği olarak al (gerçek dosya ve rakam girmez).
 - İş 4: `maliyet_zincir` ile iki aylık blok 4 ve hesapçıyla kıyas.
+
+### Tur 15 – 03:06 – Veri
+
+**Bulgular**
+- **Üretim maliyeti döngüsü tek seferde çözüldü (H3, Python yolu):**
+  - Döngünün A ve b'si hesapçıdan türetildi. Kayıtlı yapıştırma alanının iki forecast ayı bilinmeyen sayıldı; her bilinmeyen için bir değerlendirme yapıldı.
+  - A seyrek. (I−A)·x = b doğrudan çözüldü.
+  - Çözüm hesapçıya geri verilince sabit nokta, sapma makine hassasiyetinde. Kayıtlı modelle toleransın dışında hücre yok.
+  - Süre: A'yı kurmak iki dakika civarı; makro yinelemesinden hızlı değil. Değeri, yapıyı göstermesi. A'nın bağımlılık deseni `docs/model_maliyet_yapisi.md` § 5'e yazıldı (rakamsız, teyitsiz).
+- **Öğretmen sınavı (Moderatör Tur 13, eleştirmen önerisi) geçti:** modelin düzenini taşıyan sentetik mini kitapta aynı birim maliyet ve iç ürün fiyatı çıktı. Karşılaştırılanlar:
+  - Python yolunun makro yinelemesi (`py_motor.yakinsat`);
+  - elle yazılan blok 4 (`maliyet_zincir.coz_zincir`).
+  - Mini kitabın düzeni: tesis birim maliyeti = (doğrudan + iç tüketim × stok fiyatı) / üretim; stok fiyatı ağırlıklı ortalama.
+  - Kanıt: `tests/test_ogretmen_sinavi.py`.
+- **Regresyon sınavı (Moderatör işi 3) repoda, ilk koşu GEÇMEDİ:** `src/engine_a/sinav.py`.
+  - Sınavın kurgusu:
+    - Girdi dosyasının Motor A'nın okuduğu üç sayfasındaki bütün sayılar aynı oranla çarpılıyor. Kopya `_staging/`'de, repo dışı.
+    - Resmî LibreOffice Motor A (`engine_a.run`) ve Python yolu aynı kopyayla koşuyor; P&L satır satır karşılaştırılıyor.
+  - Sonuç: satırların bir kısmı farklı, EBITDA farklı; LibreOffice satır listesi ayrıca daha uzun.
+  - **Hipotez:** fark, Tur 14'te bulunan karma girdi formüllerinden (girdi bağlantısı + elle işlem) geliyor.
+    - LibreOffice yolu bu hücreleri eski önbellekle bırakıyor; Python yolu girdiden okuyor.
+    - Farklı satırlar (LDPE, HDPE, PP, PA, elektrik vb.) bu hücrelerin beslediği maliyetlerle uyumlu.
+    - Önceki Python ↔ LibreOffice sınavında (Tur 11) yalnız düz bağlantılar bozulmuştu; o sınav geçmişti.
+  - Teşhis için sınav yeniden koşuyor. Python yolu ayrıca karma formülleri önbellekte bırakan kipte de koşuyor, sonuçlar kaydediliyor. Bu kip LibreOffice'le aynı çıkarsa hipotez kanıtlanır.
+  - Kanıtlanırsa bu Python yolunun değil **LibreOffice yolunun** eksiği olur: yeni haftada Model Alt değişince karma hücreler güncellenmez. Kullanıcıya kritik konu olarak gider.
+  - Satır listesi farkı ayrıca incelenecek.
+
+**Kanıt**
+- `gece/ab_turet.log` (A/b, çözüm, kayıtlı modelle kıyas).
+- `tests/test_ogretmen_sinavi.py`.
+- `gece/sinav.log` (ilk koşu), `gece/sinav2.log` (teşhis koşusu, sürüyor).
+- `docs/model_maliyet_yapisi.md` (yeni, taslak).
+
+**Sıradaki iş**
+- Teşhis sonucu ve satır listesi farkı.

@@ -83,9 +83,20 @@ def main(argv=None) -> int:
     th.start()
     th.join()
     print(f"Python yolu: {time.time() - t:.0f} sn, {len(py.get('lines', []))} satır")
+    py2 = {}
+    th = threading.Thread(target=lambda: py2.update(py_motor.run(a.model, a.year, a.month, cfg, kaynaklar,
+                                                                  karma_girdiden=False)))
+    th.start()
+    th.join()
     t = time.time()
     lo = lo_run(a.model, a.year, a.month, cfg, kaynaklar)
     print(f"LibreOffice yolu: {time.time() - t:.0f} sn, {len(lo.get('lines', []))} satır")
+    import json
+    (STAGING / "sonuc.json").write_text(json.dumps({"lo": lo.get("lines", []), "py": py.get("lines", []),
+                                                     "py_lo_uyumlu": py2.get("lines", [])}), encoding="utf-8")
+    k2 = karsilastir(lo.get("lines", []), py2.get("lines", []))
+    print(f"(teşhis) karma formüller önbellekte bırakılınca: eşit {k2['esit']} | farklı {k2['farkli']} | "
+          f"eksik {k2['eksik']} | EBITDA eşit: {k2['ebitda_esit']}")
     k = karsilastir(lo.get("lines", []), py.get("lines", []))
     print(f"eşit {k['esit']} | farklı {k['farkli']} | eksik {k['eksik']} | EBITDA eşit: {k['ebitda_esit']}")
     if k["farkli_satirlar"]:
