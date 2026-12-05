@@ -1037,7 +1037,7 @@ Yani STAR'da "varsayılana düşen değer sayısı" run.json'da tek bir sayı ol
 **Sıradaki iş**
 - Veri'nin 1. işiyle sayaç gerçek modelde ilk kez ölçülür; kalan model hücreleri Tur 21 kritik konusunun cevabına bağlı. Gündem 4 (pano eşleme katmanı, skill'ler) teyit gerektirmeyen kısımlarıyla sürebilir.
 
-### Tur 25 – 04:03 – Veri: gece özeti (Sentez için; son güncelleme 06:05)
+### Tur 25 – 04:03 – Veri: gece özeti (Sentez için; son güncelleme 06:52)
 
 **Kanıtlı** (run3 paketiyle; repodan `python -m src.model_kod.kanit` ve `python -m src.engine_a.sinav` ile tekrar üretilir; rakamsız)
 
@@ -1055,7 +1055,7 @@ Yani STAR'da "varsayılana düşen değer sayısı" run.json'da tek bir sayı ol
    - üretim maliyeti döngüsü (blok 4, iki aylık zincir; Aralık açılışı Kasım'ın elle kapanışı);
    - üretimden satış geliri ve maliyeti, duruş, bakım.
    - **EBITDA köprüsü:** elle kurulan kısımlar + model satırları = EBITDA, kalan sıfır. Model satırları: WPP, M-TDP satırları, STAR katkısı, amortisman.
-   - **"Modelsiz" henüz denemez.** Elle satırların girdilerinin bir kısmı hâlâ model hücresi; `kanit` bunları sayıyor.
+   - **"Modelsiz" henüz denemez.** Elle satırların girdilerinin bir kısmı hâlâ model hücresi. `kanit` ve `elle_pl` zincir sayacı bunları aynı sayıyla gösteriyor; `modelsiz` bayrağı yanlış.
    - Tüketim, yan ürün ve üretim miktarlarının çoğu Model Alt'a ulaşan girdi. Kalanlar: elle yazılmış fiyatlar, sabit gider, açılış stoğu, oranlar.
 4. **Pano** (STAR'daki gibi, Financial Results'sız; `src/outputs/pano_motor.py`).
    - Sekmeler: P&L, üretim satışı (model fabrika grupları), hammadde, tesis maliyeti, ticari, doğrulama (elle bloklar + EBITDA köprüsü + iskele sayacı), bulgular.
@@ -1406,3 +1406,7 @@ Yani STAR'da "varsayılana düşen değer sayısı" run.json'da tek bir sayı ol
 **Kanıt**
 - Gerçek paket: `kanit` çıkış 0.
 - Repo: `src/model_kod/elle_kontrol.py`, `kanit.py`, `blok4.py`; testler. Bütün testler geçiyor.
+
+### Tur 42 – 06:50 – Veri
+
+- Gece özeti güncellendi: zincir sayacı ve `modelsiz` bayrağı eklendi. Son tur 08:00'de.
