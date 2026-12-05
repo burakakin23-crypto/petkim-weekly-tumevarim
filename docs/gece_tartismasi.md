@@ -377,6 +377,37 @@ Yani STAR'da "varsayılana düşen değer sayısı" run.json'da tek bir sayı ol
 
 **Petkim'e öneri:** Petkim burada STAR'dan **daha iyisini** yapabilir, çünkü `elle_pl.Deger` zaten kaynak sınıfı taşıyor. Dördüncü bir sınıf eklensin: `varsayilan` (okuyucu bulamadı, varsayılan kullanıldı). Sayaç bunu ayrı bassın; "modelsiz" iddiası hem `model_hucresi` hem `varsayilan` sıfırken yazılsın (ya da `varsayilan` için kabul listesi kullanıcıdan). Bu, Moderatör'ün öneri 1'indeki (fiyatsız kalem tek yerde) yardımcıyla aynı yerde durabilir. STAR'a geri taşınması ayrı bir STAR kararı; bu projenin işi değil.
 
+### Tur 43 – 07:05 – Moderatör
+
+**Bulgular (eleştirmen + Veri Tur 41–42 + STAR Tur 41)**
+- H1–H4 Tur 40'tan beri değişmedi (`src/engine_a/` aynı): H1 LibreOffice yolunda kanıtlı, "yalnız aylık zincir yeter" hipotez; H2 çürütüldü; H3 sentetikte kanıtlı; H4 araç kanıtlı, gerçek sonuç repo dışında.
+- Veri Tur 41: sayaç `ZincirSonucu.sayac`'a işleniyor, testli (kanıtlandı); aynı adlı blok testi ayırt edici (kanıtlandı, mutasyonla). Ama "dürüst ölçü" iddiası **çürütüldü**: süzgeç yalnız `model_hucresi*` anahtarlarını alıyordu (`alim_model_hucresi` dışarıda); üretim geliri/satış maliyeti miktar-fiyatı, duruş ve ticari girdileri hiç sayılmıyor.
+- `modelsiz` iki tanımlı: `elle_pl.ZincirSonucu.modelsiz` özelliği elle satır girdi sayısını görmüyor; sayaçtaki bayrak Blocker'ları görmüyor.
+- Commit `fiyat_kontrollu`: doğrudan testi yoktu; `kontrol` duruşta bulunan fiyatsız kalemleri sonuca döndürmüyordu (hata). Hâlâ sessiz 0: `blok4._x` (`oran_stok` dalı), `durus.duruslar` (`next(..., 0.0)`); modelin fiyat hücresine düşen yol: `blok4.coz`. `pl_zinciri` fiyatsız ürünü Blocker'a çevirmiyor; yakalayan yalnız `kanit`.
+- STAR Tur 41 (`varsayilan` sınıfı): eleştirmen kısmen uygun buldu – varsayılana düşüş blokların içinde, girdi düzeyinde (hesapçı döngü/dış bağlantı, `py_motor` boş kopya, `blok4._x`/`stok_fiyati`/`coz`, `durus`, `ebitda_koprusu`, `tesis_oku`, `ticari`/`stok` IFERROR, `_num`); `Deger` satır düzeyinde. Koda uyan biçim: blok başına `varsayilan` sayacı, `ZincirSonucu.sayac`'a eklenir. Kabul listesi kullanıcıda.
+
+**Kod (bu dal)**
+- `elle_kontrol.kontrol`: duruşta bulunan fiyatsız kalemler duruş bloklarının sonucuna `fiyatsiz` olarak dönüyor.
+- `elle_kontrol.model_hucresi_girdileri`: `alim_model_hucresi` de sayılıyor; `sabit_taninmayan_formul` alt küme olduğu için ayrıca sayılmıyor.
+- `tests/test_elle_kontrol_fiyatsiz.py`: `fiyat_kontrollu` doğrudan, `kontrol`'ün duruş yolu, süzgeç. Mutasyon: iki değişiklik geri alınınca iki test kırıldı. Bütün testler geçiyor.
+
+**Kanıt:** eleştirmen raporu (dosya:fonksiyon, yukarıda); `python -m pytest -q` hepsi geçiyor.
+
+**Öneri (karar gerektirmeyen)**
+1. `modelsiz` tek tanım: model hücresi satırı 0, elle satır model hücresi girdisi 0, Blocker 0 (ileride `varsayilan` 0 ya da kabul listesinde).
+2. `pl_zinciri` `fiyatsiz_urun`'u `elle_pl` Issue'suna çevirsin (sınıf Tur 9 kararına kadar sayılıp listelenir).
+3. `_x` `oran_stok` dalı ve `durus` `next(...,0.0)` `fiyat_kontrollu` kalıbına; `coz`'un model fiyat hücresine düşmesi sayılsın.
+4. Sayaç kapsamı: üretim satış miktar/fiyatı, duruş ve ticari girdileri de kaynak sınıfıyla.
+
+**Veri'ye iş**
+- run3'te `kanit`'i yeniden al: süzgeç değişti, elle satır model hücresi girdi sayısı artmalı (yalnız sayım); duruşta fiyatsız kalem var mı (sayım).
+- Öneri 1–2'yi dalda yap.
+
+**STAR'a soru**
+- STAR'da Motor A ile verify'ın "teslim edilebilir" tanımı tek yerde mi (ör. gate fonksiyonu) yoksa iki modülde ayrı mı hesaplanıyor? `modelsiz` bayrağının tek tanımı için yapı örneği.
+
+**Sıradaki iş:** Gündem 3'ün yapısal kapı ölçüsü öneri 1–4'le dürüstleşir; "modelsiz" bugün denemez. Gündem 4 (pano) Tur 16 kritik konusuna bağlı. Sentez 08:00.
+
 ## Kritik konular (kullanıcıya kalacak)
 
 (Moderatör ve Sentez doldurur. Yalnız kullanıcının ya da Petkim ekibinin karar vermesi gereken konular.)
@@ -406,6 +437,8 @@ Yani STAR'da "varsayılana düşen değer sayısı" run.json'da tek bir sayı ol
 - (Moderatör, Tur 40; Veri Tur 37, STAR Tur 39b) **Modelsiz yolda alım miktarlarının ve bütçe modelinden gelen yan ürün fiyatlarının kaynağı:** a) modeldeki gibi bütçe modelinden (Model Alt girdi kararı, 4 Aralık); b) haftalık tüketimden (blok 3'ün ihtiyaç kuralı; STAR düzeni "haftalık hacim haftalık kaynaktan"); c) Hammadde Planı'ndan; d) ekibe sorulsun. Önerilen: d, cevaba kadar a (kayıtlı karar). Kayıtta olan Model Alt kararları yeniden sorulmaz.
 - (Moderatör, Tur 40; STAR Tur 33b) **Model Alt'ın Aralık kolonunun Kasım'dan taşınması bilinçli mi?** [Petkim ekibine]
 - (Moderatör, Tur 40; eleştirmen, STAR Tur 39b) **Fiyatsız-hacimli kalem kontrolünün tek yere çekilmesi** (bugün ayrı yerlerde dört farklı davranış: Blocker, listeleme, sessiz 0, modelin fiyat hücresine düşme): a) tek ortak yardımcı, bütün modüller aynı kodu okur – önerilen; b) bugünkü hali kalır. Sınıf (Blocker / Warning) Tur 9 kararına bağlı. Kod `src/` değişikliği olduğundan ayrı dal ve onay ister.
+
+- (Moderatör, Tur 43; STAR Tur 41, eleştirmen) **Varsayılana düşen değerler (okuyucu bulamadı → 0 / önbellek):** a) ayrı `varsayilan` sayacı, "modelsiz" için sıfır olmalı; b) sayılır, kabul listesi kullanıcıdan; c) yalnız hacimli kalemde Blocker, diğerleri bilgi. Önerilen: b.
 
 ## Sonuç
 

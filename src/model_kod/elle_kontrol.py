@@ -63,10 +63,14 @@ def kontrol(h, S: dict, K: str, tol: float = 1e-3) -> list[dict]:
                 "not": f"stok fiyatı olmayan satışlı ürün: {', '.join(fiyatsiz)}" if fiyatsiz else "", "bulgular": [],
                 "fiyatsiz": list(fiyatsiz)})
     if "M-Idle T & Maintanance S" in S:
+        n0 = len(fiyatsiz)
         L = durus.duruslar(h, S, K, g, pcu, kayit=fiyatsiz)
+        fd = fiyatsiz[n0:]      # duruşta bulunan fiyatsız kalemler de sonuca döner (gece Tur 43 eleştirmen)
         for b, ad in (("durus_tuketimi", "Duruş tüketimi"), ("bakim", "Bakım duruş gideri")):
             sec = [(e_, m_) for bb, _t, e_, m_ in L if bb == b]
-            out.append({"blok": ad, "toplam": len(sec), "esit": sum(1 for e_, m_ in sec if _esit(e_, m_)), "not": "", "bulgular": []})
+            out.append({"blok": ad, "toplam": len(sec), "esit": sum(1 for e_, m_ in sec if _esit(e_, m_)),
+                        "not": f"stok fiyatı olmayan kalem: {', '.join(fd)}" if fd else "", "bulgular": [],
+                        "fiyatsiz": list(fd)})
     return out
 
 
@@ -159,7 +163,16 @@ def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
                 "bakım duruş gideri": v("M-PL", f"{K}{satir['Maintenance Shutdown Expense']}")}
     return {"elle": elle, "elle_model_ile_esit": {k: _esit(elle[k], kontrol_[k]) for k in elle}, "referans_elle": kontrol_,
             "model": model, "ebitda": ebitda, "kalan": kalan, "kalan_sifir": abs(kalan) <= 1e-6 * max(1.0, abs(ebitda)),
-            "fiyatsiz_urun": fiyatsiz, "model_hucresi_girdi": {k: v for k, v in g.sayac.items() if k.startswith("model_hucresi")}}
+            "fiyatsiz_urun": fiyatsiz, "model_hucresi_girdi": model_hucresi_girdileri(g.sayac)}
+
+
+# `blok4.sayac`'ta model hücresinden okunan girdi sayıları: `model_hucresi*` anahtarları + alım tarafı (devir / elle
+# fiyat). `sabit_taninmayan_formul` `model_hucresi_m_cp_sabit_fiyat`'ın alt kümesi olduğundan ayrıca sayılmaz.
+MODEL_HUCRESI_EK = ("alim_model_hucresi",)
+
+
+def model_hucresi_girdileri(sayac: dict) -> dict:
+    return {k: v for k, v in sayac.items() if k.startswith("model_hucresi") or k in MODEL_HUCRESI_EK}
 
 
 def pl_zinciri(kopru: dict):
