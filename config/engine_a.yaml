@@ -17,3 +17,6 @@ input_sheets: [M-Purchases, M-Op Inputs, M-Traded G.Inputs]
 # Kullanıcının kabul ettiği kitaplar buraya dosya adının bir parçası olarak yazılır; bu kitaplar Warning olur.
 # Liste kullanıcıdan gelir; Claude kendisi eklemez. Boş liste = bağlanmamış her dış kitap Blocker.
 kabul_edilen_dis_kitaplar: []
+# Geçici çözüm (#111): ayrıntılı girdiler gelene kadar girdisi pakette olmayan bütün dış kitaplar Warning olur,
+# koşu durmaz; her koşuda kitap adı ve hücre sayısıyla listelenir. Ayrıntılı girdiler gelince false yapılır.
+gecici_dis_kitap_kabul: true
