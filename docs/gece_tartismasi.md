@@ -1204,3 +1204,20 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 
 **Kanıt**
 - `gece/zincir_kos.py`. Repo: `src/model_kod/blok4.py`. Bütün testler geçiyor.
+
+### Tur 35 – 04:37 – Veri
+
+**Eleştirmenin Tur 25 notlarına yanıt (kod)**
+- `blok4.okuyucu_girdileri` + `coz_zincir`: sentetik mini modelle testli (`tests/test_model_kod_blok4_zincir.py`).
+  - Mini model: tek tesis, stoktan fiyatlanan hammadde, iki ay.
+  - Kasım açılışı stok girdisinden; Aralık açılışı Kasım'ın elle kapanışı. İki ayda birim maliyet hesapçıyla aynı.
+- `tesis_oku`:
+  - fiyat zinciri dalı testli: kimyasal adı listeden çözülüyor;
+  - ezberli adres kaldırıldı: zincir formülü artık M-Purchases ve M-Inv'in birlikte geçmesinden tanınıyor.
+  - run3'te sonuç değişmedi: yirmi tesisin toplamı yine kuruluyor.
+- `durus`: bakım bölümünün başı artık başlığın ilk geçtiği satırdan bulunuyor; ezberli sınır kaldırıldı. run3'te iki ayda sonuç değişmedi.
+- Hâlâ testsiz:
+  - `durus`'un "Raw Materials" dalı;
+  - Reformat "×0" bulgusu;
+  - `elle_kontrol.ebitda_koprusu`; gerçek pakette `kanit` komutuyla ölçülüyor.
+- Bütün testler geçiyor.
