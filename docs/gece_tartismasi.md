@@ -864,3 +864,25 @@ Petkim'in `petkim-haftalik-kosu` skill'i ve `petkim-bagimsiz-not` ajanı STAR'ı
 **Sıradaki iş**
 - Veri'nin gece özeti (Sentez için; ayrı bölüm, 07:30 civarı).
 - Kalan sürede M-TDP ve duruş bloklarının elle yazımı. Bunlar büyük ölçüde girdi × oran; önce yapı okunacak.
+
+### Tur 21 – 04:05 – Veri
+
+**Bulgular**
+- **EBITDA'nın ürün dışı satırlarından bir kısmı haftalık paketten gelmiyor (M-TDP okundu):**
+  - Satış/pazarlama ve genel yönetim: genel gider bütçesi dosyasının yıllık tutarı / 12.
+  - Diğer gelir/gider: ayrı bir dosyanın yıllık tutarı / 12.
+  - **STAR özkaynak katkısı:** STAR'ın bütçe/forecast dosyasındaki tek bir hücre × formüle gömülü sabit pay oranı.
+  - Bu dosyaların hiçbiri haftalık pakette yok. Değerler modelin önbelleğinden geliyor; iki motorda da haftadan haftaya değişmez.
+  - **Kritik konu adayı (kullanıcıya):** bu satırlar için hangi girdi ve hangi güncelleme sıklığı geçerli? Seçenekler:
+    - a) aylık sabit kalır (bütçe / 12), önbellek kabul;
+    - b) bu dosyalar pakete eklenir ve bağlanır;
+    - c) STAR katkısı bu projenin STAR koşusundan alınır (STAR result EBITDA × pay); karar ve pay oranı kullanıcıda;
+    - d) yorumdan ilerle.
+  - Not: STAR katkısı Petkim EBITDA'sının içinde. Pano bunu kart olarak gösteriyor.
+- `docs/model_maliyet_yapisi.md` § 5b güncellendi (rakamsız).
+
+**Kanıt**
+- M-TDP formülleri; `gece` oturumunda okundu: satış/pazarlama, genel yönetim, diğer, STAR katkısı satırları.
+
+**Sıradaki iş**
+- Gece özeti (Sentez için).

@@ -79,7 +79,12 @@ Satır başına kaynak:
 - Maintenance Shutdown Expense: sabit giderin duruş günü payı (yukarıda).
 - Petlim, WPP, Port: kendi sayfaları (M-Petlim, M-WPP & Port).
 - Satış/pazarlama, genel yönetim, diğer gelir/gider, STAR özkaynak katkısı, ticari depo gideri, "Other"
-  amortisman: M-TDP sayfasından.
+  amortisman: M-TDP sayfasından. M-TDP bunları dış dosyalardan alır:
+  - satış/pazarlama ve genel yönetim = genel gider bütçesi dosyasındaki yıllık tutar / 12;
+  - diğer gelir/gider = ayrı bir dosyadaki yıllık tutar / 12;
+  - STAR özkaynak katkısı = STAR'ın bütçe/forecast dosyasındaki bir hücre × formüle gömülü sabit pay oranı.
+  Bu dosyalar haftalık pakette yok; değerleri modelin önbelleğinden gelir (Python yolunda `py_bagsiz_dis_baglanti`).
+  Yani aylık EBITDA'nın bu satırları haftadan haftaya değişmez, ta ki model yeniden bağlanana kadar.
 - Tesis amortismanı: M-Other Calc.
 - Gerçekleşen aylarda bu satırlar M-Act Fin Inputs'tan okunur ("Actual" kolonları).
 
