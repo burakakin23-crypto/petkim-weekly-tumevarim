@@ -47,6 +47,7 @@
   <section id="s-hammadde"></section>
   <section id="s-tesis"></section>
   <section id="s-ticari"></section>
+  <section id="s-dogrulama"></section>
   <section id="s-kopru"></section>
   <section id="s-bulgu"></section>
 </main>
@@ -65,7 +66,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 document.getElementById("baslik").textContent = D.baslik;
 document.getElementById("olusturma").textContent = D.olusturma;
 
-const tabs = [["s-ozet", "EBITDA / P&L"], ["s-uretim", "Üretim satışı"], ...(D.hammadde ? [["s-hammadde", "Hammadde"]] : []), ...(D.tesisler ? [["s-tesis", "Tesis maliyeti"]] : []), ["s-ticari", "Ticari ürünler"], ["s-kopru", "Köprü"], ["s-bulgu", "Bulgular"]];
+const tabs = [["s-ozet", "EBITDA / P&L"], ["s-uretim", "Üretim satışı"], ...(D.hammadde ? [["s-hammadde", "Hammadde"]] : []), ...(D.tesisler ? [["s-tesis", "Tesis maliyeti"]] : []), ["s-ticari", "Ticari ürünler"], ...(D.dogrulama ? [["s-dogrulama", "Doğrulama"]] : []), ["s-kopru", "Köprü"], ["s-bulgu", "Bulgular"]];
 const nav = document.getElementById("nav");
 tabs.forEach(([id, ad], i) => {
   const b = document.createElement("button"); b.textContent = ad;
@@ -135,6 +136,13 @@ if (D.tesisler) {
   document.getElementById("s-ticari").innerHTML = rows.length ? `<div class="box"><h2>Ticari ürünler (ton, kUSD)</h2><table><tr><th>Ürün</th><th>Satış hacmi</th><th>Ciro</th><th>SMM</th><th>Brüt kâr</th><th></th></tr>${body}
   <tr class="total"><td>Toplam</td>${td(sum("hacim"), 0)}${td(sum("ciro") / 1e3, 0)}${td(sum("smm") / 1e3, 0)}${td(sum("brut") / 1e3, 0)}<td></td></tr></table>
   <div class="note">${esc(D.ticari_not || "Kaynak: bağımsız Motor A ticari ürün bloğu (Model Alt girdileri + ticari stok açılışı; ağırlıklı ortalama maliyet). Kayıtlı modelle ürün ve kalem bazında aynı. Bütçe kolonları henüz yok.")}</div></div>` : `<div class="box">Ticari ürün verisi bu koşuda üretilmedi.</div>`;
+}
+
+// Doğrulama (elle bloklar)
+if (D.dogrulama) {
+  const body = D.dogrulama.map((d) => `<tr><td style="text-align:left">${esc(d.blok)}</td>${td(d.toplam, 0)}${td(d.esit, 0)}<td>${d.toplam && d.esit === d.toplam ? "✓" : "✗"}</td><td style="text-align:left;white-space:normal">${esc(d.not)}${d.bulgular.length ? " · " + d.bulgular.map(esc).join(" · ") : ""}</td></tr>`).join("");
+  document.getElementById("s-dogrulama").innerHTML = `<div class="box"><h2>Elle bloklarla doğrulama</h2><table><tr><th style="text-align:left">Blok</th><th>Kalem</th><th>Eşit</th><th></th><th style="text-align:left">Not</th></tr>${body}</table>
+  <div class="note">Motor A'nın hesapladığı hücreler, modelin formülleri kullanılmadan elle kurulan bloklarla (src/model_kod) karşılaştırılır. Hakem değildir; Motor B kurulunca onun ön adımı olur.</div></div>`;
 }
 
 // Köprü

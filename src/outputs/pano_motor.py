@@ -138,6 +138,13 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
             uretim[fab] = liste
     hammadde = _hammadde(h, sayfalar, kolon, m)
     tesisler = _tesisler(h, sayfalar, kolon)
+    try:
+        from ..model_kod.elle_kontrol import kontrol
+        from ..engine_a.py_motor import ad_degeri
+        tol = ad_degeri(h, cfg.get("tolerance_name", "Tolerance")) if isinstance(cfg, dict) else None
+        dogrulama = kontrol(h, sayfalar, kolon, float(tol) if isinstance(tol, (int, float)) else 1e-3)
+    except Exception as e:                       # kontrol çalışamazsa pano yine üretilir, ama sessiz değil
+        dogrulama = [{"blok": "Elle kontrol çalışmadı", "toplam": 0, "esit": 0, "not": f"{type(e).__name__}: {e}", "bulgular": []}]
     get = lambda ad: next((r["lf"] for r in pl_rows if r["ad"] == ad), None)
     toplam_ciro = sum(u["ciro"] for g in uretim.values() for u in g) + sum(u["ciro"] for u in ticari)
     toplam_smm = sum(u["smm"] or 0.0 for g in uretim.values() for u in g) + sum(u["smm"] or 0.0 for u in ticari)
@@ -164,6 +171,7 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
         "kopru": None,
         "hammadde": hammadde,
         "tesisler": tesisler,
+        "dogrulama": dogrulama,
         "tesis_not": "Kaynak: Motor A, M- OC tesis blokları. Her tesisin toplamı satırlarından yeniden kuruldu ve modelin toplamıyla karşılaştırıldı (tutarlılık sütunu). Yan ürün kredisi toplamdan düşülür. Bütçe kolonları henüz yok.",
         "hammadde_not": "Kaynak: Motor A, model stok sayfasının (M-Inv) hammadde blokları; tüketim ağırlıklı ortalama maliyetle değerlenir. Birim, modelin etiketidir; farklı birimlerdeki miktarlar toplanmaz. Doğal gaz ve elektrik gibi kalemlerde miktar büyüklüğü etiketle uyumsuz görünebilir: birim ekibe sorulacak (açık soru adayı). Bütçe kolonları henüz yok.",
         "ticari_not": "Kaynak: Motor A, M-PL Trade Goods bölümü ve ticari hesap sayfasının satış miktarları. Bütçe kolonları henüz yok.",
