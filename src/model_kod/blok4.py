@@ -54,6 +54,17 @@ def stok_fiyati(ad, g: Girdiler, pcu, derin=0):
     return (bv + _x(ad, g, pcu, derin) * pq + ap * aq) / payda if payda else 0.0
 
 
+def fiyat_kontrollu(ad, miktar, g: Girdiler, pcu, kayit: list | None) -> float:
+    """Stok fiyatı; fiyat yoksa ve miktar varsa ad `kayit`a eklenir (sessiz 0 değil). Sınıflama (Blocker/Warning)
+    yalnız `elle_pl`'de yapılır; burada yalnız liste tutulur (gece, Moderatör Tur 40 öneri 1)."""
+    u = stok_fiyati(ad, g, pcu)
+    if u is None:
+        if miktar and kayit is not None and ad not in kayit:
+            kayit.append(ad)
+        return 0.0
+    return u
+
+
 def coz(g: Girdiler, tol: float = 1e-10, max_tur: int = 500):
     """Döner: (tesis birim maliyetleri, M-CP kalemleri x, tur, blocker ya da None)."""
     pcu = {a: 0.0 for a in g.tesisler}

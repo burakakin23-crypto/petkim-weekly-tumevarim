@@ -47,6 +47,7 @@ def kontrol(h, S: dict, K: str, tol: float = 1e-3) -> list[dict]:
     tg = sorted(int(k[1:]) for k in PL if re.fullmatch(r"D\d+", k) and lab(PL, int(k[1:])) == "Trade Goods")
     son = rows.get("Total Sales", 0)
     n = es = 0
+    fiyatsiz: list[str] = []
     for k in PL:
         m = re.fullmatch(r"D(\d+)", k)
         if not m:
@@ -55,12 +56,14 @@ def kontrol(h, S: dict, K: str, tol: float = 1e-3) -> list[dict]:
         l = lab(PL, r)
         if son < r < (tg[1] if len(tg) > 1 else 10 ** 6) and l.endswith(" - Cost of Sales"):
             a = l[: -len(" - Cost of Sales")]
-            u = blok4.stok_fiyati(a, g, pcu)
+            u = blok4.fiyat_kontrollu(a, q.get(a, 0.0), g, pcu, fiyatsiz)
             n += 1
-            es += _esit(-q.get(a, 0.0) * (u or 0.0), _num(h.cell("M-PL", f"{K}{r}")))
-    out.append({"blok": "Üretimden satış maliyeti (M-PL)", "toplam": n, "esit": es, "not": "", "bulgular": []})
+            es += _esit(-q.get(a, 0.0) * u, _num(h.cell("M-PL", f"{K}{r}")))
+    out.append({"blok": "Üretimden satış maliyeti (M-PL)", "toplam": n, "esit": es,
+                "not": f"stok fiyatı olmayan satışlı ürün: {', '.join(fiyatsiz)}" if fiyatsiz else "", "bulgular": [],
+                "fiyatsiz": list(fiyatsiz)})
     if "M-Idle T & Maintanance S" in S:
-        L = durus.duruslar(h, S, K, g, pcu)
+        L = durus.duruslar(h, S, K, g, pcu, kayit=fiyatsiz)
         for b, ad in (("durus_tuketimi", "Duruş tüketimi"), ("bakim", "Bakım duruş gideri")):
             sec = [(e_, m_) for bb, _t, e_, m_ in L if bb == b]
             out.append({"blok": ad, "toplam": len(sec), "esit": sum(1 for e_, m_ in sec if _esit(e_, m_)), "not": "", "bulgular": []})
@@ -108,10 +111,7 @@ def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
         if son_gelir < r < tg[1] and l.endswith(" - Cost of Sales"):
             a = l[:-16]
             miktar = sum(q.get((a, t), 0.0) for t in ("Domestic", "Export"))
-            u = blok4.stok_fiyati(a, g, pcu)
-            if u is None and miktar:
-                fiyatsiz.append(a)          # sessiz 0 değil: sayılır ve listelenir (elle_pl.satis_maliyeti ile aynı)
-            uretim_smm -= miktar * (u or 0.0)
+            uretim_smm -= miktar * blok4.fiyat_kontrollu(a, miktar, g, pcu, fiyatsiz)   # sessiz 0 değil: listelenir
     # ticari: blok 1, girdiler hesapçıdan
     TI = S["M-Traded G.Inputs"]
     hucre = {k: (None, h.cell("M-Traded G.Inputs", k) if k[0] != "D" else val) for k, (f, val) in TI.items()
@@ -127,7 +127,7 @@ def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
         r_ = ticari.compute(aylar, onceki, acilis.get(urun, (0.0, 0.0)))[K]
         ticari_gelir += r_.revenue
         ticari_smm -= r_.cogs
-    L = durus.duruslar(h, S, K, g, pcu) if "M-Idle T & Maintanance S" in S else []
+    L = durus.duruslar(h, S, K, g, pcu, kayit=fiyatsiz) if "M-Idle T & Maintanance S" in S else []
     durus_t = -sum(e for b, _t, e, _m in L if b == "durus_tuketimi")
     bakim = -sum(e for b, _t, e, _m in L if b == "bakim")
     elle = {"üretim geliri": uretim_gelir, "üretim satış maliyeti": uretim_smm, "ticari gelir": ticari_gelir,

@@ -21,7 +21,8 @@ def _num(v):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
 
 
-def duruslar(h, S: dict, K: str, g: "blok4.Girdiler", pcu: dict, sheet: str = "M-Idle T & Maintanance S"):
+def duruslar(h, S: dict, K: str, g: "blok4.Girdiler", pcu: dict, sheet: str = "M-Idle T & Maintanance S",
+             kayit: list | None = None):
     """Döner: [(bölüm, tesis, elle tutar, modelin tutarı)] – bölüm: 'durus_tuketimi' | 'bakim'."""
     D = S[sheet]
     P = S.get("M-Purchases", {})
@@ -71,8 +72,7 @@ def duruslar(h, S: dict, K: str, g: "blok4.Girdiler", pcu: dict, sheet: str = "M
             elif kat == "Auxiliaries & Chemcials" and len(aralik) > 1:
                 fiyat = next((val("M-Purchases", f"{K}{r_}") for r_ in range(aralik[1][0], aralik[1][1] + 1) if plab(r_) == ad), 0.0)
             else:
-                u = blok4.stok_fiyati(ad, g, pcu)
-                fiyat = u if u is not None else 0.0
+                fiyat = blok4.fiyat_kontrollu(ad, tuk, g, pcu, kayit)    # fiyatsız kalem listelenir
             elle += tuk * fiyat
         out.append(("durus_tuketimi", tesis, elle, val(sheet, f"{K}{t}")))
     return out
