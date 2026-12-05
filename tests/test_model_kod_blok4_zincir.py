@@ -55,3 +55,12 @@ def test_okuyucu_ve_iki_aylik_zincir():
     assert abs(pu["P"] - h.cell("M- OC", "U22")) < 1e-9 and abs(xu["P"] - pu["P"]) < 1e-12
     assert abs(pv["P"] - h.cell("M- OC", "V22")) < 1e-9                  # Aralık: açılış Kasım'ın elle kapanışı
     assert gv.stok["R"][:2] == (0.0, 0.0)
+
+
+def test_carpi_sifir_bulgusu():
+    h, S = _model()
+    S["M- OC"]["V44"] = ("='M-Op Inputs'!V9*0+'M-Purchases'!V9", None)
+    h2 = Hesapci(S, list(S))
+    h2.adlar["ForecastStartPeriod"] = 1.0
+    g = blok4.okuyucu_girdileri(h2, S, "V")
+    assert any("×0" in b and "V44" in b for b in g.bulgular)

@@ -24,9 +24,12 @@ def test_durus_ve_bakim():
         "D25": (None, "Total Cost"), "V25": ("=SUM(V24:V24)", None),
     }
     d["V13"] = ("=SUM(V11:V12)", None)
-    s = {SH: d, "M-Purchases": {"D3": (None, "kim"), "V3": (None, 5.0)}, "M-Fix C Inputs": {"V1": (None, 90.0)}}
+    d["F5"] = (None, "Raw Materials")
+    d["F9"] = (None, "Raw Materials")
+    s = {SH: d, "M-Purchases": {"D3": (None, "kim"), "V3": (None, 5.0), "D1": (None, "buhar"), "V1": (None, 7.0)},
+         "M-Fix C Inputs": {"V1": (None, 90.0)}}
     h = Hesapci(s, list(s))
     g = blok4.Girdiler({}, {"buhar": ("sabit", 4.0)}, {"buhar": (0.0, 0.0, 1.0, 0.0, 0.0)})
     L = {b: (e, m) for b, t, e, m in durus.duruslar(h, s, "V", g, {})}
-    assert L["durus_tuketimi"][0] == 2.0 * 4.0 + 3.0 * 5.0
+    assert L["durus_tuketimi"][0] == 2.0 * 7.0 + 3.0 * 5.0          # hammadde dalı: alım fiyatı
     assert L["bakim"] == (18.0, 18.0)
