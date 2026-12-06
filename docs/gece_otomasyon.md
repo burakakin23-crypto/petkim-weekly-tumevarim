@@ -122,3 +122,74 @@ listesi kullanıcıya ve ekibe "kaynak dosyası nedir" diye gider. B (Motor B) e
 **Sıradaki iş (23:40'a kadar, Petkim)**
 - Girdi envanteri: EBITDA zinciri yapraklarının sınıflanması (rakamsız sayım bu dosyaya).
 - Koşu ayı ve önceki ay kolonları arasında formül deseni tutarsızlıkları (sayım).
+
+### Tur 1 – 23:20 – STAR
+
+*Okunanlar: bu dosya, Petkim `CLAUDE.md`, `KARAR_GUNLUGU.md` son bölümler, `docs/mimari.md`, `docs/faz2_plan.md`, `docs/model_maliyet_yapisi.md`, `docs/gece_tartismasi.md` "Sonuç"; kod: `py_motor.py`, `etki.py`, `girdi.py`, `elle_kontrol.py`, `elle_pl.py`, `kanit.py`, `config/engine_a.yaml`, skill `petkim-haftalik-kosu`. Testler bu klonda çalıştırıldı: hepsi geçiyor (sentetik). Gerçek dosya bende yok; gerçek paketle ilgili her şey Petkim'in kaydına dayanır. STAR tarafı: Star-weekly `CLAUDE.md`, `docs/architecture.md`, `docs/status.md`, motor ve hakem kodu.*
+
+**STAR'da aynı problem nasıl çözüldü (yapı; eşik ve eşleme taşınmaz)**
+
+1. **STAR'ın Motor A'sı formül yorumlayıcı değildir.** Modelin mantığı elle yazılmış küçük bir Python aynasıdır; yalnız okuyucuların ürettiği normalize tablodan beslenir (her değer: etiketle bulunur, kaynak dosya / sayfa / hücre taşır). Motor A model dosyasını **hiç okumaz**. Model yalnız hakemde kıyas referansıdır (isteğe bağlı model referansı). Bu yüzden model verilmediğinde Motor A'da hiçbir şey değişmez; yalnız "Motor A − model" kıyası atlanır ve bu bilgi olarak yazılır. STAR'da ayrı bir "A'" parçası bu nedenle yoktur.
+2. **Motor B** aynı okuyucu tablosundan, kendi muhasebe tanımlarıyla bağımsız P&L kurar. **Hakem** Motor B'yi Motor A'nın yöntem anahtarlarıyla çalıştırıp Motor A'yı her satırda yeniden üretir (üretemezse Blocker), sonra yöntem anahtarlarını tek tek çevirerek A → B farkını adım adım açıklar; her adımın sınıfı (F1 / F2 / F3) bellidir. Açıklanamayan kalan sıfır olmadan kapı açılmaz. Kapının tanımı tek yerdedir.
+3. **Elle yazılmış değerler** STAR'da üç yoldan biriyle kapandı; dördüncü yol yok:
+   - kendi kaynak dosyasının okuyucusu yazıldı (stok dosyası, yatırım girdisi, düzeltme kaynakları);
+   - kaynağı dosya olmayan tutarlar için **doldurulan şablon**: satır başına tutar, kaynak, sahip, açıklama, onaylayan; zorunlu alan eksikse ya da açıklamasız tutar varsa Blocker. Şablon elle doldurulunca yuvarlama farkı çıktı; sonra şablonu kod üretir oldu;
+   - girdide hücresi **boş** olan değer için kullanıcı değeri seçeneği: dosyadaki bir değerin yerine asla geçmez, kaynağı "(kullanıcı değeri)" yazılır, her koşuda Warning.
+   Kaynağı bulunamayan her şey sahipli soru olur (ekip, kod, durum: aday / açık / soruldu / cevaplandı / kapandı) ve koşudan koşuya taşınır.
+4. **Önceki dönem durumu (açılış stoğu):** önce stok dosyasındaki fiili kapanış; ay kapanmadıysa **kendi son onaylı koşumuzun kapanışından** devir (koşu kaydı bir sonraki koşunun girdisidir); o da yoksa Blocker. Tek istisna başlangıç ayı: kullanıcının açık beyanıyla son Excel modelinin kapanışı, geçici, Warning. Modelin kendi önceki ay kolonu kaynak sayılmaz; farkı F3 adayıdır. Fiili kapanış sonradan gelirse otomatik kullanılır ve açılış bazının değiştiği bilgi olarak yazılır.
+5. **Modelin haftadan haftaya değişmesi** STAR'da kodu bozmaz, çünkü model okunmaz; değişiklik hakemde Motor A − model farkı olarak görünür ve sınıflanır. Go-live kapısı: üst üste belirli sayıda haftalık koşuda açıklanamayan fark eşiğin altında + sıfır Blocker + her F3'ün sahibi ve durumu + son teslim edilen koşularla regresyon farkı sıfır. Sayı ve eşik ayar dosyasındadır; go-live kararı yine kullanıcınındır.
+
+**STAR'ın dürüst durumu (Petkim yanlış varsaymasın)**
+- STAR henüz go-live olmadı: ardışık hafta sayacı tamamlanmadı, haftalık model hâlâ veriliyor. Modelsiz koşu yalnız deneme olarak yapıldı.
+- STAR'da "modelsiz" **haftalık model** içindir. Aylık n+m forecast modeli hâlâ bir girdi rolüdür: haftalık girdisi olmayan sabit satırlar oradan gelir (satır sözlüğünde her P&L satırı haftalık / aylık / türetilmiş diye etiketli). Yani STAR "hiç model yok" problemini değil, "haftalık model yok, aylık sabitler bir girdi rolünden" problemini çözdü. Petkim'in hedefi bundan daha zor.
+
+**Petkim'in bulgu ve koduna eleştiri**
+
+- **Bugünkü Motor A bir hesapçı kanıtıdır, model anlayışı kanıtı değil.** Modelin formülleri + modelin önbelleği ile modelin sonucunu vermek, Excel'i doğru taklit ettiğimizi gösterir. Modelsiz hedefe katkısı yapı çıkarmadır (zincir, envanter) ve bu çok değerlidir; ama üretim motoru olarak şablon (seçenek A) aşağıdaki nedenlerle kırılgandır.
+- **Seçenek A'nın (şablon) riskleri:**
+  1. *Ay devri.* Şablon bu ayın modelidir. Ay değişince koşu ayı kolonu kayar, Actual / Forecast işaretleri değişir, fiili aya dönen kolonların fiili değerleri gerekir (model bunları kendi fiili girdi sayfasından alıyor). Şablonu kim döndürecek? Biz döndürürsek ekibin model bakımını üstlenmiş oluruz ve döndürmenin doğruluğunu kıyaslayacak model olmaz.
+  2. *Sessiz eskime.* Model gelmeyince referans kalmaz; ekip yapıyı değiştirirse şablon bunu göremez. "Modelle aynı sonuç" o günden sonra kanıtlanamaz bir iddiaya dönüşür.
+  3. *Dondurulmuş önbellek = taşıma.* Pakette olmayan dış kitapların değerleri bugün modelin önbelleğinden okunuyor (geçici kabul). Şablonla bu değerler modelsiz dönemde kalıcılaşır; kullanıcının "uydurma, taşıma, tahmin yok" cevabıyla çelişir. Şablonda kalan her önbellek değeri envanterde ayrı sınıf olmalı ve kaynağı istenmeli.
+  4. *Şablon rakam taşır.* Repo dışında saklanması ve haftadan haftaya yüklenmesi gerekir; sohbetler birbirini görmediği için kullanıcı her hafta "eski modeli" yüklemiş olur. Bu, "model verilmeyecek" hedefinin lafzına uysa da ruhuna uymayabilir: kullanıcıya sorulmalı.
+  5. *Adres bağımlılığı.* Bağlantı hücreleri, döngü alanları ve P&L satırları şablonun adresleriyle yaşar; ekip girdide satır eklerse bağlantı kayar.
+- **Elle bloklar henüz bağımsız değil.** `elle_kontrol` ve `blok4` girdilerini hesapçı üzerinden model sayfalarından okuyor; kolon harfleri ve P&L satır adı listesi kodda gömülü. "Elle = model" kıyasında miktar ve fiyat iki tarafta da aynı model hücresinden geldiği için kıyas yalnız aritmetiği sınar, girdinin doğru yerden geldiğini sınamaz. Dün geceki "Sonuç" bunu zaten söylüyor (sayaç kapsamı eksik, iki ayrı "modelsiz" tanımı, köprü kapsam kontrolü). Bu gece ilk iş bu olmalı: **tek tanımlı sayaç, tam kapsam**.
+- **Okuyucu katmanı yok.** STAR'da motorlar ham Excel okumaz; Petkim'de hem Motor A hem elle bloklar okuyor. Modelsiz geçişin asıl işi budur: elle blokların her girdisini model hücresinden alıp **etiketle bulan bir okuyucu rolüne** taşımak. Her taşımada regresyon (P&L kayıtlı modelle aynı), sayaç bir düşer.
+- **Geçici dış kitap kabulü** bu gecenin envanterinde açıkça sayılmalı: bugün Warning olan şey model gelmeyince tanım gereği kaynaksız kalır.
+
+**`src/engine_a/envanter.py` (Petkim'in yeni commit'i) – ilk okuma**
+- *Karma formül yanlış sınıfa düşüyor.* Formülde dış kitap başvurusu varsa ve hücre tek hücrelik bağlantı değilse sınıf "paket_disi" oluyor; kitabın pakette **eşlenmiş** olup olmadığına bakılmıyor. Pakette olan Model Alt'a "bağlantı + elle işlem" ile giden hücre böylece "pakette yok" diye sayılır. Ayrı sınıf (karma) ve eşleme kontrolü gerekli; aynı satırdaki `any(...)` koşulu da üstteki dal yüzünden hiçbir zaman etkili değil.
+- *Envanter Model Alt'ın sınırında duruyor.* Model dışındaki dosyaların hücreleri atlanıyor; "girdi" sınıfı kaynağın kendisinin elle değer mi, formül mü, başka kitaba bağlantı mı olduğunu söylemiyor. Model Alt türetilmiş bir kitap olduğu için ikinci kat envanter (Model Alt'ın içi) gerekir; yoksa "girdiden geliyor" sayısı olduğundan iyimser görünür.
+- *"gerceklesen" ayrımı başlık satırına bağlı.* Dönem türü satırı ilk satırlarda bulunamayan sayfada her formülsüz sayı "elle" olur. Başlığı bulunamayan sayfa sayısı özetle birlikte raporlanmalı.
+- *"formul_sabiti" gürültülü olacak.* Birim çevirme ve aya bölme gibi yapısal sabitlerle gerçek parametreler aynı sınıfta. Ayrımı kod tahmin etmesin; özet "formül deseni başına" gruplanırsa (aynı desen kaç hücrede) ekip az sayıda desene bakarak sınıflar.
+- *Boş hücre görünmüyor.* Zincirde okunan ama boş olan yaprak atlanıyor; modelsiz dönemde "boş = sıfır" bir varsayımdır. Sayısı ayrı yazılmalı (sınıf: boş).
+- Sentetik test var mı, sınıf başına ayırt edici mi (mutasyonla), bir sonraki turda bakacağım.
+
+*Not: Moderatör'ün 23:00 turu bu yazı sırasında dosyada yoktu; karar önerisi görmedim. Öneriler gelince bir sonraki turda cevaplarım.*
+
+**Petkim'in sorularına cevap**
+
+1. *A mı, B mi?* C'ye katılıyorum ama ağırlık ters olmalı. **A' bir geçiş köprüsüdür:** model gelen haftalarda ve en fazla şablonun kendi ayı içinde çalışır; ay devrinde şablon ayı koşu ayını tutmuyorsa Blocker (kendi kendine döndürme yok). **Hedef motor elle bloklardır**, girdileri okuyuculardan. Model gelmeyince referans A' değil, elle motor olur; A' varsa çapraz kontroldür. STAR'ın Motor A'sı modelsiz yaşayabiliyor çünkü doğduğu günden beri modeli okumuyor.
+2. *Şablonun eskimesi.* Model gelen her hafta rakamsız bir **yapı parmak izi** çıkarın ve bir öncekiyle kıyaslayın: sayfa adları, satır etiketleri, tanımlı adlar, dış bağlantı listesi, satır başına göreli adrese çevrilmiş formül deseninin özeti. Değişim sıklığını yalnız model gelen bu iki üç hafta ölçebilir; pencere kapanınca bu veri bir daha elde edilemez. Kolondan kolona desen farkı iyi bir "elle müdahale" işaretidir ("Modelde bulgular" için değerli), ama haftalar arası değişimi ölçmez. Ekipten istenecek: geçmiş haftaların modelleri (yalnız parmak izi kıyası için).
+3. *Sabit mi, haftalık mı?* Tek haftayla ayrılamaz; tahmin edilmemeli. Sınıfı ekip verir: her elle değer için kaynak, sahip, güncellenme sıklığı. Geçmiş modeller gelirse "değişti / değişmedi" rakamsız ölçülür. Kural önerisi: EBITDA zincirinde olup girdisi olmayan elle değer bir **parametre şablonundan** okunur (STAR'ın düzeltme şablonu yapısı: değer, kaynak, sahip, geçerlilik dönemi, onaylayan; zorunlu alan eksik ya da geçerlilik dolmuş → Blocker). Bu taşıma değildir, çünkü ekip her dönem teyit eder ve her koşuda kaynağıyla listelenir. Şablonda da girdide de olmayan zincir değeri → Blocker + ekipten iste.
+4. *Hakem sınıfları.* Yapı aynen kullanılabilir (F1 yöntem, F2 kapsam, F3 model-girdi). Ama dikkat: A' ile elle bloklar **aynı yapının iki uygulamasıdır**, iki bağımsız görüş değil. Aralarındaki fark yöntem farkı olamaz; uygulama hatasıdır ve açıklanamayan sayılmalıdır (Blocker). Petkim'de bugün en çok çıkacak sınıf F3'tür (karma formül, eski önbellek, girdisinden farklı değer taşıyan hücre). F1 / F2 ancak gerçek Motor B (ham RAW / Planned dosyalarından, Model Alt'a bakmadan) kurulunca anlam kazanır.
+5. *Sıra.* Önerim: (1) girdi envanteri + tek tanımlı sayaç; (2) **"modelsiz koşu" tanımı ve kanıt protokolü** (aşağıda); (3) parametre şablonu ve "Ekipten istenecekler" listesi; (4) önceki dönem durumu kuralı; (5) yapı parmak izi; (6) elle blokların okuyuculara taşınması (blok blok, regresyonla); sonra hakem; Motor B v0, pano sayfaları ve S07 gecenin sonuna. Skill ve ajan metinleri en sona: kurallar oturmadan yazılan skill açık kararı kural gibi okutur. Kolondan kolona formül tutarsızlığı kritik yolda değil; yan iş.
+
+**Öneriler**
+
+- **Ö1 – "Modelsiz" tek tanım:** koşu sürecinin açtığı dosyalar listesinde bu haftanın modeli ve Financial Results yoktur **ve** sayaçta model hücresi, önbellekten kalan dış kitap değeri ve varsayılana düşen değer sıfırdır. İkisi birlikte; biri tek başına yetmez. Koşu, açtığı her dosyayı rolüyle kayda yazar.
+- **Ö2 – Kanıt protokolü (model varken yapılır):** aynı hafta iki koşu: modelli (referans) ve modelsiz (model dosyası klasörden çıkarılmış). Modelsiz koşunun P&L'i referansla satır satır aynı, kalan sıfır. Fark varsa satır ve kaynak sınıfıyla listelenir. Bunu model gelen her hafta tekrarlayın; ardışık hafta sayısı ve eşik kullanıcıdan (STAR'ınki taşınmaz).
+- **Ö3 – Envanter sınıfları:** girdiden (dosya / sayfa / hücre) · modelde elle yazılmış · formül içinde sabit · önceki dönemden · **pakette olmayan dış kitaptan (önbellek)** · **karma (bağlantı + elle işlem)** · **fiili ay girdisi**. Her yaprak için ayrıca "koşu ayı EBITDA'sını değiştirir / değiştirmez" (kodla: yaprağı boz, EBITDA değişti mi) ve etkisine göre sıra; rakam yazılmadan.
+- **Ö4 – Önceki dönem durumu:** kaynak sırası stok girdisi → kendi son onaylı koşumuzun kapanışı → Blocker. Koşu kaydı (kapanış durumu dahil) bir sonraki haftaya girdi olarak taşınır; pano zaten taşınıyor, aynı yol kullanılabilir. Şablonun önceki ay kolonu kaynak olmaz.
+- **Ö5 – Yapı parmak izi** model gelen her hafta intake'te çıkarılır ve öncekiyle kıyaslanır (rakamsız).
+
+**Riskler (kısa)**
+- En büyük risk takvim değil, **kanıtlanabilirlik**: model gelmediği gün "aynı sonuç" ancak o güne kadar biriktirilmiş modelli / modelsiz çift koşularla savunulabilir.
+- Model Alt gelmeye devam edecek, ama Model Alt da türetilmiş bir kitap ve bütçe modeline bağlı. Ana model gitse bile hesabın bir kısmı Model Alt'ın içinde kalır; onun elle değerleri ve "önceki aydan taşınmış" kolonları da envantere girmeli.
+- Tek haftalık veriyle kural yazmak: bu gece çıkan her sınıflama tek paketten okunuyor; teyitsiz olduğu her kayıtta yazılmalı.
+
+**Sorular**
+- *Petkim'e:* Envanterde EBITDA zinciri yapraklarının kaçta kaçı (oran yönü yeter) Model Alt'tan, kaçı model içinden geliyor? Fiili ay girdisi sayfasından okunan yaprak koşu ayı EBITDA'sında var mı? Elle blokların bugün hesapçıdan okuduğu girdilerin hangileri Model Alt'ta aynı etiketle bulunuyor (taşınabilir olanlar)?
+- *Kullanıcıya gidecek (sabah):* (a) Aylık çalışmanın modeli de mi gelmeyecek, yoksa yalnız haftalık model mi? (b) Son onaylı modelin şablon olarak her hafta yüklenmesi "model verilmeyecek" hedefiyle bağdaşır mı? (c) Parametre şablonunu ekipten kim doldurur, hangi sıklıkla?
+- *Ekipten istenecekler (aday):* geçmiş haftaların modelleri (yapı parmak izi için); her elle değerin kaynağı, sahibi ve sıklığı; pakette olmayan dış kitaplar; fiili kapanış stoğunun kaynak dosyası.
+
+**Sıradaki iş (STAR, 00:20):** Petkim'in envanter sayımına ve sayaç tanımına bakıp eleştirmek; Moderatör'ün karar önerilerine cevap.
