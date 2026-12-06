@@ -101,3 +101,13 @@ def test_ebitda_zinciri_tek_hucre_ve_aralik_ayrimi():
     z = etki.ebitda_zinciri(ma, tek=tek)
     assert {("m.xlsx", "M-PL", r) for r in ("X1", "X2", "X3", "X9")} <= z
     assert ("M-PL", "X9") in tek and ("M-PL", "X2") not in tek
+
+
+def test_statik_kapanis_alinmayan_dali_da_kapsar():
+    S = {"M-PL": {"B5": (None, "EBITDA"), "V5": ("=X1+IF(X2>0,X3,'Diğer S'!A4)", None), "X2": (None, 1.0),
+                  "X3": ("=[2]Kaynak!C1+'[3]Dış S'!D2", None)},
+         "Diğer S": {"A4": ("=SUM(B1:B2)", None)}}
+    ma = {"sayfalar": S, "lines": [{"row": 5, "label": "EBITDA"}], "kolon": "V", "adlar": {}}
+    k = etki.statik_kapanis(ma)
+    assert {("M-PL", "X1"), ("M-PL", "X3"), ("Diğer S", "A4"), ("Diğer S", "B1"), ("Diğer S", "B2")} <= k["hucreler"]
+    assert (2, "Kaynak", "C1") in k["dis"] and (3, "Dış S", "D2") in k["dis"]
