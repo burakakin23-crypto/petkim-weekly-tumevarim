@@ -13,8 +13,10 @@ from .py_motor import _alan
 from ..model_kod.hesapci import col2n, n2col
 
 
-def ebitda_zinciri(ma: dict, etiket: str = "EBITDA", pl_sheet: str = "M-PL") -> set[tuple[str, str, str]] | None:
-    """(dosya adı, sayfa, hücre) kümesi; EBITDA satırı ya da hesapçı yoksa None."""
+def ebitda_zinciri(ma: dict, etiket: str = "EBITDA", pl_sheet: str = "M-PL", tek: set | None = None
+                  ) -> set[tuple[str, str, str]] | None:
+    """(dosya adı, sayfa, hücre) kümesi; EBITDA satırı ya da hesapçı yoksa None.
+    tek: küme verilirse yalnız tek hücre olarak okunan (aralık taraması dışı) model hücreleri (sayfa, hücre) eklenir."""
     h = ma.get("hesapci")
     if h is None:
         return None
@@ -30,7 +32,7 @@ def ebitda_zinciri(ma: dict, etiket: str = "EBITDA", pl_sheet: str = "M-PL") -> 
         for a, b in zip(cc, pc):
             yapis_kopya[(ps, b)] = (cs, a)
     izle, eski = set(), h.memo
-    h.memo, h.izle = {}, izle
+    h.memo, h.izle, h.izle_tek = {}, izle, (set() if tek is not None else None)
     try:
         kuyruk, gidilen = [hedef], set()
         while kuyruk:
@@ -42,7 +44,9 @@ def ebitda_zinciri(ma: dict, etiket: str = "EBITDA", pl_sheet: str = "M-PL") -> 
             for y in [x for x in izle if x in yapis_kopya and yapis_kopya[x] not in gidilen]:
                 kuyruk.append(yapis_kopya[y])
     finally:
-        h.memo, h.izle = eski, None
+        if tek is not None:
+            tek |= h.izle_tek
+        h.memo, h.izle, h.izle_tek = eski, None, None
     model = ma.get("model_adi", "")
     kaynak, kitap = ma.get("kaynak") or {}, ma.get("kitap") or {}
     out = set()

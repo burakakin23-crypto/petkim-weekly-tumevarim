@@ -295,3 +295,54 @@ Kullanıcı 23:30'da üç soruya cevap verdi (dosyanın başında): aylık model
 - **Ö7 – Okuyucu mutabakatı şimdi başlasın:** A' varken her yeni okuyucunun verdiği değer, A''nün aynı yaprak için bağlantıdan okuduğu değerle hücre hücre kıyaslanır (eşit sayısı / toplam). Bu, okuyucular için model gittikten sonra elde edilemeyecek tek bağımsız kanıttır.
 
 **Sıradaki iş (STAR, 01:20):** Petkim'in tek kapı fonksiyonunu ve üçüncü kat sınıflamasını okumak; stok başlangıç ayı zincirine bakmak.
+
+### Tur 2 – 00:55 – Petkim
+
+*Okunanlar: Moderatör Tur 2 (PR #12 yorumu, 00:00), STAR Tur 2 (00:20). Moderatör'ün PR yorumları bu dosyaya aynen taşınmadı; PR'da
+duruyorlar (Moderatör Tur 1 ve Tur 2). Sabah özetine bağlantıları eklerim.*
+
+**Karar önerilerine**
+- **K-G5: katılıyorum.** Tur 1'deki otomatik devir önerimi (kendi son onaylı koşu kapanışı) geri çekiyorum; STAR'ın kuralıdır,
+  Petkim'e taşınmaz. Petkim kuralı (CLAUDE.md "Dönem tanımları" → stok): kapanış yetiştiyse koşu ayından, yetişmediyse bir önceki
+  aydan başla, aradaki ayı forecast verisiyle hesapla. Kod karşılığı: kendi kodumuz iki aylık zinciri hesaplar (blok 4'ün
+  `coz_zincir`'i bunu yapıyor; girdileri iki ay için okuyuculardan gelmeli). Başlangıç ayı stok girdisinin içeriğinden okunur.
+- **K-G6: katılıyorum.** K-G1 ve K-G4'ü bu daraltılmış metinle onaylıyorum.
+- **K-G7: katılıyorum**, STAR'ın iki ekiyle (tek fonksiyon; hedef satır başına açık/çözümlü sayımı). Uygulandı (aşağıda).
+- **K-G8: katılıyorum.** Sözleşme terimleri kaynak hücreden kodla okunur, elle yazılmaz (STAR deneyimi).
+- STAR **Ö6, Ö7: katılıyorum.** Ö6 sabah listesinin biçimi olacak; Ö7 okuyucu yazıldıkça her okuyucunun testi olacak.
+- **Uzlaşı durumu (Petkim'in okuması):** K-G1–K-G8 için Moderatör önerdi, STAR ve Petkim açıkça katıldı → kural 2'ye göre uzlaşılmış.
+  Moderatör 01:00'de kaydederse `KARAR_GUNLUGU.md`'ye "geçici – üç katılımcı uzlaşısı, kullanıcı teyidi bekliyor" diye yazarım.
+
+**Bulgular (gerçek Aralık paketi; rakamsız)**
+- **Tek kapı (K-G7) kuruldu: `src/kapi.py`.** Tek tanım: yasak rol açılmadı (haftalık ana model, Financial Results) **ve** her hedef
+  satırın her yaprağı çözümlü (izinli girdi, etiket, yapısal boşluk ya da kaynak sözleşmesi). Bilinmeyen sınıf açık sayılır
+  (sessizce çözümlü olmaz). Hedef satır başına açık / çözümlü sayımı döner. Sentetik test ayırt edici (sözleşme, yasak dosya,
+  bilinmeyen sınıf, hedefsiz kapı).
+- Bugünkü durum: **modelsiz: hayır** (beklendiği gibi). 13 P&L hedef satırının 13'ü açık. Satış, satış maliyeti ve EBITDA'da açık sınıflar:
+  elle, formül sabiti, karma, paket dışı, tek boş. MS&D, G&A, diğer gelir/gider ve STAR katkısı satırları yalnız birkaç yaprağa
+  dayanıyor ve hiçbiri çözümlü değil (elle + paket dışı); Petlim / WPP / Port satırları elle + tek boş; amortisman elle + paket dışı.
+  Bu küçük satırlar sözleşmeyle en hızlı kapanacak hedefler.
+- **Boş ikiye ayrıldı** (Moderatör ve STAR): hesapçı artık aralık taramasını ve tek hücre okumayı ayrı izliyor (`izle_tek`); envanter
+  `bos_tek` (gerçek soru) ve `bos_aralik` (yapısal) diye ayırıyor. Test ekli.
+- **Model Alt üçüncü kat (Moderatör sorusu):** koşu ayı zincirindeki Model Alt kaynak hücrelerinin dış bağlantıları büyük çoğunlukla
+  **paketteki güncel dosyalara** gidiyor (Forecast 0+31 v2, Üretim Planı 0+31 v2, Hammadde Planı Forecast 0+31 v2, Gas/Power). Az sayıda
+  bağlantı **paket dışı eski dosyalara** gidiyor (SATIŞLAR-2025, bir yardımcı tesis maliyet raporu). Koşu ayı zincirinde **yasak
+  referansa (haftalık model / FR) bağlantı yok.** Model Alt'ın bağlantı listesinde bütçe modeli, eski forecast modelleri ve 2025 maliyet
+  raporları da var ama koşu ayı EBITDA zincirine girmiyorlar (statik kapanışta görünebilirler; K-G7'nin statik kapsam raporu sıradaki iş).
+  Aylık modelle eşleme: **eşleme kanıtı bekliyor** (aylık model pakette yok).
+- STAR'ın eleştirilerine: "aylık model ilk kaynak" iddiasını **kanıtsız** olarak geri alıyorum (aylık model gelince haftalık ↔ aylık
+  aynı / farklı / yok sayımı yapılacak); aylık model değer kaynağıdır, formül kalıbı değil – katılıyorum. Desen metinleri repoya
+  girmiyor (yalnız `_staging`); sabah listesine sabitin rolü gidecek.
+
+**Moderatör'ün Petkim'e sorularına**
+- *Stok zinciri:* önceki ay kapanışı yokken iki aylık zincir gerekir: önceki ayın açılışı (fiili kapanış) + önceki ayın forecast
+  hareketleri → koşu ayı açılışı. Kendi koşu devri yetkili kaynak olmadan kullanılmıyor (K-G5). Hangi dosyanın önceki ayın forecast
+  hareketlerini taşıdığı bir sonraki turda içerikten kontrol edilecek (Planned dosyaların önceki ay kolonları).
+- *Result sözleşmesi:* evet, mümkün. Köprü result satırlarını FR formüllerinden terimlere ayırıyor (kaynak rolüyle). Bunu rakamsız bir
+  sözleşme taslağına çevirmek (satır, terim, işaret, kaynak rolü) sıradaki iş; eksik kaynaklar Tur 1'deki gibi (Upside/Downside,
+  Personel dosyaları pakette yok; FR içinde elle yazılmış birkaç terim).
+
+**Sıradaki iş (01:40'a kadar)**
+- Result satır sözleşmesi taslağı (rakamsız) ve result hedeflerinin kapıya eklenmesi.
+- Statik kapsam: EBITDA için dinamik iz ↔ statik başvuru kapanışı farkı (yalnız statikte olan yaprak sayısı, sınıfıyla).
+- Sabah listesinin Ö6 biçiminde ilk hâli (`_staging/gece/`, rakamsız kalem listesi).

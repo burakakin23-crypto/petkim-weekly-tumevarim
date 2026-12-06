@@ -9,7 +9,8 @@ ekipten istenmesi gerektiğini bilmek. EBITDA zinciri (`etki.py`) içindeki her 
 - gerceklesen:      formülsüz sayı, Actual (gerçekleşen) ay kolonunda – önceki dönemlerden gelen değer
 - karma:            formül paketteki bir girdi kitabına başvuruyor ama tek hücrelik bağlantı değil (bağlantı + işlem)
 - formul_sabiti:    formül hesaplanıyor ama içinde elle yazılmış sayı var (ör. =A1*sabit); desenine göre gruplanır
-- bos:              zincirde okunan ama boş hücre (modelsiz dönemde "boş = 0" bir varsayımdır)
+- bos_tek:          zincirde TEK hücre olarak okunan boş hücre (gerçek soru: boş mu, sıfır mı, eksik mi)
+- bos_aralik:       yalnız aralık taramasında okunan boş hücre (yapısal boşluk)
 - etiket:           metin (arama anahtarı, ad); değer taşımaz
 Formüllü ve sabitsiz hücreler yaprak değildir (hesaplanır). Döngü yapıştırma hücreleri hesaplanır sayılır.
 Rakam üretmez: yalnız konum, satır etiketi ve sınıf.
@@ -90,8 +91,9 @@ def ikinci_kat(liste: list[dict], kitaplar: dict) -> None:
             x["kaynak_turu"] = "elle"
 
 
-def envanter(ma: dict, zincir: set) -> list[dict]:
-    """EBITDA zincirindeki model hücrelerinin yaprak sınıfları. ma: py_motor sonucu; zincir: etki.ebitda_zinciri."""
+def envanter(ma: dict, zincir: set, tek: set | None = None) -> list[dict]:
+    """EBITDA zincirindeki model hücrelerinin yaprak sınıfları. ma: py_motor sonucu; zincir: etki.ebitda_zinciri;
+    tek: tek hücre olarak okunan (sayfa, hücre) kümesi (verilmezse boş hücreler 'bos_tek' sayılır, ayrım yapılmaz)."""
     S = ma["sayfalar"]
     model = ma.get("model_adi", "")
     kaynak = ma.get("kaynak") or {}
@@ -128,7 +130,7 @@ def envanter(ma: dict, zincir: set) -> list[dict]:
             else:
                 continue
         elif v is None and f is None:
-            sinif, yer = "bos", ""
+            sinif, yer = ("bos_tek" if tek is None or (sh, ref) in tek else "bos_aralik"), ""
         elif isinstance(v, bool) or v is None:
             continue
         elif isinstance(v, (int, float)):

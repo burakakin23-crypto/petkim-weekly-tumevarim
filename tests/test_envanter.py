@@ -14,7 +14,7 @@ def test_envanter_siniflari():
                  "B17": (None, "Boş")}}
     ma = {"sayfalar": S, "model_adi": "m.xlsx", "kaynak": {("M-X", "V11"): ("alt.xlsx", "Girdi", "C3")}, "kitap": {1: "alt.xlsx"}}
     z = {("m.xlsx", "M-X", r) for r in ("V10", "U10", "V11", "V12", "V13", "V14", "V15", "V16", "V17")} | {("alt.xlsx", "Girdi", "C3")}
-    L = {x["hucre"]: x for x in envanter.envanter(ma, z)}
+    L = {x["hucre"]: x for x in envanter.envanter(ma, z, tek={("M-X", r) for r in ("V10", "V17")})}
     assert L["V10"]["sinif"] == "elle" and L["V10"]["etiket"] == "Fiyat" and L["V10"]["kolon_turu"] == "Forecast"
     assert L["U10"]["sinif"] == "gerceklesen"
     assert L["V11"]["sinif"] == "girdi" and L["V11"]["kaynak"] == "alt.xlsx!Girdi!C3"
@@ -22,7 +22,8 @@ def test_envanter_siniflari():
     assert "V13" not in L                      # hesaplanan, yaprak değil
     assert L["V14"]["sinif"] == "paket_disi" and L["V15"]["sinif"] == "etiket"
     assert L["V16"]["sinif"] == "karma" and L["V16"]["kaynak"] == "alt.xlsx"
-    assert L["V17"]["sinif"] == "bos"
+    assert L["V17"]["sinif"] == "bos_tek"
+    assert envanter.envanter(ma, {("m.xlsx", "M-X", "V17")}, tek=set())[0]["sinif"] == "bos_aralik"
     envanter.ikinci_kat(list(L.values()), {"alt.xlsx": {"Girdi": {"C3": ("=[3]X!A1", 2.0)}}})
     assert L["V11"]["kaynak_turu"] == "dis_baglanti"
     o = envanter.ozet(list(L.values()))
