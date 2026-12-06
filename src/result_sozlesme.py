@@ -1,0 +1,66 @@
+"""Result satır sözleşmesi (K-G8, gece otomasyonu 06–07.12.2026, üç katılımcı uzlaşısı, geçici).
+
+Financial Results gelmediğinde result satırlarının nasıl kurulacağını bugünkü FR formüllerinden kodla çıkarır:
+satır → terimler (işaret, kaynak rolü, başvuru metni). Değer taşımaz (rakam repoya ve sözleşme özetine girmez); tam metin
+yalnız koşu klasöründe / _staging'de durur, çünkü elle terimler sayı içerebilir.
+
+Kaynak rolleri:
+- model:            haftalık ana modelin P&L hücresi → kendi P&L hesabımızın aynı satırıyla değiştirilecek (P&L kapısına bağlı)
+- kaynak_pakette:   bağlı dosyanın sayfaları paketteki bir dosyanın sayfalarıyla eşleşiyor (içerikten)
+- kaynak_paket_disi: bağlı dosya pakette yok → modelsiz dönemde girdi olarak gelmeli (Blocker adayı)
+- kaynak_belirsiz:  bağlı dosya içerikten tek bir paket dosyasına eşlenemiyor (genel sayfa adları ya da birden çok aday)
+- elle_terim:       FR'nin kendi içinde yazılmış sayı ya da kendi hücresi → kaynağı ekipten istenir
+"""
+from __future__ import annotations
+
+import re
+
+from .bridge import MODEL
+
+
+def _kaynak_rolu(src: str, ext_no: list[int], ext_sheets: dict, paket_sayfalari: dict[str, set]) -> tuple[str, str]:
+    if src == MODEL:
+        return "model", ""
+    if src == "sabit" or src.startswith("Result dosyası"):
+        return "elle_terim", ""
+    for n in ext_no:
+        hedef = set(ext_sheets.get(n, []))
+        if hedef and all(re.fullmatch(r"(?i)(sheet|sayfa)\d*", x.strip()) for x in hedef):
+            return "kaynak_belirsiz", src          # yalnız genel sayfa adları: içerikten eşlenemez (sessiz eşleşme yok)
+        aday = [ad for ad, sayfalar in paket_sayfalari.items() if hedef and hedef <= sayfalar]
+        if len(aday) == 1:
+            return "kaynak_pakette", aday[0]
+        if len(aday) > 1:
+            return "kaynak_belirsiz", src
+    return "kaynak_paket_disi", src
+
+
+def sozlesme(kopru: dict, ext_sheets: dict, paket_sayfalari: dict[str, set]) -> list[dict]:
+    """kopru: bridge.build çıktısı; ext_sheets: result dosyasının bağlı kitap → sayfalar; paket_sayfalari: paket dosyası → sayfalar."""
+    out = []
+    for l in kopru.get("lines", []):
+        terimler = []
+        for t in l["terms"]:
+            nos = [int(n) for n in re.findall(r"\[(\d+)\]", t["text"])]
+            rol, eslesen = _kaynak_rolu(t["source"], nos, ext_sheets, paket_sayfalari)
+            terimler.append({"isaret": t.get("sign", 1),
+                             "kaynak": t["source"], "rol": rol, "paket_dosyasi": eslesen, "metin": t["text"]})
+        out.append({"satir": l["label"], "hucre": l["ref"], "terimler": terimler})
+    return out
+
+
+def kapi_yapraklari(soz: list[dict]) -> dict[str, list[dict]]:
+    """Kapı için result hedefleri: model terimi P&L kapısına bağlıdır ('model_hucresi' sınıfı – kendi P&L'imiz bağlanınca
+    çözülür); paketteki kaynak 'girdi'; paket dışı kaynak 'paket_disi'; elle terim 'elle'."""
+    sinif = {"model": "model_hucresi", "kaynak_pakette": "girdi", "kaynak_paket_disi": "paket_disi",
+             "kaynak_belirsiz": "paket_disi", "elle_terim": "elle"}
+    return {f"Result: {s['satir']}": [{"sinif": sinif[t["rol"]], "sayfa": "result", "hucre": f"{s['hucre']}#{i}"}
+                                      for i, t in enumerate(s["terimler"])] for s in soz}
+
+
+def ozet(soz: list[dict]) -> dict:
+    """Rakamsız özet: rol başına terim sayısı ve paket dışı kaynak adları."""
+    from collections import Counter
+    return {"satir": len(soz), "rol": dict(Counter(t["rol"] for s in soz for t in s["terimler"])),
+            "paket_disi_kaynaklar": sorted({t["kaynak"] for s in soz for t in s["terimler"]
+                                            if t["rol"] in ("kaynak_paket_disi", "kaynak_belirsiz")})}
