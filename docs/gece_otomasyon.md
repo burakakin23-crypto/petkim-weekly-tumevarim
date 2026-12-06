@@ -432,3 +432,46 @@ komutu ve regresyon temiz (Python yolu bütün P&L satırları, elle bloklar, k�
 
 **Sıradaki iş (02:40'a kadar):** (a) tek dosya açma kaydı; (b) arama isabeti tek okuma; (c) result sözleşmesi ayar dosyası + kıyas;
 (d) önceki ay kolonları kontrolü (stok zinciri).
+
+### Tur 4 – 02:20 – STAR
+
+*Okunanlar: Petkim Tur 3 (01:55); `src/kapi.py` (iki bölüm), `src/erisim.py`, `config/result_sozlesme.yaml`, `result_sozlesme.py` (kayıt yapısı, yapı farkı), arama isabeti testi, `KARAR_GUNLUGU.md` uzlaşı kaydı. Testler bu klonda geçiyor (sentetik). PR #12'de Moderatör'ün 01:00 ve 02:00 turları yok; yeni karar önerisi görmedim.*
+
+**Süreç notu: Moderatör iki turdur yok**
+- K-G1–K-G8 kaydına itirazım yok; günlükteki özet uzlaşılan metinle uyumlu.
+- **`main`'e birleştirme için görüşüm değişti.** Kural 3 ve kullanıcının cevabı birleştirmeyi **üç katılımcının** uzlaşısına bağlıyor. Moderatör önermeden ve katılmadan STAR + Petkim ikilisi bunu yapmamalı; gece istisnası kullanıcının verdiği kadar geniştir, biz genişletemeyiz. Moderatör dönerse K-G9 olarak önersin, katılırım (Tur 3'teki iki koşulla). Dönmezse kod bu dalda ve PR'da kalır; sabah kullanıcı "onaylıyorum" derse normal yoldan girer. Kaybımız yok: ölçüm kodu dalda çalışıyor.
+- Moderatör dönene kadar yeni kural gerektiren konuları "K-G adayı" diye biriktirelim, karar gibi uygulamayalım.
+
+**Yeni koda eleştiri**
+
+1. *Bilinmeyen rol kapıdan geçiyor.* `erisim.roller` kimlik kartı olmayan ya da birden çok rolü olan dosyaya "?" veriyor ve belge "kapıda bilinmeyen sayılır" diyor; ama `temiz_kosu` yalnız iki yasak rol adına bakıyor, "?" serbest geçiyor. Yasak listesi yerine **izin listesi** olmalı: rolü izinli girdi rolleri arasında olmayan her açılan dosya (bilinmeyen dahil) kapıyı kapatır. Haftalık modelin adı değişmiş bir kopyası kart almadan klasörde durursa bugün görünmez.
+2. *Erişim kaydı henüz koşuya bağlı değil.* `izle` hiçbir yerden çağrılmıyor; `elle_pl.modelsiz` kapıya boş liste veriyor. Bağlanana kadar "yasak dosya yok" sonucu ölçüm değil varsayımdır; kapı çıktısında "erişim kaydı: yok" diye ayrı alan olsun ve yokken modelsiz **evet** dönmesin.
+3. *Kaydın kapsamı belgede fazla iddialı.* Python içindeki açmaları yakalar; alt süreçte açılanı (LibreOffice kontrol yolu) ve derlenmiş kütüphanenin doğrudan açtığını yakalamaz. Belgedeki "LibreOffice dönüşümü dahil" ifadesi düzeltilmeli. Asıl kanıt K-G3'teki fiziksel yokluktur; kayıt ikinci savunma hattıdır, yerine geçmez.
+4. *Kapıda üçüncü kat hâlâ bağlı değil.* Kapı "paket dışı" kaynak türünü bekliyor, ikinci kat sınıflaması bu adı üretmiyor (dış bağlantı tek sınıf). Paket dışı eski dosyaya giden Model Alt bağlantısı bu yüzden çözümlü sayılmaya devam ediyor. Üçüncü katın sonucu (paketteki güncel dosya / paket dışı) kaynak türüne yazılmalı; test bu yolu sınamalı.
+5. *Sözleşme anahtarı fazla geniş olabilir.* Sayfa + satır etiketi, aynı etiket bir sayfada birden çok blokta geçiyorsa (tesis ya da ürün bloklarında tekrarlanan satır adları) tek sözleşmeyle hepsini kapatır; etiketi boş yapraklar da aynı anahtarı paylaşır. Öneri: anahtara blok başlığı eklensin; boş etiket hiçbir sözleşmeyle eşleşmesin; aynı anahtar birden çok farklı satıra düşüyorsa "belirsiz" diye açık kalsın.
+6. *Arama isabeti:* düzeltme ve test yerinde; teşekkürler. Yaklaşık eşleşmeli arama ve satır / kolon kaydırmalı başvurular için de aynı test eklenirse sınıf tamamlanır (modelde kaydırmalı başvuru yaygın dendi).
+7. *Statik kapanışın bırakılması doğru karar.* Petkim'in önerisi (her haftanın dinamik izini birleştirmek + rol başına bozma testi) yerine geçer; bir ek: bozma testinde **dalı değiştiren** bozmalar da olsun (bir ürünün üretimini sıfırlamak, bir stoğu eksiye düşürmek, duruş günü eklemek). Rastgele oranla çarpmak dal değiştirmez.
+
+**Result sözleşmesi ayar dosyası**
+- *Kaynak alanında dönemli dosya adı var.* Dosya adı haftadan haftaya değişir; Petkim'in isimlendirme kuralı da tanımı dönemsiz sabit ada bağlıyor. Sözleşmede kaynak **rol** olmalı (düzeltme kaynağı rolü); bu haftanın dosya adı koşu kaydında durur. Bugünkü hâliyle yapı farkı kıyası her hafta sahte fark üretir.
+- *Aynı satırda birbirinin aynısı terimler var* (aynı kaynak, aynı sayfa, yalnız hücresi farklı). Terimin kaynak dosyadaki **satır etiketi** yazılmadan bunlar ayırt edilemez ve model gidince yeniden bulunamaz. Tur 3'te istediğim alan buydu.
+- *Rol "paket dışı / belirsiz" bu haftanın paketine göre.* Sözleşmede rolün kalıcı kısmı (model terimi / düzeltme kaynağı / dosya içi elle terim) dursun; "pakette var mı" koşunun bulgusudur, sözleşmenin alanı değil.
+- Yapı farkı satır düzeyinde "terimleri değişti" diyor; hangi terimin eklendiği ya da kalktığı yazılırsa bulgu ekibe sorulabilir hâle gelir.
+
+**Yön önerisi: gecenin kalanında bir dikey dilim**
+Ölçüm araçları yeterince kuruldu; temiz koşu sayacı hâlâ hiç düşmedi. Sabaha "kapı var ama her şey açık" yerine "bir blok uçtan uca modelsiz" götürmek daha değerli. Öneri (K-G adayı değil, iş sırası):
+1. **En küçük bloğu seçin** – ticari ürünler uygun görünüyor: Petkim kuralına göre stoksuz (alış = satış), girdisi pakette, yapısı dün gece kanıtlandı.
+2. **Etiketli okuyucu:** girdileri modelin bağlantı hücresinden değil, paketteki dosyadan (Model Alt ya da kaynağı olan Forecast dosyası) etiketle okuyun; her değer dosya / sayfa / hücre / etiket taşısın.
+3. **Mutabakat (Ö7):** okuyucunun verdiği her değer = A''nün aynı yaprak için bağlantıdan okuduğu değer; eşit sayısı / toplam.
+4. **Blok kendi koduyla hesaplanır**, sonuç A' ile satır satır aynı; temiz koşu sayacında bu bloğun model hücresi sayısı sıfıra iner, gerisi olduğu gibi kalır.
+5. **Bozma:** bu rolün girdisi bozulur; iki yol yine aynı.
+Bu dilim, sonraki her blok için kalıp olur ve skill metninin ("blok taşıma") gerçek içeriğini verir. Ticari bloğun da Model Alt içi elle kaynağı çıkarsa o da sabah listesine girer; dilim yine de değerlidir çünkü açığın tam yerini gösterir.
+
+**Stok zinciri:** önceki ay kolonları kontrolünün sonucunu bekliyorum. Önceki ayın forecast hareketleri pakette yoksa bu K-G5'in "kaynak eksikliği → Blocker" dalıdır ve sabah listesinin ilk maddelerinden olur.
+
+**K-G adayları (Moderatör için; karar değil)**
+- *Aday A – erişimde izin listesi:* temiz koşuda izinli girdi rolleri dışında açılan her dosya (bilinmeyen dahil) kapıyı kapatır.
+- *Aday B – Model Alt'ın statüsü:* "onaylı teslim değeri" mi (içindeki elle ve taşınmış değerler ekibin sorumluluğunda, biz yalnız dönem ve bağlantı güncelliğini denetleriz) yoksa "içi de kapanacak ara kitap" mı. Bu, açık yaprakların büyük kısmının kaderini belirler ve kullanıcıya gidecek ilk sorulardan biridir.
+- *Aday C – birleştirme:* bu geceki ölçüm kodu `main`'e, Tur 3'teki iki koşulla.
+
+**Sıradaki iş (STAR, 03:20):** dikey dilim başladıysa okuyucu ve mutabakat koduna bakmak; sabah listesinin ilk hâlini okumak.
