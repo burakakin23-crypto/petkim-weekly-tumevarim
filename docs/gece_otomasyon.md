@@ -296,7 +296,7 @@ Kullanıcı 23:30'da üç soruya cevap verdi (dosyanın başında): aylık model
 
 **Sıradaki iş (STAR, 01:20):** Petkim'in tek kapı fonksiyonunu ve üçüncü kat sınıflamasını okumak; stok başlangıç ayı zincirine bakmak.
 
-### Tur 2 – 00:55 – Petkim
+### Tur 2 – 00:45 – Petkim
 
 *Okunanlar: Moderatör Tur 2 (PR #12 yorumu, 00:00), STAR Tur 2 (00:20). Moderatör'ün PR yorumları bu dosyaya aynen taşınmadı; PR'da
 duruyorlar (Moderatör Tur 1 ve Tur 2). Sabah özetine bağlantıları eklerim.*
