@@ -58,3 +58,39 @@ def test_uret_pano_ve_ozet_yazar(tmp_path):
 def test_uret_hesap_yoksa_hata_doner(tmp_path):
     yol, hata = pano_motor.uret({"issues": []}, 2030, 3, "v", tmp_path)
     assert yol is None and hata
+
+
+def test_kopru_bilesenleri_isareti_ebitdayi_kapatir():
+    pl = [{"ad": "S", "lf": 10.0}, {"ad": "C", "lf": -6.0}, {"ad": "Op", "lf": 4.0}, {"ad": "Dep", "lf": 1.0}, {"ad": "EBITDA", "lf": 5.0}]
+    b = {x["ad"]: x["isaret"] for x in pano_motor.kopru_bilesenleri(pl, ["Op"])}
+    assert b == {"S": 1, "C": 1, "Dep": 1}
+    pl[3]["lf"] = -1.0
+    assert {x["ad"]: x["isaret"] for x in pano_motor.kopru_bilesenleri(pl, ["Op"])}["Dep"] == -1
+
+
+def test_result_ozeti_birim_ve_kalan():
+    from src.common import Issue
+    k = {"steps": {"model_ebitda": 2.0, "motor_a_farki": 0.0, "result_satirlarina_tasinmayan_model": 0.0,
+                   "duzeltmeler": {"kaynak x": 0.5}, "result_ebitda": 2.5, "aciklanamayan_kalan": 0.0},
+         "lines": [{"label": "L", "value": 2.5, "terms": [{"source": "model", "value": 2.0}, {"source": "kaynak x", "value": 0.5}]}],
+         "issues": [Issue("Info", "kopru_kapandi", "")]}
+    r = pano_motor.result_ozeti(k, 1e6)
+    assert r["result_ebitda"] == 2.5 and r["duzeltmeler"] == {"kaynak x": 0.5} and r["kalan_sifir"] and r["zincir_kapali"]
+    k["steps"]["result_satirlarina_tasinmayan_model"] = -0.5
+    assert not pano_motor.result_ozeti(k, 1e6)["zincir_kapali"]
+    assert pano_motor.result_ozeti(None) is None
+
+
+def test_uret_onceki_kosuyla_kiyas(tmp_path):
+    import json
+    s = _sayfalar()
+    ma = {"hesapci": Hesapci(s, list(s)), "sayfalar": s, "kolon": "V", "issues": []}
+    pano_motor.uret(ma, 2030, 3, "v", tmp_path / "PETKIM_2030-03_v_run1")
+    yol, hata = pano_motor.uret(ma, 2030, 3, "v", tmp_path / "PETKIM_2030-03_v_run2",
+                                girdiler=[{"rol": "ana_model", "dosya": "m.xlsx"}])
+    assert hata is None
+    metin = yol.read_text(encoding="utf-8")
+    paket = json.loads(metin.split("const D=", 1)[1].split(";\n", 1)[0])
+    assert paket["current"] == "PETKIM_2030-03_v_run2" and paket["base"] == "PETKIM_2030-03_v_run1"
+    assert [r["id"] for r in paket["runs"]] == ["PETKIM_2030-03_v_run1", "PETKIM_2030-03_v_run2"]
+    assert paket["runs"][1]["girdiler"][0]["rol"] == "ana_model" and paket["runs"][1]["kopru_bilesen"]

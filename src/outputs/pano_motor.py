@@ -20,7 +20,9 @@ from pathlib import Path
 import yaml
 
 from ..model_kod.hesapci import XErr
-from .pano import AYLAR, CONFIG, render
+from .pano import AYLAR, CONFIG
+
+SABLON = Path(__file__).with_name("pano_motor_sablon.html")
 
 
 def _sayi(v):
@@ -125,6 +127,25 @@ def _elle_dogrulama(h, sayfalar, kolon, cfg, m):
         return [{"blok": "Elle kontrol çalışmadı", "toplam": 0, "esit": 0, "not": f"{type(e).__name__}: {e}", "bulgular": []}], None
 
 
+def kopru_bilesenleri(pl: list[dict], toplamlar: list[str], ebitda: str = "EBITDA") -> list[dict]:
+    """EBITDA'yı veren P&L bileşenleri ve işaretleri (koşudan koşuya köprü için). Toplam satırları dışındakiler +1;
+    toplamla tutmayan tek satır (amortisman gibi) için işaret EBITDA'yı kapatan işarettir. Hiçbir işaret kapatmazsa
+    bileşenler yine verilir; panoda kalan "açıklanamadı" diye görünür (sessiz değil)."""
+    v = {r["ad"]: r["lf"] for r in pl}
+    if v.get(ebitda) is None:
+        return []
+    adaylar = [ad for ad in v if ad not in toplamlar and ad != ebitda and v[ad] is not None]
+    tol = 1e-9 * max(1.0, abs(v[ebitda]))
+    if abs(sum(v[a] for a in adaylar) - v[ebitda]) <= tol:
+        return [{"ad": a, "isaret": 1} for a in adaylar]
+    for tek in adaylar:
+        geri = sum(v[a] for a in adaylar if a != tek)
+        for isaret in (1, -1):
+            if abs(geri + isaret * v[tek] - v[ebitda]) <= tol:
+                return [{"ad": a, "isaret": isaret if a == tek else 1} for a in adaylar]
+    return [{"ad": a, "isaret": 1} for a in adaylar]
+
+
 def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg: dict) -> dict:
     m = cfg["motor"]
     pl = m["pl_sheet"]
@@ -208,6 +229,8 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
         "gruplanmamis": [],
         "ticari": sorted(ticari, key=lambda u: -abs(u["brut"] or 0.0)),
         "kopru": None,
+        "kopru_bilesen": kopru_bilesenleri([{"ad": r["ad"], "lf": r["lf"]} for r in pl_rows], m["toplam_satirlari"]),
+        "mutabakat": ", ".join(mutabakat),
         "hammadde": hammadde,
         "tesisler": tesisler,
         "dogrulama": dogrulama,
@@ -228,24 +251,87 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
     }
 
 
-def uret(ma: dict, year: int, month: int, version: str, klasor) -> tuple[Path | None, str | None]:
+def result_ozeti(kopru: dict | None, birim: float = 1e6) -> dict | None:
+    """Köprü (src/bridge.py) çıktısından Result sayfasının verisi; tutarlar mn USD (result birimi × birim / 1e6)."""
+    if not kopru or not kopru.get("steps"):
+        return None
+    st, k = kopru["steps"], birim / 1e6
+    x = lambda v: None if v is None else v * k
+    return {"model_ebitda": x(st.get("model_ebitda")), "motor_a_farki": x(st.get("motor_a_farki")),
+            "tasinmayan_model": x(st.get("result_satirlarina_tasinmayan_model")),
+            "duzeltmeler": {a: v * k for a, v in (st.get("duzeltmeler") or {}).items()},
+            "result_ebitda": x(st.get("result_ebitda")), "kalan": x(st.get("aciklanamayan_kalan")),
+            "kalan_sifir": any(getattr(i, "code", "") == "kopru_kapandi" for i in kopru.get("issues", [])),
+            "zincir_kapali": None if st.get("model_ebitda") is None else abs(
+                st["model_ebitda"] + (st.get("result_satirlarina_tasinmayan_model") or 0.0)
+                + sum((st.get("duzeltmeler") or {}).values()) + (st.get("aciklanamayan_kalan") or 0.0)
+                - (st.get("result_ebitda") or 0.0)) <= 1e-9 * max(1.0, abs(st.get("result_ebitda") or 0.0)),
+            "satirlar": [{"ad": l["label"], "deger": l["value"] * k,
+                          "terimler": [{"kaynak": t["source"], "deger": t["value"] * k} for t in l["terms"]]}
+                         for l in kopru.get("lines", [])],
+            "not": "Kaynak: Financial Results EBITDA satırlarının formülleri (köprü). Model terimleri modelin kayıtlı değeridir; "
+                   "düzeltmelerin hesaplanan / yönetim ayrımı kararlaştırılmadı, kaynak adıyla gösterilir."}
+
+
+def _diger_kosular(klasor: Path) -> list[dict]:
+    """Aynı _runs/ klasöründeki diğer koşuların pano özetleri (kıyas seçicisi için); özeti olmayan koşu atlanır."""
+    import json
+    out = []
+    for oz in sorted(klasor.parent.glob("*/ozet.json")):
+        if oz.parent == klasor:
+            continue
+        try:
+            d = json.loads(oz.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not d.get("kopru_bilesen"):
+            d["kopru_bilesen"] = kopru_bilesenleri(d.get("pl", []), d.get("toplam_satirlari", []))
+        d.setdefault("id", oz.parent.name)
+        d.setdefault("label", f"{oz.parent.name}")
+        out.append(d)
+    return out
+
+
+def _kosu_no(ad: str) -> tuple:
+    m = re.search(r"_run(\d+)$", ad)
+    return (re.sub(r"_run\d+$", "", ad), int(m.group(1)) if m else 0)
+
+
+def render(veri: dict, kosular: list[dict]) -> str:
+    """Tek dosyalık pano: bu koşu + kıyas için diğer koşular (STAR panosunun iskeleti; rakam şablonda yok)."""
+    import json
+    kosular = sorted([veri] + kosular, key=lambda d: _kosu_no(d["id"]))
+    onceki = [d for d in kosular if _kosu_no(d["id"]) < _kosu_no(veri["id"])]
+    ayni_ay = [d for d in onceki if _kosu_no(d["id"])[0] == _kosu_no(veri["id"])[0]]
+    taban = (ayni_ay or onceki or [None])[-1]
+    paket = {"current": veri["id"], "base": taban["id"] if taban else None, "runs": kosular}
+    return SABLON.read_text(encoding="utf-8").replace(
+        "/*VERI*/null", json.dumps(paket, ensure_ascii=False, default=lambda o: None).replace("</", "<\\/"))
+
+
+def uret(ma: dict, year: int, month: int, version: str, klasor, issues=None, kopru: dict | None = None,
+         girdiler: list[dict] | None = None, birim: float = 1e6) -> tuple[Path | None, str | None]:
     """Motor A (Python yolu) sonucundan pano.html ve ozet.json yazar (yalnız _runs/ altına).
+    issues: koşunun bütün bulguları (verilmezse yalnız Motor A'nınkiler); kopru: Financial Results köprüsü (Result sayfası).
     Döner: (pano yolu, hata metni). Hata pano üretimini durdurur ama koşuyu durdurmaz; çağıran bulgu yazar."""
     from ..engine_a import py_motor
     if ma.get("hesapci") is None:
         return None, "Motor A hesap sonucu yok"
     cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    tum = ma.get("issues", []) if issues is None else issues
     data, hata = py_motor.buyuk_yiginda(
-        lambda: build_data(ma["hesapci"], ma["sayfalar"], ma["kolon"], year, month, ma["issues"], cfg))
+        lambda: build_data(ma["hesapci"], ma["sayfalar"], ma["kolon"], year, month, tum, cfg))
     if hata is not None or data is None:
         return None, f"{type(hata).__name__}: {hata}" if hata else "pano verisi üretilmedi"
     klasor = Path(klasor)
     klasor.mkdir(parents=True, exist_ok=True)
+    data.update(id=klasor.name, label=f"{klasor.name}", surum=version, result=result_ozeti(kopru, birim),
+                girdiler=girdiler or [])
     out = klasor / "pano.html"
-    out.write_text(render(data, f"{klasor.name} · {version}"), encoding="utf-8")
+    out.write_text(render(data, _diger_kosular(klasor)), encoding="utf-8")
     import json
-    (klasor / "ozet.json").write_text(json.dumps({"surum": version, **data}, ensure_ascii=False,
-                                                default=lambda o: None, indent=1), encoding="utf-8")
+    (klasor / "ozet.json").write_text(json.dumps(data, ensure_ascii=False, default=lambda o: None, indent=1),
+                                      encoding="utf-8")
     return out, None
 
 
