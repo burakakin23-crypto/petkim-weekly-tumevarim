@@ -60,7 +60,7 @@ Her adım ayrı bir PR olarak gelir.
 
 | Adım | İş | Bağımlı olduğu |
 |---|---|---|
-| 2.1 | Intake: tanıma kuralları, periyot okuma, intake kontrolleri | – |
+| 2.1 | Intake: tanıma kuralları, periyot okuma, intake kontrolleri | – (kuruldu 06.12.2026: periyot önerisi, n+m, koşu ayı, hata hücresi, onay; kalan: bağlantı önbelleği ve tek klasör kontrolü, okunmayan dosya) |
 | 2.2 | Motor A: fabrika maliyet blokları, birim maliyet yakınsaması, stok, ticari mallar, EBITDA'ya kadar gelir tablosu; yalnız forecast ayları | M-010, M-013 |
 | 2.3 | Bridge: düzeltme kataloğu ve köprü çıktısı | M-003, M-004, M-007 |
 | 2.4 | Motor B | Aşağıdaki karar; M-019, M-024 |

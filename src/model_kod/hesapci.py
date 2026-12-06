@@ -293,10 +293,13 @@ class Hesapci:
         self.dis_deger = None    # (kitap no, sayfa, hücre) → değer ya da _YOK
         self.dis_onbellek_kitap = {}   # kitap no → önbellekten okunan hücreler (bağlanmamış dış kitap)
         self.cur = None          # hesaplanan hücre (sayfa, satır, sütun) – ROW() için
+        self.izle = None         # küme verilirse istenen her hücre (ve dış okuma) kaydedilir (EBITDA zinciri için)
 
     def cell(self, sheet, ref):
         ref = ref.replace("$", "")
         key = (sheet, ref)
+        if self.izle is not None:
+            self.izle.add(key)
         if key in self.sabit:
             return self.sabit[key]
         if key in self.memo:
@@ -491,6 +494,8 @@ class Hesapci:
             # bağlanmış girdi kitabı ise değeri girdiden okunur; değilse önbellek (çağıran hücre)
             adr = a.replace("$", "")
             if self.dis_deger is not None and ":" not in adr:
+                if self.izle is not None:
+                    self.izle.add(("#dis", int(mdis.group(1)), mdis.group(2), adr.replace("$", "")))
                 v = self.dis_deger(int(mdis.group(1)), mdis.group(2), adr)
                 if v is not _YOK:
                     return 0.0 if v is None else v

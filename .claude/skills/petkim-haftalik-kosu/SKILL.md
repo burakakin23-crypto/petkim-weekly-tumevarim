@@ -11,16 +11,18 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 - Forecast ayını ve periyodu mesajdan al; yoksa SOR (`CLAUDE.md` "Dönem tanımları").
 - Kıyas: sohbetler birbirini görmez. Önceki haftanın `pano.html`'i girdilerle birlikte yüklendiyse o da `_inputs/` altına girer; intake onu içeriğinden "önceki pano" diye tanır (zorunlu değil, motorlara girmez) ve pano onu varsayılan kıyas yapar. Yüklenmediyse ve bu oturumda önceki koşu yoksa kullanıcıya bir kez hatırlat: "Kıyas için geçen haftanın pano.html'ini ekleyebilirsin" (06.12.2026).
 
-## 1. Intake
-- `python -m src.intake _inputs` → rol tablosu ve bulgular.
+## 1. Intake ve onay
+- `python -m src.intake _inputs --year Y --month M` → rol tablosu, ONAY TABLOSU (koşu ayının modeldeki türü, n+m model ↔ dosya adları, dosya adlarından periyot ve versiyon ÖNERİSİ, koşu adı) ve bulgular. Koşu ayı kolonundaki Excel hata hücreleri burada Warning'dir; EBITDA zincirinde olup olmadıkları koşuda belirlenir.
 - Blocker varsa DUR ve kullanıcıya göster. Tanınmayan ya da aynı rolde birden çok dosya varsa hangisinin kullanılacağını SOR; seçme.
-- Kurulmadı: periyot okuma, bağlantı ve model kontrolleri, onay tablosu (Faz 2 adım 2.1'in kalanı).
+- Onay tablosunu kullanıcıya göster ve SOR. Kullanıcı bu koşu için açıkça "onaylıyorum" demeden `--approve` ÇALIŞTIRMA ("koş", girdiler ya da periyot onay değildir). Onayla: `python -m src.intake _inputs --year Y --month M --approve` (kullanıcı periyodu ya da versiyonu düzelttiyse `--periyot`, `--versiyon`). Onay `_staging/onay/` altına dosyaların içerik parmak iziyle yazılır.
 
 ## 2. Koşu
 - `python -m src.run _inputs --year Y --month M --version "<periyot ve versiyon>" --motor-a` → intake, Motor A (Python yolu; model `.xlsx` olarak gerekir), köprü; Excel `_runs/PETKIM_<YYYY-MM>_<versiyon>_run<n>/` altına yazılır. LibreOffice yolu yalnız kontrol içindir: `--motor-a-yol libreoffice`.
+- Koşu, onaylanan girdilerle aynı dosyaları ve onaylanan sürümü (`--version` = onaydaki periyot_versiyon) ister; onay yoksa ya da girdiler değiştiyse Blocker (`intake_onayi_yok`, `intake_onayi_farkli`).
+- Koşu ayı kolonundaki hata hücresi EBITDA zincirindeyse Blocker (`hata_hucresi_ebitda`), değilse Warning (kullanıcı kararı 06.12.2026).
 - Blocker varsa DUR ve göster. Aynı rolde iki dosya varsa hangisinin kullanılacağını SOR.
 - Bulunamayan değer (#91): girdisi pakette olmayan dış kitap Blocker'dır (`py_bagsiz_dis_baglanti`, `py_dis_onbellek`). Kitabı pakete eklemeyi ya da kabul listesine (`config/engine_a.yaml › kabul_edilen_dis_kitaplar`) almayı kullanıcıya SOR; listeye kendin ekleme. Boş kaynak hücre, hesaplanmayan ad ve döngüsel başvuru Warning'dir; sayısıyla raporla.
-- Kurulmadı: Motor B (2.4), hakem (2.5), intake onay tablosu.
+- Kurulmadı: Motor B (2.4), hakem (2.5).
 
 ## 3. Hakem ve bağımsız not
 - Kurulmadı: hakem (2.5). Hakem kurulunca `petkim-bagimsiz-not` ajanı ayrı bağlamda çağrılır.

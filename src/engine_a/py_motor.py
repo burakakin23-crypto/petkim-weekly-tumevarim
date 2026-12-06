@@ -318,8 +318,13 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
         issues.append(Issue(WARNING, "py_kopya_hata", f"son turda {h.kopya_hata} kopya hücresi hata verdi; yapıştırma değeri değişmedi."))
     if hesaplanamayan:
         issues.append(Issue(WARNING, "py_pl_hata", f"{pl}: {hesaplanamayan} satır Excel hatası verdi (modelde de hata olabilir)."))
+    # girdi bağlantısı → kaynak hücre (EBITDA zinciri ve hata hücresi sınıflaması için; src/engine_a/etki.py)
+    kaynak = {(sh, ref.replace("$", "")): (Path(es[n]).name, s2, c2.replace("$", ""))
+              for n, it in bag.items() if n in es for sh, ref, s2, c2 in it}
+    kitap = {n: Path(d).name for n, d in es.items()}
     return {"lines": pl_lines(rows, c0, r0), "issues": issues, "rounds": tur, "open": acik,
-            "hesapci": h, "sayfalar": sayfalar, "kolon": n2col(c0 + 1)}
+            "hesapci": h, "sayfalar": sayfalar, "kolon": n2col(c0 + 1), "kaynak": kaynak, "kitap": kitap,
+            "model_adi": model.name, "ciftler": ciftler, "adlar": adlar}
 
 
 def buyuk_yiginda(fn):
