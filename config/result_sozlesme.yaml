@@ -1,125 +1,114 @@
-# Result satır sözleşmesi (K-G8). Rakam içermez; terim değerleri yalnız koşuda kaynaktan okunur.
+# Result satır sözleşmesi (K-G8). Rakam ve dönemli dosya adı içermez; terim değerleri yalnız koşuda kaynaktan okunur.
 surum: 1
-kaynak: Financial Results PL sayfası, koşu ayı kolonu (Aralık 0+31 v2 paketinden kodla
-  çıkarıldı)
+kaynak: Financial Results PL sayfası, koşu ayı kolonu (kodla çıkarıldı)
 durum: geçici – K-G8 taslağı, kullanıcı teyidi bekliyor
 satirlar:
 - satir: Revenue
   terimler:
   - isaret: 1
     rol: model
-    kaynak: haftalık model
     sayfa: M-PL
     pl_satiri: Total Sales
   - isaret: 1
-    rol: kaynak_paket_disi
-    kaynak: 10 2 Upside Downside Effects 2026.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Petkim
+    kaynak_imzasi: dcchfapfkbda
   - isaret: -1
-    rol: kaynak_paket_disi
-    kaynak: 10 2 Upside Downside Effects 2026.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Petkim
+    kaynak_imzasi: dcchfapfkbda
   - isaret: -1
     rol: elle_terim
-    kaynak: Result dosyası (PL)
     sayfa: ''
 - satir: COGS
   terimler:
   - isaret: 1
     rol: model
-    kaynak: haftalık model
     sayfa: M-PL
     pl_satiri: Total Cost of Sales
   - isaret: 1
-    rol: kaynak_belirsiz
-    kaynak: 2026B_Personnel CC Chargeback_COGS GA SD Breakdown.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Sheet1
+    kaynak_imzasi: mcekkfdebebd
   - isaret: 1
-    rol: kaynak_belirsiz
-    kaynak: 2026B_Personnel CC Chargeback_COGS GA SD Breakdown.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Sheet1
+    kaynak_imzasi: mcekkfdebebd
   - isaret: 1
-    rol: kaynak_paket_disi
-    kaynak: 10 2 Upside Downside Effects 2026.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Petkim
+    kaynak_imzasi: dcchfapfkbda
   - isaret: -1
-    rol: kaynak_paket_disi
-    kaynak: 10 2 Upside Downside Effects 2026.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Petkim
+    kaynak_imzasi: dcchfapfkbda
 - satir: General administrative expenses
   terimler:
   - isaret: 1
     rol: model
-    kaynak: haftalık model
     sayfa: M-PL
     pl_satiri: General Administrative Expenses
   - isaret: 1
-    rol: kaynak_belirsiz
-    kaynak: 2026B_Personnel CC Chargeback_COGS GA SD Breakdown.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Sheet1
+    kaynak_imzasi: mcekkfdebebd
   - isaret: 1
-    rol: kaynak_belirsiz
-    kaynak: 2026B_Personnel CC Chargeback_COGS GA SD Breakdown.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Sheet1
+    kaynak_imzasi: mcekkfdebebd
   - isaret: 1
-    rol: kaynak_paket_disi
-    kaynak: 10 2 Upside Downside Effects 2026.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Petkim
+    kaynak_imzasi: dcchfapfkbda
   - isaret: 1
     rol: elle_terim
-    kaynak: Result dosyası (PL)
     sayfa: ''
   - isaret: -1
     rol: elle_terim
-    kaynak: Result dosyası (PL)
     sayfa: ''
 - satir: Selling and distribution expenses
   terimler:
   - isaret: 1
     rol: model
-    kaynak: haftalık model
     sayfa: M-PL
     pl_satiri: Marketing, Selling & Distribution Expenses
   - isaret: 1
-    rol: kaynak_belirsiz
-    kaynak: 2026B_Personnel CC Chargeback_COGS GA SD Breakdown.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Sheet1
+    kaynak_imzasi: mcekkfdebebd
   - isaret: 1
-    rol: kaynak_belirsiz
-    kaynak: 2026B_Personnel CC Chargeback_COGS GA SD Breakdown.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Sheet1
+    kaynak_imzasi: mcekkfdebebd
   - isaret: 1
-    rol: kaynak_paket_disi
-    kaynak: 10 2 Upside Downside Effects 2026.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Petkim
+    kaynak_imzasi: dcchfapfkbda
 - satir: Other Income/expense(net)
   terimler:
   - isaret: 1
     rol: model
-    kaynak: haftalık model
     sayfa: M-PL
     pl_satiri: Other Income/Expense, net
   - isaret: 1
-    rol: kaynak_paket_disi
-    kaynak: 10 2 Upside Downside Effects 2026.xlsx
+    rol: duzeltme_kaynagi
     sayfa: Petkim
+    kaynak_imzasi: dcchfapfkbda
 - satir: STAR Equity Pick-up
   terimler:
   - isaret: 1
-    rol: kaynak_pakette
-    kaynak: STAR 2026 10 2_Financial Results_EBITDA Forecast 0 31 v2 December.xlsx
+    rol: duzeltme_kaynagi
     sayfa: PL
+    kaynak_imzasi: ionjckjgdcdl
 - satir: Depreciation
   terimler:
   - isaret: 1
     rol: model
-    kaynak: haftalık model
     sayfa: M-PL
     pl_satiri: Total Depreciation
 - satir: Other
   terimler:
   - isaret: 1
     rol: model
-    kaynak: haftalık model
     sayfa: M-PL
     pl_satiri: Other

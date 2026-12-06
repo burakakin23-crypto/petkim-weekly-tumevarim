@@ -32,10 +32,14 @@ def test_kayit_yapisi_rakamsiz_ve_yapi_farki():
         {"isaret": 1, "kaynak": MODEL, "rol": "model", "paket_dosyasi": "", "metin": "[1]M-PL!$V$10"},
         {"isaret": -1, "kaynak": "Up.xlsx", "rol": "kaynak_paket_disi", "paket_dosyasi": "", "metin": "'[2]Özet S'!C3"},
         {"isaret": 1, "kaynak": "Result dosyası (PL)", "rol": "elle_terim", "paket_dosyasi": "", "metin": "7.25"}]}]
-    k = rs.kayit_yapisi(soz, lambda sh, r: "Sales" if (sh, r) == ("M-PL", 10) else None)
-    assert k[0]["terimler"][0] == {"isaret": 1, "rol": "model", "kaynak": "haftalık model", "sayfa": "M-PL", "pl_satiri": "Sales"}
-    assert k[0]["terimler"][1]["sayfa"] == "Özet S" and k[0]["terimler"][2]["sayfa"] == ""
+    k = rs.kayit_yapisi(soz, lambda sh, r: "Sales" if (sh, r) == ("M-PL", 10) else None, {2: ["Özet S", "Detay"]})
+    assert k[0]["terimler"][0] == {"isaret": 1, "rol": "model", "sayfa": "M-PL", "pl_satiri": "Sales"}
+    assert k[0]["terimler"][1] == {"isaret": -1, "rol": "duzeltme_kaynagi", "sayfa": "Özet S",
+                                   "kaynak_imzasi": rs.imza(["Özet S", "Detay"])}
+    assert rs.imza(["Detay", "Özet S"]) == rs.imza(["Özet S", "Detay"]) and rs.imza(["x"]).isalpha()
+    assert k[0]["terimler"][2]["sayfa"] == "" and "Up.xlsx" not in str(k)
     assert "7.25" not in str(k)
     assert rs.yapi_farki(k, k) == []
     k2 = [{"satir": "Revenue", "terimler": k[0]["terimler"][:2]}, {"satir": "COGS", "terimler": []}]
-    assert rs.yapi_farki(k, k2) == ["yeni satır: COGS", "terimleri değişti: Revenue"]
+    f = rs.yapi_farki(k, k2)
+    assert f[0] == "yeni satır: COGS" and f[1].startswith("terim kalktı: Revenue") and len(f) == 2

@@ -2,7 +2,9 @@
 
 Kapı, yasak dosyanın açılmadığını çağıranın verdiği listeye değil bu kayda bakarak söyler. Kayıt süreç düzeyinde tutulur:
 `izle(klasorler)` bağlamında `open` / `io.open` / `os.open` ile açılan ve verilen klasörlerin altındaki her dosya yazılır
-(openpyxl, zipfile ve LibreOffice dönüşümü dahil, Python içinden açılan her şey). Rolü intake'in kimlik kartlarından gelir.
+(openpyxl ve zipfile dahil, Python içinden açılan her şey). Alt süreçte (LibreOffice) ya da derlenmiş kütüphanenin doğrudan
+açtığı dosyayı YAKALAMAZ; asıl kanıt referans dosyalarının klasörde fiziksel olarak bulunmamasıdır (K-G3), bu kayıt ikinci
+savunma hattıdır. Rolü intake'in kimlik kartlarından gelir.
 """
 from __future__ import annotations
 

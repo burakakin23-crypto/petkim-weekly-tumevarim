@@ -66,18 +66,34 @@ def ozet(soz: list[dict]) -> dict:
                                             if t["rol"] in ("kaynak_paket_disi", "kaynak_belirsiz")})}
 
 
-def kayit_yapisi(soz: list[dict], pl_etiketi=None) -> list[dict]:
-    """Sürümlü ayar dosyasına yazılacak rakamsız yapı: satır etiketi → terimler (işaret, rol, kaynak, kaynak sayfa,
-    model teriminin P&L satır etiketi). Elle terimlerin metni (sayı taşıyabilir) yazılmaz. pl_etiketi(sayfa, satır) → etiket."""
+def imza(sayfalar) -> str:
+    """Kaynak kitabın içerik imzası: sayfa adlarının sıralı listesinin özeti, yalnız harflerle (sayfa adları tarih / sayı
+    taşıyabildiği için ad listesinin kendisi ayar dosyasına yazılmaz)."""
+    import hashlib
+    h = hashlib.sha256("\n".join(sorted(sayfalar)).encode("utf-8")).hexdigest()[:12]
+    return "".join("abcdefghijklmnop"[int(c, 16)] for c in h)
+
+
+KALICI_ROL = {"model": "model", "kaynak_pakette": "duzeltme_kaynagi", "kaynak_paket_disi": "duzeltme_kaynagi",
+              "kaynak_belirsiz": "duzeltme_kaynagi", "elle_terim": "elle_terim"}
+
+
+def kayit_yapisi(soz: list[dict], pl_etiketi=None, ext_sheets: dict | None = None) -> list[dict]:
+    """Sürümlü ayar dosyasına yazılacak rakamsız yapı (STAR Tur 4): satır etiketi → terimler (işaret, kalıcı rol, kaynak
+    kitabın içerik imzası = sayfa adları, kaynak sayfa, model teriminin P&L satır etiketi). Dönemli dosya adı ve "pakette
+    var mı" bilgisi yazılmaz (bunlar koşunun bulgusudur). Elle terimlerin metni (sayı taşıyabilir) yazılmaz.
+    pl_etiketi(sayfa, satır) → etiket; ext_sheets: result dosyasının bağlı kitap no → sayfa adları."""
     out = []
     for s in soz:
         terimler = []
         for t in s["terimler"]:
-            m = re.search(r"\](?:'?)([^'!]+)'?!\$?([A-Z]{1,3})\$?(\d+)", t["metin"])
-            kayit = {"isaret": t["isaret"], "rol": t["rol"], "kaynak": t["kaynak"] if t["rol"] != "model" else "haftalık model",
-                     "sayfa": m.group(1) if m and t["rol"] != "elle_terim" else ""}
-            if t["rol"] == "model" and m and pl_etiketi is not None:
-                kayit["pl_satiri"] = pl_etiketi(m.group(1), int(m.group(3))) or ""
+            m = re.search(r"\[(\d+)\](?:'?)([^'!]+)'?!\$?([A-Z]{1,3})\$?(\d+)", t["metin"])
+            rol = KALICI_ROL[t["rol"]]
+            kayit = {"isaret": t["isaret"], "rol": rol, "sayfa": m.group(2) if m and rol != "elle_terim" else ""}
+            if rol == "duzeltme_kaynagi" and m and ext_sheets is not None:
+                kayit["kaynak_imzasi"] = imza(ext_sheets.get(int(m.group(1)), []))
+            if rol == "model" and m and pl_etiketi is not None:
+                kayit["pl_satiri"] = pl_etiketi(m.group(2), int(m.group(4))) or ""
             terimler.append(kayit)
         out.append({"satir": s["satir"], "terimler": terimler})
     return out
@@ -94,5 +110,14 @@ def yapi_farki(kayitli: list[dict], simdi: list[dict]) -> list[str]:
         elif ad not in a:
             fark.append(f"yeni satır: {ad}")
         elif a[ad] != b[ad]:
-            fark.append(f"terimleri değişti: {ad}")
+            ta = [repr(sorted(t.items())) for t in a[ad]]
+            tb = [repr(sorted(t.items())) for t in b[ad]]
+            for t in ta:
+                if t not in tb:
+                    fark.append(f"terim kalktı: {ad}: {t}")
+            for t in tb:
+                if t not in ta:
+                    fark.append(f"terim eklendi: {ad}: {t}")
+            if sorted(ta) == sorted(tb):
+                fark.append(f"terim sırası değişti: {ad}")
     return fark

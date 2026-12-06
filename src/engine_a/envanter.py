@@ -75,16 +75,21 @@ def basliksiz_sayfalar(ma: dict, liste: list[dict]) -> list[str]:
     return sorted({x["sayfa"] for x in liste if not _baslik(S.get(x["sayfa"], {}))[0]})
 
 
-def ikinci_kat(liste: list[dict], kitaplar: dict) -> None:
+def ikinci_kat(liste: list[dict], kitaplar: dict, paket_disi_kitap: dict | None = None) -> None:
     """'girdi' sınıfındaki yaprağın kaynak hücresi kendi kitabında ne: elle / formul / dis_baglanti / bos.
-    kitaplar: dosya adı → {sayfa: {hücre: (formül, değer)}} (okunmuş girdi kitapları). Yerinde 'kaynak_turu' ekler."""
+    kitaplar: dosya adı → {sayfa: {hücre: (formül, değer)}} (okunmuş girdi kitapları). Yerinde 'kaynak_turu' ekler.
+    paket_disi_kitap: dosya adı → paket dışı dış kitap numaraları (üçüncü kat); bunlara bağlı kaynak 'paket_disi' olur."""
     for x in liste:
         if x["sinif"] != "girdi" or not x.get("kaynak"):
             continue
         d, sh, ref = x["kaynak"].split("!", 2)
         f, v = kitaplar.get(d, {}).get(sh, {}).get(ref, (None, None))
         if isinstance(f, str) and f.startswith("="):
-            x["kaynak_turu"] = "dis_baglanti" if _DIS.search(f) or "[" in f else "formul"
+            nos = {int(n) for n in re.findall(r"\[(\d+)\]", f)}
+            if nos and paket_disi_kitap is not None and nos & set(paket_disi_kitap.get(d, ())):
+                x["kaynak_turu"] = "paket_disi"
+            else:
+                x["kaynak_turu"] = "dis_baglanti" if nos or "[" in f else "formul"
         elif v is None:
             x["kaynak_turu"] = "bos"
         else:

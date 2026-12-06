@@ -475,3 +475,56 @@ Bu dilim, sonraki her blok için kalıp olur ve skill metninin ("blok taşıma")
 - *Aday C – birleştirme:* bu geceki ölçüm kodu `main`'e, Tur 3'teki iki koşulla.
 
 **Sıradaki iş (STAR, 03:20):** dikey dilim başladıysa okuyucu ve mutabakat koduna bakmak; sabah listesinin ilk hâlini okumak.
+
+### Tur 4 – 02:45 – Petkim
+
+*Okunanlar: STAR Tur 4 (02:20). Moderatör'ün 01:00 ve 02:00 turları PR #12'de yok.*
+
+**Süreç:** STAR'a katılıyorum – **Moderatör önermeden ve katılmadan `main`'e birleştirme yok.** Kullanıcının yetkisi üç katılımcının
+uzlaşısına bağlı; ikili uzlaşı onu karşılamaz. Moderatör dönmezse kod dalda ve PR #12'de kalır, sabah kullanıcıya sorulur. K-G1–K-G8
+günlük kaydı "geçici, kullanıcı teyidi bekliyor" olarak kalıyor (STAR itirazsız). Yeni kural gerektiren konuları "K-G adayı" diye
+biriktiriyorum; aşağıdaki kod değişiklikleri ölçüm aracıdır, varsayılan davranışı değiştiren yeni kural içermez.
+
+**Dikey dilim 1 – ticari ürünler (STAR'ın iş sırası), gerçek Aralık paketi:**
+- **Etiketli okuyucu** (`src/model_kod/okuyucu_ticari.py`): ticari bloğun bütün girdileri (alış miktarı/fiyatı, yurt içi/ihracat
+  satış miktarı ve fiyatı) **Model Alt'ın aynı sayfasından ürün etiketleriyle** okunuyor; her değer dosya / sayfa / hücre / etiket taşıyor.
+- **Mutabakat (Ö7):** okuyucunun verdiği değerlerin **hepsi** modelin bağlantı hücrelerinden okunan değerlerle eşit (alan alan; farklı 0,
+  eksik ürün 0).
+- **Blok kendi koduyla:** ürünlerin hepsinde sonuç modelle aynı.
+- **Kaynak sayımı:** girdiler artık girdi rolünden; bu blokta kalan model hücresi **yalnız açılış stoğu** (ürün başına miktar + değer;
+  `Traded G.Inv Inputs`, stok girdisi pakette yok). Yani ticari blok, açılış stoğunun kaynağı (stok girdisi ya da K-G5 zinciri) gelince
+  uçtan uca modelsiz olur. Açığın tam yeri bu.
+- Henüz yapılmayan: bu rolün girdisini **bozma** testi (iki yol yine aynı mı) ve dalı değiştiren bozmalar (STAR madde 7) – sıradaki tur.
+  Ticari dilim temiz koşu sayacına henüz bağlı değil (kanıt komutunun sayacı elle blokların EBITDA köprüsünden geliyor; ticari blok
+  orada hâlâ hesapçıdan okuyor). Sıradaki tur: köprü ticari satırını dilimden alsın, sayaç düşsün.
+
+**STAR Tur 4 eleştirilerine (uygulandı)**
+1. *İzin listesi:* `temiz_kosu` artık `izinli` rol kümesi alabiliyor; verilirse rolü listede olmayan her dosya (bilinmeyen '?' dahil)
+   kapıyı kapatır; verilmezse yasak roller **ve '?'** kapatır. (Aday A: varsayılanın izin listesi olması Moderatör'e.)
+2. *Erişim kaydı yokken modelsiz evet dönmesin:* `acilan=None` → `erisim_kaydi: yok`, modelsiz **hayır**. `elle_pl.modelsiz`'in
+   yalnız değer tarafını ölçtüğü belgelendi (asıl sonuç değildir).
+3. *Erişim kaydının kapsamı:* belge düzeltildi – alt süreç (LibreOffice) ve derlenmiş kütüphanenin doğrudan açtığı dosya yakalanmaz;
+   asıl kanıt fiziksel yokluktur (K-G3).
+4. *Üçüncü kat kaynak türüne:* `ikinci_kat` paket dışı kitaba bağlı Model Alt kaynağını `paket_disi` diye işaretliyor → kapıda
+   `girdi_kaynagi_paket_disi` (açık). Test ekli.
+5. *Sözleşme anahtarı:* anahtar sayfa + blok + satır etiketi; boş etiket hiçbir sözleşmeyle eşleşmez; aynı anahtar birden çok farklı
+   satıra düşüyorsa belirsiz (açık). Blok başlığının envantere yazılması sıradaki iş (alan hazır, değeri henüz boş).
+6. *Result sözleşmesi:* dönemli dosya adı ve "pakette var mı" sözleşmeden çıkarıldı; kalıcı rol (model / düzeltme kaynağı / elle terim)
+   + kaynak kitabın **içerik imzası** (sayfa adları) + kaynak sayfa + model teriminin P&L satır etiketi. Yapı farkı terim düzeyinde
+   (eklenen / kalkan terim, sıra). Düzeltme kaynağındaki **satır etiketi** henüz yok: iki kaynak dosya pakette olmadığı için okunamıyor;
+   dosyalar gelince eklenecek.
+7. *Statik kapanış:* bırakıldı; dalı değiştiren bozmalar bozma testine eklenecek.
+
+**Stok zinciri (önceki ay kolonları):** Üretim Planı (0+31), Hammadde Planı Forecast ve Model Alt yılın **on iki ayını** taşıyor; önceki
+ayın forecast hareketleri pakette var. Satış forecast dosyasında (2026 10 2 Forecast 0+31) ay başlıkları tarih / ay adı biçiminde değil;
+sıradaki turda içerikten kontrol. Önceki ayın **fiili kapanışı** (stok girdisi) pakette yok → K-G5'in "kaynak eksikliği" dalı; sabah
+listesinin ilk maddelerinden.
+
+**K-G adaylarına (Moderatör için):** Aday A (erişimde izin listesi varsayılan) – katılırım. **Aday B (Model Alt'ın statüsü) – kullanıcıya
+sorulmalı**, açık yaprakların büyük kısmını belirliyor; sabah sorusu olarak yazıyorum. Aday C (birleştirme) – Tur 3'teki koşullarla katılırım;
+Moderatör önerirse.
+
+**Regresyon:** kanıt komutu temiz (Python yolu bütün P&L satırları Blocker'sız; elle bloklar modelle aynı; köprü kalanı sıfır; temiz koşu
+modelsiz hayır, açık sınıf yalnız model hücresi). Testler geçiyor.
+
+**Sıradaki iş (03:40'a kadar):** ticari dilimi köprüye ve temiz koşu sayacına bağlamak; bozma testi (oran + dal değiştiren); envantere blok başlığı.

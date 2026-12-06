@@ -12,6 +12,7 @@ modülün sonucunu okur; başka "modelsiz" tanımı yazılmaz.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from collections import Counter
 
 YASAK_ROLLER = {"ana_model", "financial_results"}
@@ -26,8 +27,11 @@ TEMIZ_COZUMLU = {"girdi", "sozlesme", "hesaplandi"}
 
 
 def anahtar(y: dict) -> tuple:
-    """Sözleşme anahtarı: sayfa rolü + satır etiketi (model gidince hücre adresi anlamsız; adres yalnız kanıt notu)."""
-    return (y.get("sayfa", ""), y.get("etiket", ""))
+    """Sözleşme anahtarı: sayfa rolü + blok başlığı + satır etiketi (model gidince hücre adresi anlamsız; adres yalnız kanıt notu).
+    Etiketi boş yaprak hiçbir sözleşmeyle eşleşmez (None)."""
+    if not (y.get("etiket") or "").strip():
+        return None
+    return (y.get("sayfa", ""), y.get("blok", ""), y.get("etiket", ""))
 
 
 def sozlesme_gecerli(s: dict, year: int, month: int) -> bool:
@@ -43,6 +47,14 @@ def hazirlik(hedefler: dict[str, list[dict]], sozlesmeler: dict | None = None, y
     """hedefler: hedef satır → yaprak listesi (envanter kayıtları). sozlesmeler: anahtar → sözleşme kaydı (geçerlisi çözümlü).
     Döner: hedef satır başına açık / çözümlü sayımı ve sınıflar; ölçüm zamanı ve model."""
     sozlesmeler = sozlesmeler or {}
+    # aynı anahtar birden çok farklı satıra düşüyorsa belirsiz: hiçbirini kapatmaz (STAR Tur 4)
+    satirlar: dict = {}
+    for yapraklar in hedefler.values():
+        for y in yapraklar:
+            k = anahtar(y)
+            if k is not None:
+                satirlar.setdefault(k, set()).add((y.get("sayfa"), re.sub(r"^[A-Z]+", "", y.get("hucre", ""))))
+    belirsiz = {k for k, v in satirlar.items() if len(v) > 1}
     out = {}
     for ad, yapraklar in hedefler.items():
         sinif, acik, cozumlu = Counter(), 0, 0
@@ -50,7 +62,8 @@ def hazirlik(hedefler: dict[str, list[dict]], sozlesmeler: dict | None = None, y
             s = y["sinif"]
             if s == "girdi" and y.get("kaynak_turu") in GIRDI_ACIK_KAYNAK:
                 s = GIRDI_ACIK_KAYNAK[y["kaynak_turu"]]
-            soz = sozlesmeler.get(anahtar(y))
+            k = anahtar(y)
+            soz = sozlesmeler.get(k) if k is not None and k not in belirsiz else None
             if s in COZUMLU or (soz is not None and year and sozlesme_gecerli(soz, year, month)):
                 cozumlu += 1
             else:
@@ -63,15 +76,23 @@ def hazirlik(hedefler: dict[str, list[dict]], sozlesmeler: dict | None = None, y
             "hazir": acik_hedef == 0 and bool(out)}
 
 
-def temiz_kosu(acilan: list[tuple[str, str]], degerler: Counter | dict) -> dict:
-    """acilan: dosya açan katmanın kaydı (rol, dosya adı). degerler: kendi kodumuzun ürettiği değerlerin kaynak sınıfı sayımı
+def temiz_kosu(acilan: list[tuple[str, str]] | None, degerler: Counter | dict, izinli: set | None = None) -> dict:
+    """acilan: dosya erişim kaydından (src/erisim.py) (rol, dosya adı) listesi; None = erişim kaydı yok.
+    degerler: kendi kodumuzun ürettiği değerlerin kaynak sınıfı sayımı
     (ör. {"girdi": n, "sozlesme": n, "hesaplandi": n, "model_hucresi": n, "varsayilan": n}).
-    modelsiz = yasak dosya yok ve izinli olmayan kaynaktan değer yok (ve en az bir değer var)."""
-    yasak = sorted(f"{r}: {d}" for r, d in acilan if r in YASAK_ROLLER)
+    izinli: izinli girdi rolleri (izin listesi, STAR Tur 4): rolü bu kümede olmayan her açılan dosya – bilinmeyen '?' dahil –
+    kapıyı kapatır. Verilmezse yalnız yasak roller ve '?' kapatır.
+    modelsiz = erişim kaydı var, izinsiz / yasak dosya açılmadı, izinli olmayan kaynaktan değer yok, en az bir değer var."""
+    if acilan is None:
+        izinsiz = []
+    elif izinli is not None:
+        izinsiz = sorted(f"{r}: {d}" for r, d in acilan if r not in izinli or r in YASAK_ROLLER)
+    else:
+        izinsiz = sorted(f"{r}: {d}" for r, d in acilan if r in YASAK_ROLLER or r == "?")
     acik = {k: v for k, v in dict(degerler).items() if k not in TEMIZ_COZUMLU and v}
     toplam = sum(dict(degerler).values())
-    return {"tur": "temiz_kosu", "yasak_dosyalar": yasak, "acik_degerler": acik,
-            "modelsiz": not yasak and not acik and toplam > 0}
+    return {"tur": "temiz_kosu", "erisim_kaydi": "var" if acilan is not None else "yok", "yasak_dosyalar": izinsiz,
+            "acik_degerler": acik, "modelsiz": acilan is not None and not izinsiz and not acik and toplam > 0}
 
 
 def satir_zincirleri(ma: dict, satirlar: list[str] | None = None, pl_sheet: str = "M-PL") -> dict[str, tuple[set, set]]:

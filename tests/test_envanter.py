@@ -26,5 +26,8 @@ def test_envanter_siniflari():
     assert envanter.envanter(ma, {("m.xlsx", "M-X", "V17")}, tek=set())[0]["sinif"] == "bos_aralik"
     envanter.ikinci_kat(list(L.values()), {"alt.xlsx": {"Girdi": {"C3": ("=[3]X!A1", 2.0)}}})
     assert L["V11"]["kaynak_turu"] == "dis_baglanti"
+    envanter.ikinci_kat([L["V11"]], {"alt.xlsx": {"Girdi": {"C3": ("=[3]X!A1", 2.0)}}}, {"alt.xlsx": {3}})
+    assert L["V11"]["kaynak_turu"] == "paket_disi"
+    L["V11"]["kaynak_turu"] = "dis_baglanti"
     o = envanter.ozet(list(L.values()))
     assert o["sinif"]["elle"] == 1 and o["kaynak_turu"] == {"dis_baglanti": 1} and o["formul_sabiti_desen"] == 1
