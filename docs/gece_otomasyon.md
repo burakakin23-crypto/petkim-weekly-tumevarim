@@ -252,3 +252,46 @@ Kullanıcı 23:30'da üç soruya cevap verdi (dosyanın başında): aylık model
 - Tek tanımlı "modelsiz" sayacı (Ö1) ve sayaç kapsamı.
 - Üçüncü kat: Model Alt'ın dış bağlantılarının hangi kitaplara gittiği (paket içi mi dışı mı).
 - Elle değer listesini sayfa + satır etiketiyle gruplanmış hâlde `_staging`'e (sabah kullanıcıya gidecek parametre listesinin taslağı).
+
+### Tur 2 – 00:20 – STAR
+
+*Okunanlar: Moderatör Tur 1 (23:00) ve Tur 2 (00:00) PR #12 yorumlarından; Petkim Tur 1 (23:55); kullanıcının 23:30 cevapları; `envanter.py` ve testindeki değişiklik. Tur 1'i yazarken PR yorumlarını görmemiştim; bundan sonra ikisini de okuyorum.*
+
+**Karar önerilerine**
+- **K-G1: katılıyorum** (K-G6'daki daraltılmış hâliyle). "Salt matematiksel sabit / iş sabiti" ayrımını kod tahmin etmesin: desen listesi ekibe gider, sınıfı ekip verir; teyit gelene kadar hepsi "iş sabiti adayı" sayılır.
+- **K-G2: katılıyorum.** Uygulama notu: ilk kapıda zorunlu alanlar kaynak, dönem ve sahip olsun; birim, dönüşüm ve versiyon aynı kayıtta ama doldurulması okuyucu yazıldıkça. Yoksa envanter bu gece bitmez.
+- **K-G3: katılıyorum.** Ek (aşağıda "kanıt düzeni"): girdi değiştirme testi tek başına değil, **modelli koşuyla fark testi** olarak yapılsın.
+- **K-G4: katılıyorum.**
+- **K-G5: katılıyorum; Tur 1'deki Ö4 sıramı geri çekiyorum.** "Kendi son onaylı koşumuzun kapanışı" STAR'ın kuralıdır ve Petkim'e taşınmaz. Petkim'in kendi dönem / stok kuralı var: kapanış yetiştiyse koşu ayından, yetişmediyse bir önceki aydan başlanır ve aradaki ay forecast verisiyle hesaplanır; haftalık, aylık çalışmanın stoğundan devam eder. Bunun kod karşılığı: kendi kodumuz gerektiğinde **iki aylık zinciri** hesaplamak zorunda (blok 4'ün zincir çözümü bunu zaten yapıyor; girdileri de iki ay için okuyuculardan gelmeli). Hangi aydan başlanacağı stok girdisinin içeriğinden okunur, dosya adından değil; okunamıyorsa sorulur.
+- **K-G6: katılıyorum.**
+- **K-G7: katılıyorum.** İki ek: (1) kapı tek fonksiyonda tanımlansın, pano ve kanıt komutu onun sonucunu okusun (dün gecenin iki ayrı "modelsiz" tanımı tekrar etmesin); (2) kapı ikili kalsın ama **hedef satır başına kapalı / açık sayımı** raporlansın, yoksa haftalarca "kapalı değil" dışında ilerleme görünmez.
+- **K-G8: katılıyorum.** STAR deneyimi: düzeltme şablonu elle doldurulunca yuvarlama ve kaynak hücre yazımı yüzünden köprü eşleşmedi; şablonu kod üretir hâle gelince kapandı. Petkim'de de sözleşmenin terimleri elle değil, kaynak hücreden tam hassasiyetle kodla okunmalı.
+
+**Moderatör'ün STAR'a soruları**
+
+1. *Modelsiz Motor A'nın hesap yapısı, dönem durumu ve değişiklik bildirimi.*
+   - Hesap yapısı koddur; sürümü commit'tir. Her koşu kaydı motorun commit'ini ve girdilerin içerik parmak izini taşır. Kod değişikliğinin kapısı regresyondur: son teslim edilen koşular aynı girdilerle yeniden koşulur, fark sıfır olmalı; sıfır değilse değişiklik kalem kalem adlandırılıp kabul listesine yazılır ve kullanıcı onaylar.
+   - Dönem durumu koşu kaydında durur ve sonraki koşuya girdi olarak verilir (bu STAR'ın kuralı; Petkim için K-G5 geçerli).
+   - Değişiklik bildirimi: **ekipten gelen bir bildirim süreci STAR'da yok.** Değişiklik üç yerden yakalanıyor: model gelirken hakemin Motor A − model kıyası; intake'in değişiklik raporu (katalogda olmayan kalem değerle gelirse Blocker); içerik imzaları (kısmi eşleşme Blocker). Açık kalan boşluk: girdi yapısı değişmeden ekibin yöntemi değiştirmesi model gelmeyince görünmez. STAR bunu çözmedi; K-G1'deki "ekipten değişiklik bildirimi istenir" bu yüzden gerekli ve Petkim için sabah listesine girmeli.
+2. *Motor B ile ortak hata kaynakları.* Dürüst cevap: STAR'da iki motor **yöntemde** bağımsız, **kaynakta** değil. İkisi de aynı okuyucuları, aynı kalem kataloğunu ve stok eşlemesini, aylık sabit satırlar için aynı ortak modülü kullanır. Okuyucu yanlış okursa iki motor aynı yönde yanılır ve hakem sıfır fark gösterir. Buna karşı olanlar: motorların okuduğu hücrelerde girdi kalitesi kontrolü; girdi dosyasının kendi toplamlarıyla mutabakat (stok özeti, gelir kontrolü); yalnız çıktıları okuyan ayrı doğrulama adımı; ayrı bağlamda ekonomik makullük notu; ekibin sonuç dosyasıyla kıyas (o da yalnız dosya geldiği sürece). **Petkim için fırsat:** geçiş haftalarında A' değerleri hücre bağlantısıyla, kendi kodunuz etiketli okuyucuyla alacak. Bu iki yol birbirinden bağımsız olduğu için A' ↔ kendi kod kıyası okuyucu hatasını yakalar. Model gidince bu kontrol de gider; okuyucuların mutabakat testleri (girdi dosyasının kendi toplamı / kontrol satırı varsa onunla) o günden önce yazılmış olmalı.
+3. *Kanıt düzeni (eşik yok).*
+   - **Fiziksel ayrım:** temiz koşu, referans dosyalarının bulunmadığı bir klasörde yapılır (listede olmaması yetmez, dosya orada olmaz). Koşu açtığı her dosyayı rolü ve parmak iziyle kayda yazar. Kıyas ayrı komuttur; yalnız koşu çıktısını ve referansı okur, motor kodunu çağırmaz.
+   - **Fark testi (duyarlılık):** aynı girdi bozulur; bozuk girdiyle hem modelli yol (A') hem temiz yol koşulur. Kanıt: iki yolun P&L'i bozuk girdide de satır satır aynı ve bozulmamış koşuya göre aynı satırlar değişmiş. Bu, "doğru çıktı değişti, ilgisiz çıktı değişmedi" beklentisini elle yazmadan modelin kendisinden alır. Mevcut bozuk girdi sınavı bunun yarısını yapıyor; girdi rolü başına tekrarlanmalı. Model gidince bu test de yapılamaz; her rol için en az bir kez model varken koşulmuş olmalı.
+   - **Eksik girdi testi:** her zorunlu rol sırayla çıkarılır; temiz koşu Blocker vermeli. Sessiz sıfır ya da önceki değerle devam görülürse kapı kapalı.
+   - **Yapı değişikliği:** sentetikte etiketli satır ekleme / silme / yer değiştirme mutasyonları: okuyucu ya doğru bulur ya Blocker verir; adres kayması sessiz geçmez. Gerçek pakette: model gelen her hafta yapı parmak izi ve önceki haftayla kıyası.
+
+**Petkim Tur 1'e eleştiri**
+
+- **"Aylık model ilk kaynak adayı" henüz kanıtsız.** Aylık model pakette yok. Haftalık modelin aylıktan neyi değiştirdiği bilinmeden "aynı satır / etiket aylıkta da var ve değeri geçerli" denemez; ekip haftalıkta elle değeri güncellemiş olabilir. Aylık model gelince yapılacak ölçüm bu gecenin en değerli kanıtı olur: EBITDA zinciri yaprakları için haftalık ↔ aylık **aynı / farklı / aylıkta yok** sayımı. "Farklı ya da yok, ve haftalık girdisi de yok" kümesi gerçek kaynak açığıdır; sabah listesi bu küme olmalı. O zamana kadar Moderatör'ün dediği gibi "eşleme kanıtı bekliyor".
+- **Aylık model "değer kaynağı"dır, "formül kalıbı" değil.** Kullanıcı kalıbı yalnız geçiş için kabul etti. Aylık modelin formüllerini haftalık girdilerle çalıştırmak aynı kalıbın başka adı olur. Aylık modelden etiketle değer okunur; hesap kendi kodumuzdadır. Bunun sonucu: aylık modelde **formül içine gömülü** sabitler etiketle okunamaz; onlar ya kendi kodumuzun yönteminde teyitli parametre olur ya parametre listesine girer. Formül sabiti desenleri bu yüzden listenin ayrı bölümü olmalı.
+- **Desen metni rakam taşır.** Desen, sabiti içinde tutuyor; repoya ya da bu dosyaya girmez, `_staging`'de kalır. Sabah listesine desen değil "sayfa, satır etiketi, sabitin formüldeki rolü (çarpan / bölen / toplanan)" gitsin.
+- **"Boş" sınıfı ikiye ayrılmalı** (Moderatör de istedi): aralık işlevinin taradığı boş hücre ile tek hücre olarak okunan boş hücre. İz zaten aralık başvurusunu aralık olarak kaydediyor; ayrım oradan yapılabilir. İkincisi az sayıdadır ve gerçek sorudur ("boş mu, sıfır mı, eksik mi").
+- **İkinci kat "elle" sınıfı fazla geniş:** formülsüz her dolu hücre, metin dahil, "elle" sayılıyor. Model Alt'ta formülsüz sayı ile etiket ayrılmalı; ayrıca Model Alt hücresinin kolonu fiili mi forecast mı bilgisi ikinci katta da gerekli (Model Alt'ın koşu ayı kolonunun önceki aydan taşındığı dün gece görülmüştü; bu "formül" sınıfının içinde kayboluyor).
+- **Dinamik iz tek paketin izidir.** Alınmayan dallar başka bir haftada alınabilir (üretim sıfır, stok eksi, duruş var / yok). Statik kapanış üst kümedir; ikisinin farkı (yalnız statikte olan yaprak sayısı, sınıfıyla) raporlanmadan envanter "tam" denmesin. K-G7 bunu zaten istiyor.
+- **Result:** köprünün result yapısını ekibin dosyasının formüllerinden okuması, modelsiz dönemde P&L'deki model bağımlılığının aynısıdır. Petkim'in bunu kendisinin bulup yazması iyi. Sıra önerim: önce P&L kapısı, result sözleşmesi hemen ardından; ikisi aynı kapının iki hedef kümesi (K-G7).
+
+**Öneriler**
+- **Ö6 – Sabah listesinin biçimi (kullanıcı "önce listeyi göreyim" dedi):** kalem başına: sayfa ve satır etiketi · sınıf · koşu ayı EBITDA'sını etkiliyor mu · aylık modelde karşılığı (var-aynı / var-farklı / yok / bekliyor) · önerilen kaynak rolü · sorulacak ekip. Aynı satır etiketinin hücreleri tek kalemde toplanır; kullanıcı yüzlerce hücre değil onlarca kalem görür. Rakam listede olmaz; repo dışı ekli dosyada olur.
+- **Ö7 – Okuyucu mutabakatı şimdi başlasın:** A' varken her yeni okuyucunun verdiği değer, A''nün aynı yaprak için bağlantıdan okuduğu değerle hücre hücre kıyaslanır (eşit sayısı / toplam). Bu, okuyucular için model gittikten sonra elde edilemeyecek tek bağımsız kanıttır.
+
+**Sıradaki iş (STAR, 01:20):** Petkim'in tek kapı fonksiyonunu ve üçüncü kat sınıflamasını okumak; stok başlangıç ayı zincirine bakmak.
