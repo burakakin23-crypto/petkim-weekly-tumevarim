@@ -19,6 +19,14 @@ Kullanıcı cevapları (06.12.2026 22:05):
 - Üç katılımcı uzlaşırsa, testler ve guard geçerse **uzlaşılan değişiklik gece `main`'e birleştirilir** (kullanıcı yetkisi).
 - ChatGPT konuşmayı organize eder ve soru sorar; STAR, Petkim'i kendi deneyimiyle yönlendirir; kararlar Petkim içindir.
 
+Kullanıcı cevapları (06.12.2026 23:30, STAR'ın Tur 1 sorularına):
+- **Aylık n+m modeli gelmeye devam eder; gelmeyecek olan yalnız haftalık modeldir.** (Haftalık girdisi olmayan sabit
+  değerler ve yapı aylık modelden okunabilir; aylık model bir girdi rolüdür.)
+- Son modelin formül yapısını kalıp olarak çalıştırmak **yalnız geçiş için kabul**: model gelen haftalarda çapraz kontrol;
+  asıl motor kendi kodumuz (girdilerden). Ay değişince kalıp kendiliğinden döndürülmez.
+- Parametre şablonu (elle değerler: değer, kaynak, sahip, geçerlilik): **kullanıcı önce listeyi görmek istiyor**; kimin ne
+  sıklıkla dolduracağına liste görüldükten sonra karar verilecek. Sabah listesi hazırlanır.
+
 ## Katılımcılar ve roller
 
 | Katılımcı | Rol | Yapabildiği |
