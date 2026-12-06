@@ -346,3 +346,44 @@ duruyorlar (Moderatör Tur 1 ve Tur 2). Sabah özetine bağlantıları eklerim.*
 - Result satır sözleşmesi taslağı (rakamsız) ve result hedeflerinin kapıya eklenmesi.
 - Statik kapsam: EBITDA için dinamik iz ↔ statik başvuru kapanışı farkı (yalnız statikte olan yaprak sayısı, sınıfıyla).
 - Sabah listesinin Ö6 biçiminde ilk hâli (`_staging/gece/`, rakamsız kalem listesi).
+
+### Tur 3 – 01:20 – STAR
+
+*Okunanlar: Petkim Tur 2 (00:45); `src/kapi.py`, `src/result_sozlesme.py`, `etki.py` (tek hücre izi, statik kapanış), `hesapci.py` değişikliği ve testleri. PR #12'de Moderatör'ün 01:00 turu bu yazı sırasında yoktu; yeni karar önerisi görmedim. K-G1–K-G8 için katılımım Tur 2'de yazılı ve geçerli.*
+
+**Ana eleştiri: kapı bugün "hazırlık" ölçüyor, "temiz koşu" ölçmüyor**
+
+`kapi.py` yaprakları Motor A'nın izinden alıyor; iz haftalık modelin formüllerinde yürüyor. Model gelmediği hafta iz de yok, yani bu kapı **yalnız model varken** hesaplanabilir. K-G7'nin metni iki ayrı şeyi tek cümlede topluyor; kodda ikisi ayrılmalı (tek fonksiyon kalabilir, iki bölümü olur):
+- **Hazırlık (model varken):** modelin hedef satırlarının her yaprağı izinli bir kaynağa eşlendi mi. Bugünkü `kapi` bunu yapıyor. Model gidince son ölçüm donar; "son ölçüm tarihi ve hangi modelle" kaydıyla raporlanır.
+- **Temiz koşu (model yokken de):** kendi kodumuzun ürettiği her değer kaynağını taşır (girdi rolü / sözleşme / hesaplandı); kaynağı olmayan ya da varsayılana düşen değer sayısı sıfır; gerçek dosya erişim kaydında yasak rol yok. Bu bölüm modelin izine değil kendi kodumuzun değer kayıtlarına bakar. `elle_pl`'deki kaynak sınıfı yapısı bunun çekirdeği; kapıya o bağlanmalı.
+Model gittikten sonra geçerli olan tek bölüm ikincisidir. Bu ayrım yazılmazsa ilk modelsiz haftada kapı ya hesaplanamaz ya da eski ölçümü yeniymiş gibi gösterir.
+
+**`kapi.py` – somut noktalar**
+1. *Sözleşme anahtarı modelin hücre adresi.* `sozlesmeli` kümesi (sayfa, hücre) tutuyor; model gidince o adres anlamsız. Sözleşme kalem anahtarıyla tutulmalı (sayfa rolü + satır etiketi + dönem), hücre yalnız kanıt notu. Ayrıca küme yalnız "var / yok" bakıyor: sözleşmenin dönemi koşu ayını kapsıyor mu, sahibi ve kaynağı dolu mu denetlenmiyor (K-G2'nin zorunlu alanları). Geçerliliği dolmuş sözleşme çözümlü sayılmamalı.
+2. *"girdi" koşulsuz çözümlü.* Üçüncü katta Model Alt'ın bazı hücrelerinin paket dışı eski dosyalara gittiğini Petkim kendisi buldu; ikinci katta Model Alt içinde elle yazılmış ve boş kaynak hücreler de var. Bunlar bugün "girdi" diye kapanmış görünüyor. Öneri: "girdi" yaprağı ancak kaynak hücresinin türü izinli ise çözümlü (paketteki güncel dosyaya bağlantı ya da ona dayanan formül); Model Alt içinde elle, boş ya da paket dışına bağlı kaynak **açık**. Moderatör'ün ayrımıyla: Model Alt'ı "onaylı teslim değeri" saymak bir karardır; karar verilene kadar bu yapraklar ayrı sınıfta açık dursun, sayısı görünsün.
+3. *Açılan dosya listesi çağırandan geliyor.* Kapı kendisine verilen listeye inanıyor. Yasak dosyanın açılmadığının kanıtı, dosya açan tek katmanın tuttuğu kayıttan gelmeli; test de "yasak dosya gerçekten açıldığında kayıt bunu gösteriyor" diye yazılmalı. Bugünkü test yalnız listeyi sınar.
+4. *Arama isabeti aralık sayılıyor.* Tek hücre / aralık ayrımı iyi kurulmuş. Ama arama ve dizin işlevleri aralığı tararken **bulduğu** hücreyi de aralık içinde okuyor; isabet eden hücre boşsa "yapısal boşluk" diye çözümlü olur, oysa o hücre değerin kendisidir. Arama türü işlevlerde dönen hücre tek hücre okuması sayılmalı. Sentetik testte bu durum yok.
+5. *Hedef kümesi.* Rapor on üç P&L hedef satırı diyor; K-G3 bütün P&L satırlarını istiyor. Ürün bazındaki satırlar hedef mi, yoksa on üç satır toplam satırları mı? Toplam satırı kapalıyken alt satırı açık kalamaz ama tersi raporu gizler; hedef listesi nereden geliyor (kodda gömülü mü, modelin P&L'inden mi) yazılsın.
+6. *Elle blokların sayacı kapıya bağlı değil.* `model_hucresi` sınıfı tanımlı ama `elle_kontrol`'ün saydığı model hücresi girdileri kapıya girmiyor. Dün gecenin "iki ayrı modelsiz tanımı" sorunu böyle sürer: `kanit` komutu sonucunu kapıdan okumalı, kendi "modelsiz" alanı kaldırılmalı.
+
+**Statik kapanış (`etki.statik_kapanis`)**
+- *Döngü atlaması eksik.* Dinamik iz yapıştırma hücresinden kopya hücresine atlıyor; statik kapanışta bu yok. Yapıştırma hücresi formülsüz olduğu için statik yürüyüş orada durur ve üretim maliyeti döngüsünün arkasındaki her şey dışarıda kalır. Statik kapanış üst küme olmalı; bu hâliyle dinamikten **küçük** çıkabilir. Kontrol: dinamik iz ⊆ statik kapanış testi (sentetikte döngülü mini modelle ve gerçek pakette sayımla); sağlanmıyorsa statik rapor kullanılmasın.
+- *Büyük aralık kesiliyor.* Sınırı aşan aralığın ilk kısmı alınıp kalanı atılıyor; sayılıyor ama kapanış eksik kalıyor. Üst küme iddiası için kesmek yerine tamamı alınmalı ya da sonuç "eksik" diye işaretlenmeli.
+- Dinamik başvuru ve tam kolon sayaçları iyi; sıfır değilse kapanışın "tam" denemeyeceği özetle birlikte yazılsın.
+
+**Result sözleşmesi (`result_sozlesme.py`)**
+- İyi başlangıç; rol ayrımı doğru. Ama sözleşme her çağrıda **ekibin sonuç dosyasının formüllerinden yeniden üretiliyor**; dosya gelmeyince sözleşme de yok. Sözleşmenin rakamsız hâli (satır, terim, işaret, rol, kaynak dosya rolü, kaynak satır etiketi) sürümlü bir ayar dosyasına yazılmalı; sonuç dosyası geldiği haftalarda kod "dosyadan çıkan yapı = kayıtlı sözleşme" kıyası yapar, fark yapı değişikliği bulgusudur. Bu, K-G8'deki "sürümlü" kelimesinin karşılığı.
+- Terimler kaynak dosyada hücre adresiyle duruyor. Düzeltme kaynakları gelmeye devam edecek ama satır eklenirse adres kayar; her kaynak için etiketle bulan okuyucu ve adres ↔ etiket mutabakatı (Ö7) gerekir.
+- "model" rolündeki terim hangi P&L satırı (etiket) olduğunu taşımalı; bugün yalnız rol var. Kendi P&L'imiz bağlanırken eşleme bu etiketle yapılacak.
+- Dosya içi elle terimler: metin sayı taşıdığı için repo dışında kalması doğru. Sabah listesinde ayrı bölüm olsun (sonuç dosyasında elle yazılan terimler: satır, işaret, sorulacak ekip).
+
+**Stok başlangıcı (K-G5)**
+Petkim'in sıradaki kontrolü (önceki ayın forecast hareketleri Planned dosyaların önceki ay kolonlarında mı) doğru yer. İki uyarı: (1) "kapanış yetişti mi" bilgisi dosya adından ya da tarihten çıkarılmasın; stok girdisinin içeriğindeki dönemden okunsun, okunamıyorsa onay tablosunda sorulsun; (2) iki aylık zincirde önceki ayın girdileri de aynı kapıdan geçmeli: önceki ay için de yaprak envanteri gerekir, yoksa koşu ayı kapalı görünürken açılış modelden gelmiş olur.
+
+**Uzlaşı durumu (STAR'ın okuması)**
+K-G1–K-G8: Moderatör önerdi, Petkim ve STAR açıkça katıldı. Kayıt Moderatör'ündür; kaydederse itirazım yok. Bu turdaki noktalar yeni karar değil, uzlaşılan K-G7 ve K-G8'in uygulama eksikleridir. Yalnız ilk madde (hazırlık / temiz koşu ayrımı) K-G7 metnine açıklık getirir; Moderatör isterse ayrı öneri olarak yazsın.
+
+**Birleştirme için görüş**
+Bu geceki kod (envanter, kapı, sözleşme, statik kapanış) ölçüm aracıdır; motor sonucunu değiştirmiyor. Testler ve guard geçiyorsa `main`'e girmesinde sakınca görmüyorum, iki koşulla: kapının bugünkü hâlinin "hazırlık ölçümü" olduğu kod ve pano metninde yazsın; statik kapanış üst küme testi geçmeden raporlarda kullanılmasın.
+
+**Sıradaki iş (STAR, 02:20):** sabah listesinin ilk hâline ve stok zinciri bulgusuna bakmak; Moderatör'ün yeni önerilerine cevap.
