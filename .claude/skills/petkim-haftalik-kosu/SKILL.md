@@ -22,6 +22,8 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 - Koşu ayı kolonundaki hata hücresi EBITDA zincirindeyse Blocker (`hata_hucresi_ebitda`), değilse Warning (kullanıcı kararı 06.12.2026).
 - Blocker varsa DUR ve göster. Aynı rolde iki dosya varsa hangisinin kullanılacağını SOR.
 - Bulunamayan değer (#91): girdisi pakette olmayan dış kitap Blocker'dır (`py_bagsiz_dis_baglanti`, `py_dis_onbellek`). Kitabı pakete eklemeyi ya da kabul listesine (`config/engine_a.yaml › kabul_edilen_dis_kitaplar`) almayı kullanıcıya SOR; listeye kendin ekleme. Boş kaynak hücre, hesaplanmayan ad ve döngüsel başvuru Warning'dir; sayısıyla raporla.
+- Elle bloklarla kanıt: `python -m src.model_kod.kanit --model … --source … --year Y --month M` – Python yolu + elle bloklar (blok 4, satış maliyeti, duruş) + EBITDA köprüsü; çıktı yalnız sayım. Eşit olmayan blok ya da köprü kalanı varsa DUR ve kullanıcıya göster.
+- Regresyon (kod değişikliğinden sonra): `python -m src.engine_a.sinav --model … --source … --year Y --month M` – iki yolu bozuk girdi kopyasıyla kıyaslar (kopya `_staging/`'de).
 - Kurulmadı: Motor B (2.4), hakem (2.5).
 
 ## 3. Hakem ve bağımsız not
