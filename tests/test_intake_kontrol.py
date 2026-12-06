@@ -111,3 +111,13 @@ def test_statik_kapanis_alinmayan_dali_da_kapsar():
     k = etki.statik_kapanis(ma)
     assert {("M-PL", "X1"), ("M-PL", "X3"), ("Diğer S", "A4"), ("Diğer S", "B1"), ("Diğer S", "B2")} <= k["hucreler"]
     assert (2, "Kaynak", "C1") in k["dis"] and (3, "Dış S", "D2") in k["dis"]
+
+
+def test_statik_kapanis_dongu_atlar_ve_dinamigi_kapsar():
+    S = {"M-PL": {"B5": (None, "EBITDA"), "V5": ("=P1", None), "P1": (None, 3.0), "K1": ("=G1*2", None), "G1": (None, 1.5)}}
+    ma = {"sayfalar": S, "lines": [{"row": 5, "label": "EBITDA"}], "kolon": "V",
+          "adlar": {"Kopya": "'M-PL'!$K$1:$K$1", "Yapis": "'M-PL'!$P$1:$P$1"}, "ciftler": [("Kopya", "Yapis")]}
+    k = etki.statik_kapanis(ma)
+    assert {("M-PL", "K1"), ("M-PL", "G1")} <= k["hucreler"] and k["tam"]
+    S["M-PL"]["G1"] = ("=OFFSET(A1,1,1)", None)
+    assert not etki.statik_kapanis(ma)["tam"]

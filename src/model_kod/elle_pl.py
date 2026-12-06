@@ -23,6 +23,13 @@ ELLE, GIRDI, MODEL_HUCRESI = "elle", "girdi", "model_hucresi"
 KAYNAKLAR = (ELLE, GIRDI, MODEL_HUCRESI)
 
 
+def kaynak_sayaci(sayac: dict) -> dict:
+    """Elle zincir sayacını kapının değer kaynak sınıflarına çevirir: elle blok = hesaplandi, girdi = girdi,
+    model hücresi satırı + elle satırların model hücresi girdileri = model_hucresi."""
+    return {"hesaplandi": sayac.get(ELLE, 0), "girdi": sayac.get(GIRDI, 0),
+            "model_hucresi": sayac.get(MODEL_HUCRESI, 0) + sayac.get("elle_satir_model_hucresi_girdisi", 0)}
+
+
 @dataclass
 class Deger:
     """Kaynağını taşıyan tek değer."""
@@ -49,7 +56,9 @@ class ZincirSonucu:
 
     @property
     def modelsiz(self) -> bool:
-        return self.sayac.get(MODEL_HUCRESI, 0) == 0 and not any(
+        """Tek tanım `src/kapi.temiz_kosu`'dur (K-G7); burada yalnız o çağrılır."""
+        from ..kapi import temiz_kosu
+        return temiz_kosu([], kaynak_sayaci(self.sayac))["modelsiz"] and not any(
             i.severity == BLOCKER for i in self.issues)
 
 

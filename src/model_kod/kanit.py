@@ -6,6 +6,7 @@ Kullanım (gerçek paket repo dışında): python -m src.model_kod.kanit --model
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import sys
 import threading
 
@@ -56,7 +57,11 @@ def main(argv=None) -> int:
         print(f"Kaynak sayacı: {z.sayac}; kıyas Blocker {kb}")
         mh = sum(k["model_hucresi_girdi"].values())
         print(f"Elle satırların model hücresi girdileri: {mh} ({len(k['model_hucresi_girdi'])} kategori); "
-              f"zincir sayacıyla aynı: {z.sayac.get('elle_satir_model_hucresi_girdisi') == mh}; modelsiz: {bool(z.sayac.get('modelsiz'))}")
+              f"zincir sayacıyla aynı: {z.sayac.get('elle_satir_model_hucresi_girdisi') == mh}")
+        from ..kapi import temiz_kosu
+        from .elle_pl import kaynak_sayaci
+        tk = temiz_kosu([("ana_model", Path(a.model).name)], kaynak_sayaci(z.sayac))   # kanıt komutu modeli açar
+        print(f"Kapı (temiz koşu): modelsiz {tk['modelsiz']}; açık değerler {tk['acik_degerler']}; yasak dosya {len(tk['yasak_dosyalar'])}")
         if k["fiyatsiz_urun"]:
             print(f"Stok fiyatı olmayan satışlı ürün: {len(k['fiyatsiz_urun'])} – {', '.join(k['fiyatsiz_urun'][:10])}")
         ok &= k["kalan_sifir"] and all(k["elle_model_ile_esit"].values()) and kb == 0 and not k["fiyatsiz_urun"]

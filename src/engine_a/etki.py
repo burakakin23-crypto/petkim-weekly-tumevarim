@@ -90,15 +90,21 @@ def statik_kapanis(ma: dict, etiket: str = "EBITDA", pl_sheet: str = "M-PL", ara
     adlar = ma.get("adlar") or {}
     satir = next((l["row"] for l in ma.get("lines", []) if l["label"] == etiket), None)
     if satir is None:
-        return {"hucreler": set(), "dis": set(), "acilamayan": {}}
+        return {"hucreler": set(), "dis": set(), "acilamayan": {}, "tam": False}
     hedef = (pl_sheet, f"{ma['kolon']}{satir}")
     gor, dis, acilamayan = set(), set(), {"tam_kolon": 0, "dinamik": 0, "buyuk_aralik": 0}
+    yapis_kopya = {}                                   # döngü: yapıştırma hücresinden kopya hücresine atla (dinamik izdeki gibi)
+    for kopya, yapis in ma.get("ciftler") or []:
+        (cs, cc), (ps, pc) = _alan(adlar[kopya]), _alan(adlar[yapis])
+        yapis_kopya.update({(ps, b): (cs, a) for a, b in zip(cc, pc)})
     kuyruk = [hedef]
     while kuyruk:
         k = kuyruk.pop()
         if k in gor:
             continue
         gor.add(k)
+        if k in yapis_kopya:
+            kuyruk.append(yapis_kopya[k])
         sh, ref = k
         f = S.get(sh, {}).get(ref, (None, None))[0]
         if not (isinstance(f, str) and f.startswith("=")):
@@ -130,4 +136,5 @@ def statik_kapanis(ma: dict, etiket: str = "EBITDA", pl_sheet: str = "M-PL", ara
                 dis |= {(n, hsh, c) for c in hucreler}
             else:
                 kuyruk += [(hsh, c) for c in hucreler]
-    return {"hucreler": gor, "dis": dis, "acilamayan": acilamayan}
+    # üst küme ancak açılamayan başvuru yoksa iddia edilebilir (STAR Tur 3): yoksa rapor "eksik" işaretlidir
+    return {"hucreler": gor, "dis": dis, "acilamayan": acilamayan, "tam": not any(acilamayan.values())}

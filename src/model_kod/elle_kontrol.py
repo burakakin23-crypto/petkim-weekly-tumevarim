@@ -186,7 +186,9 @@ def pl_zinciri(kopru: dict):
     # "modelsiz" ancak hem model_hucresi satırı hem bu sayı sıfırken söylenebilir
     mhg = sum((kopru.get("model_hucresi_girdi") or {}).values())
     sonuc.sayac["elle_satir_model_hucresi_girdisi"] = mhg
-    sonuc.sayac["modelsiz"] = int(sonuc.sayac.get(MODEL_HUCRESI, 0) == 0 and mhg == 0)
+    from ..kapi import temiz_kosu                       # tek tanım (K-G7); burada ayrı hesap yok
+    from .elle_pl import kaynak_sayaci
+    sonuc.sayac["modelsiz"] = int(temiz_kosu([], kaynak_sayaci(sonuc.sayac))["modelsiz"])
     referans = {ad: v for ad, v in kopru["model"].items()}
     referans.update(kopru.get("referans_elle", {}))
     bulgu = kiyas(sonuc, referans, tol=1e-6 * max(1.0, abs(kopru["ebitda"])))
