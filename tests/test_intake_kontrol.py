@@ -121,3 +121,17 @@ def test_statik_kapanis_dongu_atlar_ve_dinamigi_kapsar():
     assert {("M-PL", "K1"), ("M-PL", "G1")} <= k["hucreler"] and k["tam"]
     S["M-PL"]["G1"] = ("=OFFSET(A1,1,1)", None)
     assert not etki.statik_kapanis(ma)["tam"]
+
+
+def test_arama_isabeti_tek_okuma_sayilir():
+    S = {"M-PL": {"B5": (None, "EBITDA"),
+                  "V5": ('=INDEX(X1:X3,MATCH("b",W1:W3,0))+SUMIFS(Y1:Y3,W1:W3,"c")', None),
+                  "W1": (None, "a"), "W2": (None, "b"), "W3": (None, "c"),
+                  "X1": (None, 1.0), "X3": (None, 3.0), "Y3": (None, 4.0)}}       # X2 boş: aranan değerin kendisi
+    h = Hesapci(S, list(S))
+    ma = {"hesapci": h, "lines": [{"row": 5, "label": "EBITDA", "value": h.cell("M-PL", "V5")}], "kolon": "V",
+          "model_adi": "m.xlsx", "kaynak": {}, "kitap": {}}
+    tek = set()
+    etki.ebitda_zinciri(ma, tek=tek)
+    assert ("M-PL", "X2") in tek and ("M-PL", "Y3") in tek          # INDEX ve SUMIFS isabeti tek okuma
+    assert ("M-PL", "X1") not in tek and ("M-PL", "Y1") not in tek   # yalnız taranan hücreler aralık

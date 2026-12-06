@@ -25,3 +25,17 @@ def test_genel_sayfa_adi_eslenmez():
     kopru = {"lines": [{"label": "COGS", "ref": "AE6", "terms": [{"source": "P.xlsx", "text": "[4]Sheet1!B2", "value": 1.0, "sign": 1}]}]}
     s = rs.sozlesme(kopru, {4: ["Sheet1"]}, {"raw.xlsx": {"Sheet1", "Veri"}})
     assert s[0]["terimler"][0]["rol"] == "kaynak_belirsiz"
+
+
+def test_kayit_yapisi_rakamsiz_ve_yapi_farki():
+    soz = [{"satir": "Revenue", "hucre": "AE5", "terimler": [
+        {"isaret": 1, "kaynak": MODEL, "rol": "model", "paket_dosyasi": "", "metin": "[1]M-PL!$V$10"},
+        {"isaret": -1, "kaynak": "Up.xlsx", "rol": "kaynak_paket_disi", "paket_dosyasi": "", "metin": "'[2]Özet S'!C3"},
+        {"isaret": 1, "kaynak": "Result dosyası (PL)", "rol": "elle_terim", "paket_dosyasi": "", "metin": "7.25"}]}]
+    k = rs.kayit_yapisi(soz, lambda sh, r: "Sales" if (sh, r) == ("M-PL", 10) else None)
+    assert k[0]["terimler"][0] == {"isaret": 1, "rol": "model", "kaynak": "haftalık model", "sayfa": "M-PL", "pl_satiri": "Sales"}
+    assert k[0]["terimler"][1]["sayfa"] == "Özet S" and k[0]["terimler"][2]["sayfa"] == ""
+    assert "7.25" not in str(k)
+    assert rs.yapi_farki(k, k) == []
+    k2 = [{"satir": "Revenue", "terimler": k[0]["terimler"][:2]}, {"satir": "COGS", "terimler": []}]
+    assert rs.yapi_farki(k, k2) == ["yeni satır: COGS", "terimleri değişti: Revenue"]

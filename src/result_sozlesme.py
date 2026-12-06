@@ -64,3 +64,35 @@ def ozet(soz: list[dict]) -> dict:
     return {"satir": len(soz), "rol": dict(Counter(t["rol"] for s in soz for t in s["terimler"])),
             "paket_disi_kaynaklar": sorted({t["kaynak"] for s in soz for t in s["terimler"]
                                             if t["rol"] in ("kaynak_paket_disi", "kaynak_belirsiz")})}
+
+
+def kayit_yapisi(soz: list[dict], pl_etiketi=None) -> list[dict]:
+    """Sürümlü ayar dosyasına yazılacak rakamsız yapı: satır etiketi → terimler (işaret, rol, kaynak, kaynak sayfa,
+    model teriminin P&L satır etiketi). Elle terimlerin metni (sayı taşıyabilir) yazılmaz. pl_etiketi(sayfa, satır) → etiket."""
+    out = []
+    for s in soz:
+        terimler = []
+        for t in s["terimler"]:
+            m = re.search(r"\](?:'?)([^'!]+)'?!\$?([A-Z]{1,3})\$?(\d+)", t["metin"])
+            kayit = {"isaret": t["isaret"], "rol": t["rol"], "kaynak": t["kaynak"] if t["rol"] != "model" else "haftalık model",
+                     "sayfa": m.group(1) if m and t["rol"] != "elle_terim" else ""}
+            if t["rol"] == "model" and m and pl_etiketi is not None:
+                kayit["pl_satiri"] = pl_etiketi(m.group(1), int(m.group(3))) or ""
+            terimler.append(kayit)
+        out.append({"satir": s["satir"], "terimler": terimler})
+    return out
+
+
+def yapi_farki(kayitli: list[dict], simdi: list[dict]) -> list[str]:
+    """Kayıtlı sözleşme ile bu hafta FR'den çıkan yapı arasındaki farklar (yapı değişikliği bulgusu için; rakamsız)."""
+    fark = []
+    a = {s["satir"]: s["terimler"] for s in kayitli}
+    b = {s["satir"]: s["terimler"] for s in simdi}
+    for ad in sorted(set(a) | set(b)):
+        if ad not in b:
+            fark.append(f"satır kalktı: {ad}")
+        elif ad not in a:
+            fark.append(f"yeni satır: {ad}")
+        elif a[ad] != b[ad]:
+            fark.append(f"terimleri değişti: {ad}")
+    return fark
