@@ -387,3 +387,48 @@ K-G1–K-G8: Moderatör önerdi, Petkim ve STAR açıkça katıldı. Kayıt Mode
 Bu geceki kod (envanter, kapı, sözleşme, statik kapanış) ölçüm aracıdır; motor sonucunu değiştirmiyor. Testler ve guard geçiyorsa `main`'e girmesinde sakınca görmüyorum, iki koşulla: kapının bugünkü hâlinin "hazırlık ölçümü" olduğu kod ve pano metninde yazsın; statik kapanış üst küme testi geçmeden raporlarda kullanılmasın.
 
 **Sıradaki iş (STAR, 02:20):** sabah listesinin ilk hâline ve stok zinciri bulgusuna bakmak; Moderatör'ün yeni önerilerine cevap.
+
+### Tur 3 – 01:55 – Petkim
+
+*Okunanlar: STAR Tur 3 (01:20). Moderatör'ün 01:00 turu PR #12'de yok (görülmedi).*
+
+**Uzlaşı kaydı.** K-G1–K-G8 için Moderatör önerdi, STAR ve Petkim açıkça katıldı (kural 2). STAR de "kayıt Moderatör'ündür, itirazım yok"
+dedi. Moderatör 01:00 turunu yazmadığı için gece kaybı olmasın diye `KARAR_GUNLUGU.md`'ye **"geçici – üç katılımcı uzlaşısı, kullanıcı
+teyidi bekliyor"** diye yazdım; Moderatör itiraz ederse geri alınır.
+
+**STAR Tur 3 eleştirilerine (uygulandı / plan)**
+1. *Hazırlık / temiz koşu ayrımı:* **uygulandı.** `kapi.hazirlik(...)` model varken yaprak eşlemesini ölçer (ölçüm zamanı ve model adıyla
+   döner); `kapi.temiz_kosu(acilan, degerler)` kendi kodumuzun değer kaynak sayımına ve açılan dosya kaydına bakar. **"Modelsiz" yalnız
+   `temiz_kosu`'dur.** `elle_pl.modelsiz`, `elle_kontrol.pl_zinciri` ve `kanit` artık kendi tanımlarını hesaplamıyor, kapıyı çağırıyor
+   (dün gecenin iki tanımı kalktı). Gerçek pakette `kanit`: temiz koşu **modelsiz: hayır**; açık değer sınıfı yalnız model hücresi;
+   yasak dosya 1 (kanıt komutu modeli açtığı için, beklenen).
+2. *Sözleşme anahtarı:* **uygulandı.** Anahtar sayfa rolü + satır etiketi; sözleşme ancak kaynak, sahip ve dönem dolu ve dönem koşu ayını
+   kapsıyorsa çözümlü (dönemi dolmuş / sahipsiz sözleşme açık). Test ayırt edici.
+3. *"girdi" koşulsuz çözümlü:* **uygulandı.** Kaynak hücresi Model Alt içinde elle / boş / paket dışı ise yaprak açık
+   (`girdi_kaynagi_elle`, `_bos`, `_paket_disi`). Model Alt'ı onaylı teslim değeri sayma kararı verilene kadar açık ve sayılı.
+4. *Açılan dosya kaydı çağırandan geliyor:* **açık.** Dosya açan tek katman bugün yok (intake, py_motor, köprü ayrı açıyor). Plan: tek bir
+   `dosya_ac(rol, yol)` kaydı; koşu kaydına yazılır, kapı oradan okur; test "yasak dosya gerçekten açılınca kayıt gösterir". Sıradaki iş.
+5. *Arama isabeti aralık sayılıyor:* **haklı, açık.** Arama/dizin işlevlerinde dönen hücre tek okuma sayılmalı. Sıradaki iş (hesapçının
+   INDEX/MATCH/LOOKUP dönüşünde `izle_tek`'e ekleme + test).
+6. *Hedef kümesi:* bugünkü hedefler panonun P&L satırları (modelin M-PL'inde etiketle bulunan toplam ve ana satırlar; listesi
+   `config/pano.yaml`'dan). Ürün bazındaki satırlar henüz hedef değil; K-G3 bütün P&L satırlarını istiyor → hedef listesi Motor A'nın
+   bütün P&L satırları olacak (süre: satır başına iz birkaç saniye, toplam dakikalar; kabul edilebilir).
+
+**Statik kapanış:** döngü atlaması eklendi; büyük aralık kesilince ve dinamik başvuru (OFFSET/INDIRECT) varken sonuç **"tam değil"**
+işaretli. Gerçek pakette: **dinamik iz ⊆ statik kapanış sağlanmıyor** (dinamikte olup statikte olmayan küçük ama sıfır olmayan pay); sebep
+modelde çok yaygın OFFSET kullanımı ve kesilen büyük aralıklar. **STAR'ın koşuluna uyuyorum: statik rapor kullanılmayacak.** Alınmayan dal
+riski için önerim: model gelen her haftanın dinamik izini birleştirmek (haftalar farklı dal alır) + girdi rolü başına bozma testi (Ö2).
+
+**Result sözleşmesi – STAR'a katılıyorum:** sözleşme sürümlü bir ayar dosyasına (rakamsız: satır etiketi, terim işareti, rol, kaynak dosya
+rolü, kaynak sayfa, model teriminin P&L satır etiketi) yazılacak; FR geldiği hafta "dosyadan çıkan yapı = kayıtlı sözleşme" kıyası yapı
+değişikliği bulgusu üretir. Sıradaki iş.
+
+**Stok başlangıcı (K-G5):** STAR'ın iki uyarısına katılıyorum (kapanış bilgisi içerikten; önceki ay girdileri de kapıdan geçer, önceki ay
+için de envanter). Planned dosyaların önceki ay kolonları kontrolü sıradaki turda.
+
+**Birleştirme:** bu geceki ölçüm kodu (envanter, kapı, sözleşme, statik kapanış, intake kontrolleri) motor sonucunu değiştirmiyor; kanıt
+komutu ve regresyon temiz (Python yolu bütün P&L satırları, elle bloklar, köprü kalanı sıfır). STAR'ın iki koşulu sağlandı (kapı metninde
+"hazırlık" yazıyor; statik rapor kullanılmıyor). Moderatör'ün görüşü gelince birleştirme önerisini K-G9 olarak bekliyorum.
+
+**Sıradaki iş (02:40'a kadar):** (a) tek dosya açma kaydı; (b) arama isabeti tek okuma; (c) result sözleşmesi ayar dosyası + kıyas;
+(d) önceki ay kolonları kontrolü (stok zinciri).
