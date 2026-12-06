@@ -248,6 +248,7 @@ def build_data(h, sayfalar: dict, kolon: str, year: int, month: int, issues, cfg
                    ", ".join(mutabakat)],
         "bulgular": [{"sinif": i.severity, "kod": i.code, "metin": i.message, "yer": i.location or ""} for i in issues],
         "olusturma": dt.datetime.now().strftime("%d.%m.%Y %H:%M"),
+        "olusturma_iso": dt.datetime.now().isoformat(timespec="seconds"),
     }
 
 
@@ -292,25 +293,76 @@ def _diger_kosular(klasor: Path) -> list[dict]:
     return out
 
 
+def onceki_panodan(yol) -> list[dict]:
+    """Önceki koşunun pano.html'inden içine gömülü koşu özetleri (o koşu ve onun taşıdığı eski koşular).
+    Okunamazsa ValueError; çağıran bulgu yazar (sessiz geçmez)."""
+    import json
+    metin = Path(yol).read_text(encoding="utf-8")
+    m = re.search(r"const D=(\{.*?\});\n", metin, re.S)
+    if not m or "runs" not in m.group(1)[:200] and '"runs"' not in m.group(1):
+        raise ValueError("Petkim panosu değil ya da veri bölümü bulunamadı")
+    paket = json.loads(m.group(1))
+    kosular = paket.get("runs") or []
+    for d in kosular:
+        d["yuklenen"] = True
+        if not d.get("kopru_bilesen"):
+            d["kopru_bilesen"] = kopru_bilesenleri(d.get("pl", []), d.get("toplam_satirlari", []))
+    return [dict(d, _pano_current=(d.get("id") == paket.get("current"))) for d in kosular]
+
+
+def _zaman(d: dict) -> str:
+    if d.get("olusturma_iso"):
+        return d["olusturma_iso"]
+    try:
+        return dt.datetime.strptime(d.get("olusturma", ""), "%d.%m.%Y %H:%M").isoformat(timespec="seconds")
+    except ValueError:
+        return ""
+
+
 def _kosu_no(ad: str) -> tuple:
     m = re.search(r"_run(\d+)$", ad)
     return (re.sub(r"_run\d+$", "", ad), int(m.group(1)) if m else 0)
 
 
+def _birlestir(veri: dict, yerel: list[dict], yuklenen: list[dict]) -> list[dict]:
+    """Bu koşu + bu oturumdaki koşular + yüklenen panolardaki koşular; aynı kimlik bir kez (bu koşu, sonra yerel öncelikli).
+    Yüklenen bir koşunun kimliği bu koşununkiyle çakışırsa kimliğine ek konur (iki ayrı koşu karışmaz)."""
+    out, gorulen = [veri], {veri["id"]}
+    for d in yerel + yuklenen:
+        kimlik = d.get("id") or ""
+        if kimlik in gorulen:
+            if d.get("yuklenen") and kimlik == veri["id"] and not any(x.get("id") == kimlik + "_onceki" for x in out):
+                d = dict(d, id=kimlik + "_onceki", label=f"{d.get('label', kimlik)} (önceki sohbet)")
+            else:
+                continue
+        gorulen.add(d["id"])
+        out.append(d)
+    return out
+
+
 def render(veri: dict, kosular: list[dict]) -> str:
-    """Tek dosyalık pano: bu koşu + kıyas için diğer koşular (STAR panosunun iskeleti; rakam şablonda yok)."""
+    """Tek dosyalık pano: bu koşu + kıyas için diğer koşular (STAR panosunun iskeleti; rakam şablonda yok).
+    Varsayılan kıyas: yüklenen bir pano varsa onun kendi koşusu; yoksa aynı aydaki bir önceki koşu."""
     import json
-    kosular = sorted([veri] + kosular, key=lambda d: _kosu_no(d["id"]))
-    onceki = [d for d in kosular if _kosu_no(d["id"]) < _kosu_no(veri["id"])]
-    ayni_ay = [d for d in onceki if _kosu_no(d["id"])[0] == _kosu_no(veri["id"])[0]]
-    taban = (ayni_ay or onceki or [None])[-1]
+    sirala = lambda d: (_zaman(d), _kosu_no(d["id"]))
+    kosular = sorted([d for d in kosular if d is not veri], key=sirala) + [veri]   # bu koşu her zaman en sonda
+    yuklenen_bas = [d for d in kosular if d.get("_pano_current")]
+    if yuklenen_bas:
+        taban = yuklenen_bas[-1]
+    else:
+        onceki = kosular[:-1]
+        ayni_ay = [d for d in onceki if _kosu_no(d["id"])[0] == _kosu_no(veri["id"])[0]]
+        taban = (ayni_ay or onceki or [None])[-1]
+    for d in kosular:
+        d.pop("_pano_current", None)
     paket = {"current": veri["id"], "base": taban["id"] if taban else None, "runs": kosular}
     return SABLON.read_text(encoding="utf-8").replace(
         "/*VERI*/null", json.dumps(paket, ensure_ascii=False, default=lambda o: None).replace("</", "<\\/"))
 
 
 def uret(ma: dict, year: int, month: int, version: str, klasor, issues=None, kopru: dict | None = None,
-         girdiler: list[dict] | None = None, birim: float = 1e6) -> tuple[Path | None, str | None]:
+         girdiler: list[dict] | None = None, birim: float = 1e6,
+         onceki_panolar: list | None = None) -> tuple[Path | None, str | None]:
     """Motor A (Python yolu) sonucundan pano.html ve ozet.json yazar (yalnız _runs/ altına).
     issues: koşunun bütün bulguları (verilmezse yalnız Motor A'nınkiler); kopru: Financial Results köprüsü (Result sayfası).
     Döner: (pano yolu, hata metni). Hata pano üretimini durdurur ama koşuyu durdurmaz; çağıran bulgu yazar."""
@@ -327,8 +379,15 @@ def uret(ma: dict, year: int, month: int, version: str, klasor, issues=None, kop
     klasor.mkdir(parents=True, exist_ok=True)
     data.update(id=klasor.name, label=f"{klasor.name}", surum=version, result=result_ozeti(kopru, birim),
                 girdiler=girdiler or [])
+    yuklenen = []
+    for yol in onceki_panolar or []:
+        try:
+            yuklenen += onceki_panodan(yol)
+        except (OSError, ValueError) as e:
+            data["bulgular"].append({"sinif": "Warning", "kod": "onceki_pano_okunamadi",
+                                     "metin": f"önceki pano kıyas için okunamadı: {e}", "yer": Path(yol).name})
     out = klasor / "pano.html"
-    out.write_text(render(data, _diger_kosular(klasor)), encoding="utf-8")
+    out.write_text(render(data, _birlestir(data, _diger_kosular(klasor), yuklenen)), encoding="utf-8")
     import json
     (klasor / "ozet.json").write_text(json.dumps(data, ensure_ascii=False, default=lambda o: None, indent=1),
                                       encoding="utf-8")

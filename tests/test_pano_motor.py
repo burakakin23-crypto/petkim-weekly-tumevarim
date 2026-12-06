@@ -94,3 +94,41 @@ def test_uret_onceki_kosuyla_kiyas(tmp_path):
     assert paket["current"] == "PETKIM_2030-03_v_run2" and paket["base"] == "PETKIM_2030-03_v_run1"
     assert [r["id"] for r in paket["runs"]] == ["PETKIM_2030-03_v_run1", "PETKIM_2030-03_v_run2"]
     assert paket["runs"][1]["girdiler"][0]["rol"] == "ana_model" and paket["runs"][1]["kopru_bilesen"]
+
+
+def test_onceki_pano_yuklenince_kiyas_olur(tmp_path):
+    import json
+    from src import intake
+    s = _sayfalar()
+    ma = {"hesapci": Hesapci(s, list(s)), "sayfalar": s, "kolon": "V", "issues": []}
+    eski, _ = pano_motor.uret(ma, 2030, 3, "4+27", tmp_path / "sohbet1" / "PETKIM_2030-03_4+27_run1")
+    yeni_girdi = tmp_path / "sohbet2_girdi"
+    yeni_girdi.mkdir()
+    (yeni_girdi / "gecen_hafta.html").write_text(eski.read_text(encoding="utf-8"), encoding="utf-8")
+    (yeni_girdi / "baska.html").write_text("<html>baska</html>", encoding="utf-8")
+    cards, bulgu = intake.identify(yeni_girdi, {"roles": {}, "required_roles": []})
+    roller = {c.path.name: c.roles for c in cards}
+    assert roller == {"gecen_hafta.html": ["onceki_pano"]}
+    assert any(i.code == "rol_yok" and i.location == "baska.html" for i in bulgu)
+    # yeni sohbet: aynı koşu adı (run1) bile olsa iki koşu karışmaz; varsayılan kıyas yüklenen panonun koşusu
+    yol, hata = pano_motor.uret(ma, 2030, 3, "11+20", tmp_path / "sohbet2" / "PETKIM_2030-03_11+20_run1",
+                                onceki_panolar=[yeni_girdi / "gecen_hafta.html"])
+    assert hata is None
+    paket = json.loads(yol.read_text(encoding="utf-8").split("const D=", 1)[1].split(";\n", 1)[0])
+    assert paket["base"] == "PETKIM_2030-03_4+27_run1"
+    ids = [r["id"] for r in paket["runs"]]
+    assert ids == ["PETKIM_2030-03_4+27_run1", "PETKIM_2030-03_11+20_run1"]
+    assert paket["runs"][0]["yuklenen"] is True
+    # zincir: bu panoyu da yükleyen üçüncü sohbet iki eski koşuyu birden görür
+    uc, _ = pano_motor.uret(ma, 2030, 3, "18+13", tmp_path / "sohbet3" / "PETKIM_2030-03_18+13_run1", onceki_panolar=[yol])
+    p3 = json.loads(uc.read_text(encoding="utf-8").split("const D=", 1)[1].split(";\n", 1)[0])
+    assert len(p3["runs"]) == 3 and p3["base"] == "PETKIM_2030-03_11+20_run1"
+
+
+def test_onceki_pano_okunamazsa_warning(tmp_path):
+    s = _sayfalar()
+    ma = {"hesapci": Hesapci(s, list(s)), "sayfalar": s, "kolon": "V", "issues": []}
+    bozuk = tmp_path / "b.html"
+    bozuk.write_text('<meta name="petkim-pano" content="x"> veri yok', encoding="utf-8")
+    yol, _ = pano_motor.uret(ma, 2030, 3, "v", tmp_path / "PETKIM_2030-03_v_run1", onceki_panolar=[bozuk])
+    assert "onceki_pano_okunamadi" in yol.read_text(encoding="utf-8")

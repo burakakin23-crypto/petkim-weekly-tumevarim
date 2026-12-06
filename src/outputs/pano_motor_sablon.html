@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="petkim-pano" content="kosu-ozeti-1">
 <title>Petkim Weekly Forecast</title>
 <style>
 :root{--bg:#0e1117;--panel:#161b24;--panel2:#1c2330;--line:#2a3342;--text:#e6e9ef;--muted:#8b96a8;--accent:#5aa9ff;
@@ -153,8 +154,9 @@ document.getElementById("main").innerHTML=V[sec](r,b);
 const c=sayim(r),g=document.getElementById("gate");g.className="gate "+(c.Blocker?"closed":"open");g.textContent=`Blocker ${c.Blocker} · Warning ${c.Warning}`;
 document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>{sec=a.dataset.k;draw()})}
 const sr=document.getElementById("selRun"),sb=document.getElementById("selBase");
-sr.innerHTML=D.runs.map(r=>`<option value="${r.id}">${esc(r.label)}</option>`).join("");
-sb.innerHTML=`<option value="">(yok)</option>`+D.runs.map(r=>`<option value="${r.id}">${esc(r.label)}</option>`).join("");
+const lab=r=>esc(r.label)+(r.yuklenen?" (yüklenen pano)":"");
+sr.innerHTML=D.runs.map(r=>`<option value="${r.id}">${lab(r)}</option>`).join("");
+sb.innerHTML=`<option value="">(yok)</option>`+D.runs.map(r=>`<option value="${r.id}">${lab(r)}</option>`).join("");
 sr.value=cur;sb.value=base||"";sr.onchange=()=>{cur=sr.value;draw()};sb.onchange=()=>{base=sb.value||null;draw()};
 draw();
 </script></body></html>

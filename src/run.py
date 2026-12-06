@@ -52,6 +52,7 @@ def main(argv=None) -> int:
     cards, found = intake.identify(a.folder)
     issues += found
     a.girdiler = [{"rol": " / ".join(c.roles) or "?", "dosya": c.path.name} for c in cards]
+    a.onceki_panolar = [c.path for c in cards if c.roles == [intake.ONCEKI_PANO]]
     by_role = {c.roles[0]: c.path for c in cards if len(c.roles) == 1}
     if any(i.severity == BLOCKER for i in issues):
         return _finish(a, issues, None)
@@ -107,7 +108,8 @@ def _finish(a, issues, out, pano_ma=None) -> int:
     if pano_ma is not None:                      # pano: Motor A (Python yolu) sonucundan, Financial Results'sız
         from .outputs import pano_motor
         yol, hata = pano_motor.uret(pano_ma, a.year, a.month, a.version, d, issues=issues, kopru=out,
-                                    girdiler=getattr(a, "girdiler", None), birim=MODEL_USD_PER_RESULT_UNIT)
+                                    girdiler=getattr(a, "girdiler", None), birim=MODEL_USD_PER_RESULT_UNIT,
+                                    onceki_panolar=getattr(a, "onceki_panolar", None))
         if yol is not None:
             print(f"yazıldı: {yol}")
         else:
