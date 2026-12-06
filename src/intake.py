@@ -81,12 +81,34 @@ def matches(path: Path, sheets: list[str], sig: dict) -> bool:
     return bool(sig.get("sheets_all") or pref or cells)
 
 
+ONCEKI_PANO = "onceki_pano"
+PANO_IMZASI = '<meta name="petkim-pano"'
+
+
+def onceki_pano_mu(path: Path) -> bool:
+    """Önceki koşunun pano.html'i mi? İçerikten (pano şablonunun imza etiketi); dosya adına bakılmaz."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            bas = f.read(1 << 12)
+        # imza etiketi; ondan önceki STAR iskeletli panolar başlık + kıyas seçicisiyle tanınır
+        return PANO_IMZASI in bas or ("<title>Petkim Weekly Forecast</title>" in bas and 'id="selBase"' in bas)
+    except OSError:
+        return False
+
+
 def identify(folder, config: dict | None = None) -> tuple[list[FileCard], list[Issue]]:
     """Klasördeki Excel dosyalarının rol tablosunu ve paket bulgularını çıkarır."""
     cfg = config or load_config()
     cards: list[FileCard] = []
     issues: list[Issue] = []
     for p in sorted(Path(folder).iterdir()):
+        if p.suffix.lower() in (".html", ".htm"):
+            if onceki_pano_mu(p):       # önceki koşunun panosu: yalnız kıyas için (zorunlu değil, motorlara girmez)
+                cards.append(FileCard(p, [], roles=[ONCEKI_PANO]))
+                issues.append(Issue(INFO, "onceki_pano", "önceki koşunun panosu tanındı; kıyas için kullanılır", p.name))
+            else:
+                issues.append(Issue(INFO, "rol_yok", "HTML dosyası Petkim panosu değil; kullanılmadı", p.name))
+            continue
         if p.suffix.lower() not in EXCEL or p.name.startswith("~$"):
             continue
         try:
@@ -106,7 +128,7 @@ def identify(folder, config: dict | None = None) -> tuple[list[FileCard], list[I
         if len(c.roles) == 1:
             by_role.setdefault(c.roles[0], []).append(c.path.name)
     for role, names in by_role.items():
-        if len(names) > 1:
+        if len(names) > 1 and role != ONCEKI_PANO:   # birden çok önceki pano olabilir; hepsi kıyas listesine girer
             issues.append(Issue(WARNING, "rol_tekrari", f"{role} rolünde {len(names)} dosya var; hangisinin kullanılacağı sorulur", "; ".join(names)))
     for role in cfg["required_roles"]:
         if role not in by_role:

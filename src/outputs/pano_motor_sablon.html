@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="petkim-pano" content="kosu-ozeti-1">
+<title>Petkim Weekly Forecast</title>
+<style>
+:root{--bg:#0e1117;--panel:#161b24;--panel2:#1c2330;--line:#2a3342;--text:#e6e9ef;--muted:#8b96a8;--accent:#5aa9ff;
+--pos:#3ecf8e;--neg:#ff6b6b;--warn:#f5b546;--f3:#ff8f5a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.app{display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr;height:100vh}
+header{grid-column:1/3;display:flex;gap:16px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;margin:0 12px 0 0;font-weight:600;letter-spacing:.2px}
+header label{color:var(--muted);font-size:12px}select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:4px 6px;font-size:12px}
+.gate{margin-left:auto;padding:3px 10px;border-radius:12px;font-weight:600;font-size:12px}
+.gate.open{background:#3ecf8e26;color:var(--pos)}.gate.closed{background:#ff6b6b26;color:var(--neg)}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:8px 0;overflow:auto}
+nav a{display:block;padding:7px 16px;color:var(--muted);text-decoration:none;border-left:3px solid transparent;cursor:pointer}
+nav a:hover{color:var(--text);background:var(--panel2)}nav a.on{color:var(--text);border-left-color:var(--accent);background:var(--panel2)}
+nav a.bos{opacity:.55}
+main{overflow:auto;padding:14px 18px}
+h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;margin:16px 0 6px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-bottom:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+.tile .k{color:var(--muted);font-size:11px}.tile .v{font-size:19px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:11px;color:var(--muted);margin-top:2px}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:6px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:var(--panel2);color:var(--muted);font-weight:600;position:sticky;top:0;font-size:12px}
+td:first-child,th:first-child{text-align:left}td.l{text-align:left;white-space:normal}
+tr.total td{font-weight:600;background:#1a2230}.neg{color:var(--neg)}.pos{color:var(--pos)}.muted{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:12px}
+.chip{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;background:#ff8f5a2e;color:var(--f3)}
+.Blocker{color:var(--neg);font-weight:600}.Warning{color:var(--warn)}.Info{color:var(--muted)}
+.note{color:var(--muted);font-size:12px;margin:6px 0 10px;max-width:1100px}
+.kurulmadi{border:1px dashed var(--line);border-radius:6px;padding:18px;color:var(--muted);max-width:900px}
+.scroll{max-height:560px;overflow:auto}svg text{fill:var(--muted);font-size:11px}
+@media(max-width:700px){.app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}header{grid-column:1}
+nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0}nav a{white-space:nowrap;border-left:0;border-bottom:3px solid transparent}
+nav a.on{border-bottom-color:var(--accent)}main{padding:10px}}
+</style></head><body>
+<div class="app">
+<header><h1>Petkim Weekly Forecast</h1>
+<label>Versiyon <select id="selRun"></select></label>
+<label>Kıyasla <select id="selBase"></select></label>
+<span id="gate" class="gate"></span></header>
+<nav id="nav"></nav><main id="main"></main></div>
+<script>
+const D=/*VERI*/null;
+const SECTIONS=[["ozet","Özet"],["result","Result"],["marj","Marj KPI'ları"],["kopru","EBITDA Köprüsü"],["pl","P&L"],
+["urun","Üretimden Satış"],["ticari","Ticari Ürünler"],["hammadde","Hammadde"],["tesis","Tesis Maliyeti"],["stok","Stok"],
+["motorb","Motor B"],["model","Model ↔ Motor"],["iq","Girdiler ve Bulgular"]];
+let cur=D.current, base=D.base, sec="ozet";
+const R=id=>D.runs.find(r=>r.id===id);
+const f0=v=>v==null||v===""?"":(Math.abs(v)<0.5?"0":Math.round(v).toLocaleString("tr-TR"));
+const f2=v=>v==null||v===""?"":Number(v).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fm=v=>v==null?"":(v/1e6).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})+" M";
+const fl=v=>v==null?"":Number(v).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})+" M";
+const cls=v=>v==null?"":(v<-1e-9?"neg":(v>1e-9?"pos":""));
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sub=(a,b)=>a==null||b==null?null:a-b;
+function kurulmadi(t){return `<div class="kurulmadi"><b>Kurulmadı.</b> ${t}</div>`}
+function table(cols,rows,opt={}){let h="<table><thead><tr>"+cols.map(c=>`<th>${c[0]}</th>`).join("")+"</tr></thead><tbody>";
+for(const r of rows){h+=`<tr class="${r._cls||""}">`+cols.map(c=>{const v=c[1](r);const t=c[2]||"n";
+if(t==="l")return `<td class="l">${v??""}</td>`;if(t==="h")return `<td>${v??""}</td>`;
+if(t==="m"||t==="md")return `<td class="${t==="md"?cls(v):""}">${fl(v)}</td>`;
+if(t==="u"||t==="ud")return `<td class="${t==="ud"?cls(v):""}">${fm(v)}</td>`;
+return `<td class="${t==="d"?cls(v):""}">${t==="2"?f2(v):f0(v)}</td>`}).join("")+"</tr>"}
+return (opt.scroll?'<div class="scroll">':"")+h+"</tbody></table>"+(opt.scroll?"</div>":"")}
+function bars(items,opt={}){if(!items.length)return "";const w=opt.w||560,rh=18,lw=opt.lw||210,h=items.length*rh+24;const mx=Math.max(...items.map(i=>Math.abs(i.v)),1e-9);
+const neg=items.some(i=>i.v<0),zero=neg?lw+(w-lw-60)/2:lw;const sc=(neg?(w-lw-60)/2:(w-lw-60))/mx;
+let s=`<svg width="100%" viewBox="0 0 ${w} ${h}" role="img">`;items.forEach((i,k)=>{const y=k*rh+6,bw=Math.abs(i.v)*sc,x=i.v<0?zero-bw:zero;
+s+=`<text x="${lw-6}" y="${y+12}" text-anchor="end">${esc(i.k).slice(0,32)}</text><rect x="${x}" y="${y+2}" width="${Math.max(bw,1)}" height="${rh-6}" rx="2" fill="${i.c||(i.v<0?"var(--neg)":"var(--accent)")}"/>
+<text x="${i.v<0?(x-70<lw?zero+4:x-4):x+bw+4}" y="${y+12}" text-anchor="${i.v<0&&x-70>=lw?"end":"start"}">${(opt.fmt||fl)(i.v)}</text>`});
+return s+`<line x1="${zero}" x2="${zero}" y1="0" y2="${h}" stroke="var(--line)"/></svg>`}
+function waterfall(start,steps,end,labels){const n=steps.length+2,rot=n>7,w=900,pad=40,bot=rot?110:pad,h=300+(rot?70:0),bw=(w-2*pad)/n*0.62,gap=(w-2*pad)/n;
+let lvl=[start];steps.forEach(s=>lvl.push(lvl[lvl.length-1]+s.v));const vals=[0,start,end,...lvl];
+const vmin=Math.min(...vals),vmax=Math.max(...vals),span=Math.max(vmax-vmin,Math.abs(vmax)*0.02,1e-9);
+const Y=v=>pad+(vmax-v)/span*(h-pad-bot);let s=`<svg width="100%" viewBox="0 0 ${w} ${h}" role="img">`;
+s+=`<line x1="${pad}" x2="${w-pad}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>`;
+const col=(i,x0,x1,c,lab,val)=>{const x=pad+i*gap+(gap-bw)/2,y=Math.min(Y(x0),Y(x1)),hh=Math.max(Math.abs(Y(x0)-Y(x1)),1);
+s+=`<rect x="${x}" y="${y}" width="${bw}" height="${hh}" rx="2" fill="${c}"/><text x="${x+bw/2}" y="${y-4}" text-anchor="middle">${fl(val)}</text>`;
+const lx=x+bw/2,ly=h-bot+14;s+=rot?`<text transform="translate(${lx},${ly}) rotate(-35)" text-anchor="end">${esc(lab).slice(0,28)}</text>`:`<text x="${lx}" y="${ly}" text-anchor="middle">${esc(lab).slice(0,18)}</text>`};
+col(0,0,start,"var(--muted)",labels[0],start);steps.forEach((st,i)=>col(i+1,lvl[i],lvl[i+1],st.v<0?"var(--neg)":"var(--pos)",st.k,st.v));
+col(n-1,0,end,"var(--accent)",labels[1],end);return s+"</svg>"}
+const plv=(r,ad)=>{if(!r)return null;const x=(r.pl||[]).find(p=>p.ad===ad);return x?x.lf:null};
+const kart=(r,ad)=>{if(!r)return null;const x=(r.kartlar||[]).find(k=>k.ad===ad);return x?x.deger:null};
+function tile(k,v,s){return `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="s">${s||""}</div></div>`}
+function urunler(r){if(!r)return [];const o=[];for(const [f,l] of Object.entries(r.uretim||{}))for(const u of l)o.push(Object.assign({fab:f,tur:"Üretim"},u));
+for(const u of (r.ticari||[]))o.push(Object.assign({fab:"Ticari",tur:"Ticari"},u));return o}
+function sayim(r){const c={Blocker:0,Warning:0,Info:0};(r.bulgular||[]).forEach(b=>{c[b.sinif]=(c[b.sinif]||0)+1});return c}
+const V={
+ozet(r,b){const c=sayim(r);const t=["EBITDA","Total Sales","Gross Profit/Loss","Equity Pickup - STAR Rafineri"];
+let h=`<h2>${esc(r.baslik||"")}</h2><div class="tiles">`;
+for(const ad of t){const v=plv(r,ad),d=b?sub(v,plv(b,ad)):null;h+=tile(r.pl_ad?.[ad]||ad,fl(v),d==null?"":`<span class="${cls(d)}">${d>0?"+":""}${fl(d)}</span> kıyasa göre`)}
+for(const k of (r.kartlar||[]).filter(k=>k.birim!=="mUSD"))h+=tile(k.ad,k.birim==="ton"?f0(k.deger)+" t":f2(k.deger)+" k","");
+h+=tile("Bulgular",`<span class="Blocker">${c.Blocker}</span> / <span class="Warning">${c.Warning}</span>`,"Blocker / Warning");
+h+=tile("Result EBITDA",r.result?fl(r.result.result_ebitda):"–",r.result?(r.result.kalan_sifir?"köprü kapandı":"<span class='neg'>açıklanamayan kalan var</span>"):"Financial Results yok");
+h+="</div>";
+const it=(r.pl||[]).filter(p=>!(r.toplam_satirlari||[]).includes(p.ad)&&p.lf!=null).map(p=>({k:p.ad,v:p.lf}));
+h+=`<div class="grid2"><div class="card"><h3>P&L bileşenleri</h3>${bars(it)}</div><div class="card"><h3>Üretim brüt kârı – fabrika</h3>${bars(Object.entries(r.uretim||{}).map(([f,l])=>({k:f,v:l.reduce((s,u)=>s+(u.brut||0),0)/1e6})).sort((a,b)=>b.v-a.v))}</div></div>`;
+h+=`<div class="note">${(r.notlar||[]).filter(Boolean).map(esc).join("<br>")}</div>`;return h},
+result(r){if(!r.result)return kurulmadi("Bu koşuda Financial Results köprüsü yok.");const x=r.result;
+const st=[];if(x.tasinmayan_model!=null&&Math.abs(x.tasinmayan_model)>1e-12)st.push({k:"Model farkı (result satırları − model EBITDA)",v:x.tasinmayan_model});
+for(const [k,v] of Object.entries(x.duzeltmeler||{}))st.push({k:k,v:v});if(Math.abs(x.kalan||0)>1e-12)st.push({k:"Açıklanamayan kalan",v:x.kalan});
+let h=`<h2>Result – Motor A EBITDA'dan result EBITDA'sına</h2>`;
+if(x.model_ebitda!=null)h+=`<div class="card">${waterfall(x.model_ebitda,st,x.result_ebitda,["Model EBITDA","Result EBITDA"])}</div>`;
+h+=`<div class="tiles">${tile("Model EBITDA",fl(x.model_ebitda),"modelin kayıtlı değeri")}${tile("Motor A − model",fl(x.motor_a_farki),"Python yolu")}${tile("Result EBITDA",fl(x.result_ebitda),"Financial Results")}${tile("Açıklanamayan kalan",fl(x.kalan),x.kalan_sifir?"sıfır":"<span class='neg'>sıfır değil</span>")}</div>`;
+h+="<h3>Result satırları ve terimleri</h3>"+table([["Satır",l=>esc(l.ad),"l"],["Kaynak",l=>esc(l.kaynak),"l"],["Tutar",l=>l.deger,"m"]],
+(x.satirlar||[]).flatMap(l=>[Object.assign({_cls:"total",kaynak:""},l),...(l.terimler||[]).map(t=>({ad:"  ",kaynak:t.kaynak,deger:t.deger}))]),{scroll:true});
+if(x.zincir_kapali===false)h+=`<div class="note neg">Şelale adımları result EBITDA'sına toplanmıyor; köprü verisi kontrol edilmeli.</div>`;
+h+=`<div class="note">${esc(x.not||"")}</div>`;return h},
+marj(){return kurulmadi("Marj tanımları (ürün ve grup bazında) henüz kararlaştırılmadı; Motor B kurulunca eklenecek.")},
+kopru(r,b){if(!b)return kurulmadi("Kıyas için bir önceki koşu yok. Üstteki 'Kıyasla' seçicisinden bir koşu seçin; bu klasörde pano özeti olan başka koşu yoksa köprü bir sonraki koşudan itibaren dolar.");
+const e1=plv(r,"EBITDA"),e0=plv(b,"EBITDA");const st=(r.kopru_bilesen||[]).map(c=>({k:c.ad,v:c.isaret*(sub(plv(r,c.ad),plv(b,c.ad))||0)}));
+const kal=sub(e1,e0)-st.reduce((s,x)=>s+x.v,0);if(Math.abs(kal)>1e-9)st.push({k:"Kalan (açıklanamadı)",v:kal});
+let h=`<h2>EBITDA köprüsü – ${esc(b.label)} → ${esc(r.label)}</h2><div class="card">${waterfall(e0,st.filter(s=>Math.abs(s.v)>1e-12),e1,["Kıyas EBITDA","Bu koşu EBITDA"])}</div>`;
+const us=urunler(r),ub=urunler(b),key=u=>u.fab+"|"+u.ad,mb=Object.fromEntries(ub.map(u=>[key(u),u])),ma=Object.fromEntries(us.map(u=>[key(u),u]));
+const tum=[...new Set([...us,...ub].map(key))].map(k=>{const a=ma[k]||{},o=mb[k]||{},[f,ad]=k.split("|");
+return {fab:f,ad:ad,dh:sub(a.hacim??0,o.hacim??0),df:(a.fiyat!=null&&o.fiyat!=null)?a.fiyat-o.fiyat:null,dc:(a.ciro||0)-(o.ciro||0),ds:(a.smm||0)-(o.smm||0),db:(a.brut||0)-(o.brut||0),
+durum:!mb[k]?"yeni":(!ma[k]?"durdu":"")}}).filter(x=>Math.abs(x.dc)+Math.abs(x.ds)+Math.abs(x.dh||0)>1e-9).sort((x,y)=>Math.abs(y.db)-Math.abs(x.db));
+h+=`<h3>Ürün bazında fark (bu koşu − kıyas)</h3><div class="note">Yalnız farklar gösterilir; hacim/fiyat etkisi ayrımı yöntem kararı bekliyor.</div>`;
+h+=table([["Ürün",x=>esc(x.ad)+(x.durum?` <span class="chip">${x.durum}</span>`:""),"l"],["Grup",x=>esc(x.fab),"l"],["Δ hacim (t)",x=>x.dh,"d"],["Δ birim fiyat",x=>x.df,"2"],["Δ ciro",x=>x.dc,"ud"],["Δ satış maliyeti",x=>x.ds,"u"],["Δ brüt kâr",x=>x.db,"ud"]],tum,{scroll:true});
+return h},
+pl(r,b){const rows=(r.pl||[]).map(p=>({ad:p.ad,v:p.lf,o:plv(b,p.ad),_cls:(r.toplam_satirlari||[]).includes(p.ad)?"total":""}));
+return `<h2>P&L (mn USD, modelin satır adları)</h2>`+table([["Satır",x=>esc(x.ad),"l"],["Bu koşu",x=>x.v,"m"],["Kıyas",x=>b?x.o:null,"m"],["Fark",x=>b?sub(x.v,x.o):null,"md"],["Bütçe",x=>null,"h"]],rows)+`<div class="note">Bütçe kolonları bütçe girdisi gelince dolacak. Yönetim sunumunun S07 düzeni Waterfall eşlemesi teyit edilince eklenecek (#99).</div>`},
+urun(r,b){let h=`<h2>Üretimden satış (modelin fabrika başlıkları)</h2>`;const ob=Object.fromEntries(urunler(b).map(u=>[u.fab+"|"+u.ad,u]));
+for(const [f,l] of Object.entries(r.uretim||{})){const tot={ad:"Toplam",hacim:l.reduce((s,u)=>s+(u.hacim||0),0),ciro:l.reduce((s,u)=>s+u.ciro,0),smm:l.reduce((s,u)=>s+(u.smm||0),0),brut:l.reduce((s,u)=>s+(u.brut||0),0),_cls:"total"};
+h+=`<h3>${esc(f)}</h3>`+table([["Ürün",u=>esc(u.ad),"l"],["Hacim (t)",u=>u.hacim],["Ciro",u=>u.ciro,"u"],["Satış maliyeti",u=>u.smm,"u"],["Brüt kâr",u=>u.brut,"u"],["Fiyat $/t",u=>u.fiyat],["Maliyet $/t",u=>u.maliyet],["Δ brüt (kıyas)",u=>{if(!b||u._cls)return null;const o=ob[f+"|"+u.ad];return (u.brut||0)-(o?o.brut||0:0)},"ud"]],[...l,tot])}
+return h+`<div class="note">${esc(r.mutabakat||"")}</div>`},
+ticari(r){if(!(r.ticari||[]).length)return kurulmadi("Bu koşuda ticari ürün satırı yok.");
+return `<h2>Ticari ürünler</h2>`+table([["Ürün",u=>esc(u.ad),"l"],["Hacim (t)",u=>u.hacim],["Ciro",u=>u.ciro,"u"],["Satış maliyeti",u=>u.smm,"u"],["Brüt kâr",u=>u.brut,"ud"],["Fiyat $/t",u=>u.fiyat],["Maliyet $/t",u=>u.maliyet]],r.ticari)+`<div class="note">${esc(r.ticari_not||"")}</div>`},
+hammadde(r){if(!r.hammadde)return kurulmadi("Model stok sayfasında hammadde bölümü bulunamadı.");
+return `<h2>Hammadde</h2><div class="card">${bars(r.hammadde.slice(0,15).map(x=>({k:x.ad,v:(x.tutar||0)/1e6})))}</div>`+table([["Hammadde",x=>esc(x.ad),"l"],["Birim",x=>esc(x.olcu),"h"],["Tüketim",x=>x.tuketim],["Birim maliyet",x=>x.birim,"2"],["Tüketim tutarı",x=>x.tutar,"u"],["Alım",x=>x.alim],["Alım fiyatı",x=>x.alim_fiyat,"2"]],r.hammadde,{scroll:true})+`<div class="note">${esc(r.hammadde_not||"")}</div>`},
+tesis(r){if(!r.tesisler)return kurulmadi("Model tesis sayfası (M- OC) bulunamadı.");const B=[...new Set(r.tesisler.flatMap(t=>Object.keys(t.bolumler||{})))];
+return `<h2>Tesis maliyeti</h2>`+table([["Tesis",t=>esc(t.ad),"l"],["Üretim (t)",t=>t.uretim],...B.map(k=>[k,t=>(t.bolumler||{})[k],"u"]),["Sabit",t=>t.sabit,"u"],["Yan ürün kredisi",t=>t.kredi,"u"],["Toplam",t=>t.toplam,"u"],["Birim $/t",t=>t.birim],["Tutarlı",t=>t.tutarli?"evet":"<span class='neg'>hayır</span>","h"]],r.tesisler,{scroll:true})+`<div class="note">${esc(r.tesis_not||"")}</div>`},
+stok(){return kurulmadi("Mamul ve yarı mamul stok hareketi (açılış, üretim, satış, kapanış) henüz panoya bağlanmadı; hammadde tüketimi 'Hammadde' sayfasında. Stok değerleme kuralları (ticari ürünlerin stoklu/stoksuz olması dahil) kullanıcı kararı bekliyor.")},
+motorb(){return kurulmadi("Motor B (bağımsız muhasebe P&L'i) Faz 2 adım 2.4; muhasebe soruları (#107–#109) cevaplanınca kurulacak.")},
+model(r){let h=`<h2>Model ↔ Motor</h2>`;const f3=(r.bulgular||[]).filter(b=>/^F3|motor_a|model/.test(b.kod));
+h+=kurulmadi("Hakem (A ↔ B satır satır fark açıklaması) Faz 2 adım 2.5; Motor B kurulunca gelecek. Şimdilik Motor A ile modelin ve result'ın karşılaştırma bulguları:");
+h+="<h3>Karşılaştırma bulguları</h3>"+(f3.length?table([["Sınıf",x=>`<span class="${x.sinif}">${x.sinif}</span>`,"h"],["Kod",x=>esc(x.kod),"l"],["Açıklama",x=>esc(x.metin),"l"],["Yer",x=>esc(x.yer),"l"]],f3):"<div class='note'>Bulgu yok.</div>");
+if(r.dogrulama)h+="<h3>Elle bloklarla doğrulama</h3>"+table([["Blok",x=>esc(x.blok),"l"],["Satır",x=>x.toplam],["Eşit",x=>x.esit],["Not",x=>esc(x.not),"l"]],r.dogrulama);
+return h},
+iq(r){const c=sayim(r);let h=`<h2>Girdiler ve bulgular</h2>`;
+if((r.girdiler||[]).length)h+="<h3>Girdiler (içerikten tanınan rol)</h3>"+table([["Rol",x=>esc(x.rol),"l"],["Dosya",x=>esc(x.dosya),"l"]],r.girdiler);
+h+=`<h3>Bulgular – Blocker ${c.Blocker}, Warning ${c.Warning}, Info ${c.Info}</h3>`;
+const sira={Blocker:0,Warning:1,Info:2};const l=[...(r.bulgular||[])].sort((a,b)=>(sira[a.sinif]??3)-(sira[b.sinif]??3));
+return h+table([["Sınıf",x=>`<span class="${x.sinif}">${x.sinif}</span>`,"h"],["Kod",x=>esc(x.kod),"l"],["Açıklama",x=>esc(x.metin),"l"],["Yer",x=>esc(x.yer),"l"]],l,{scroll:true})}
+};
+const BOS={marj:1,stok:1,motorb:1};
+function draw(){const r=R(cur),b=base?R(base):null;
+document.getElementById("nav").innerHTML=SECTIONS.map(([k,l])=>`<a class="${k===sec?"on":""} ${BOS[k]||(k==="result"&&!r.result)?"bos":""}" data-k="${k}">${l}</a>`).join("");
+document.getElementById("main").innerHTML=V[sec](r,b);
+const c=sayim(r),g=document.getElementById("gate");g.className="gate "+(c.Blocker?"closed":"open");g.textContent=`Blocker ${c.Blocker} · Warning ${c.Warning}`;
+document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>{sec=a.dataset.k;draw()})}
+const sr=document.getElementById("selRun"),sb=document.getElementById("selBase");
+const lab=r=>esc(r.label)+(r.yuklenen?" (yüklenen pano)":"");
+sr.innerHTML=D.runs.map(r=>`<option value="${r.id}">${lab(r)}</option>`).join("");
+sb.innerHTML=`<option value="">(yok)</option>`+D.runs.map(r=>`<option value="${r.id}">${lab(r)}</option>`).join("");
+sr.value=cur;sb.value=base||"";sr.onchange=()=>{cur=sr.value;draw()};sb.onchange=()=>{base=sb.value||null;draw()};
+draw();
+</script></body></html>
