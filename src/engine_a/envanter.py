@@ -7,7 +7,9 @@ ekipten istenmesi gerektiğini bilmek. EBITDA zinciri (`etki.py`) içindeki her 
 - paket_disi:       formül pakette olmayan bir dış kitaba başvuruyor (önbellek değeri okundu)
 - elle:             formülsüz sayı (elle yazılmış), koşu ayı ya da forecast kolonunda ya da kolonsuz
 - gerceklesen:      formülsüz sayı, Actual (gerçekleşen) ay kolonunda – önceki dönemlerden gelen değer
-- formul_sabiti:    formül hesaplanıyor ama içinde elle yazılmış sayı var (ör. =A1*sabit)
+- karma:            formül paketteki bir girdi kitabına başvuruyor ama tek hücrelik bağlantı değil (bağlantı + işlem)
+- formul_sabiti:    formül hesaplanıyor ama içinde elle yazılmış sayı var (ör. =A1*sabit); desenine göre gruplanır
+- bos:              zincirde okunan ama boş hücre (modelsiz dönemde "boş = 0" bir varsayımdır)
 - etiket:           metin (arama anahtarı, ad); değer taşımaz
 Formüllü ve sabitsiz hücreler yaprak değildir (hesaplanır). Döngü yapıştırma hücreleri hesaplanır sayılır.
 Rakam üretmez: yalnız konum, satır etiketi ve sınıf.
@@ -56,6 +58,38 @@ def _satir_etiketi(cells: dict, satir: int, kolon: int) -> str:
     return ""
 
 
+def desen(f: str, kolon: int, satir: int) -> str:
+    """Formülün göreli (R1C1 benzeri) deseni: aynı desen başka hücrelerde de olsa tek grup sayılır."""
+    def rep(mo):
+        cd, c, rd, r = mo.groups()
+        cc = f"C{col2n(c)}" if cd else f"C[{col2n(c) - kolon}]"
+        rr = f"R{r}" if rd else f"R[{int(r) - satir}]"
+        return rr + cc
+    return re.sub(r"(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\d(])", rep, f)
+
+
+def basliksiz_sayfalar(ma: dict, liste: list[dict]) -> list[str]:
+    """Zincirde yaprağı olan ama 'Period type' başlığı bulunamayan sayfalar (gerçekleşen ayrımı yapılamadı)."""
+    S = ma["sayfalar"]
+    return sorted({x["sayfa"] for x in liste if not _baslik(S.get(x["sayfa"], {}))[0]})
+
+
+def ikinci_kat(liste: list[dict], kitaplar: dict) -> None:
+    """'girdi' sınıfındaki yaprağın kaynak hücresi kendi kitabında ne: elle / formul / dis_baglanti / bos.
+    kitaplar: dosya adı → {sayfa: {hücre: (formül, değer)}} (okunmuş girdi kitapları). Yerinde 'kaynak_turu' ekler."""
+    for x in liste:
+        if x["sinif"] != "girdi" or not x.get("kaynak"):
+            continue
+        d, sh, ref = x["kaynak"].split("!", 2)
+        f, v = kitaplar.get(d, {}).get(sh, {}).get(ref, (None, None))
+        if isinstance(f, str) and f.startswith("="):
+            x["kaynak_turu"] = "dis_baglanti" if _DIS.search(f) or "[" in f else "formul"
+        elif v is None:
+            x["kaynak_turu"] = "bos"
+        else:
+            x["kaynak_turu"] = "elle"
+
+
 def envanter(ma: dict, zincir: set) -> list[dict]:
     """EBITDA zincirindeki model hücrelerinin yaprak sınıfları. ma: py_motor sonucu; zincir: etki.ebitda_zinciri."""
     S = ma["sayfalar"]
@@ -68,6 +102,7 @@ def envanter(ma: dict, zincir: set) -> list[dict]:
         ps, pc = _alan(adlar[p])
         yapis |= {(ps, x) for x in pc}
     turler = {sh: _baslik(cells)[0] for sh, cells in S.items()}
+    kitap = ma.get("kitap") or {}
     out = []
     for dosya, sh, ref in sorted(zincir):
         if dosya != model:
@@ -83,12 +118,17 @@ def envanter(ma: dict, zincir: set) -> list[dict]:
         elif (sh, ref) in yapis:
             continue
         elif isinstance(f, str) and f.startswith("="):
-            if _DIS.search(f) and not any((sh, ref) == k for k in kaynak):
+            dis = [int(x) for x in re.findall(r"\[(\d+)\]", f)]
+            if dis and any(n not in kitap for n in dis):
                 sinif, yer = "paket_disi", ""
+            elif dis:
+                sinif, yer = "karma", ", ".join(sorted({kitap[n] for n in dis}))
             elif _formul_sabitleri(f[1:]):
-                sinif, yer = "formul_sabiti", ""
+                sinif, yer = "formul_sabiti", desen(f, col2n(kol), sat)
             else:
                 continue
+        elif v is None and f is None:
+            sinif, yer = "bos", ""
         elif isinstance(v, bool) or v is None:
             continue
         elif isinstance(v, (int, float)):
@@ -106,4 +146,6 @@ def envanter(ma: dict, zincir: set) -> list[dict]:
 def ozet(liste: list[dict]) -> dict:
     """Rakamsız sayım: sınıf başına ve (sınıf, sayfa) başına."""
     return {"sinif": dict(Counter(x["sinif"] for x in liste)),
+            "kaynak_turu": dict(Counter(x.get("kaynak_turu", "?") for x in liste if x["sinif"] == "girdi")),
+            "formul_sabiti_desen": len({(x["sayfa"], x["kaynak"]) for x in liste if x["sinif"] == "formul_sabiti"}),
             "sinif_sayfa": {f"{a} | {b}": n for (a, b), n in Counter((x["sinif"], x["sayfa"]) for x in liste).most_common()}}

@@ -201,3 +201,54 @@ listesi kullanıcıya ve ekibe "kaynak dosyası nedir" diye gider. B (Motor B) e
 - *Ekipten istenecekler (aday):* geçmiş haftaların modelleri (yapı parmak izi için); her elle değerin kaynağı, sahibi ve sıklığı; pakette olmayan dış kitaplar; fiili kapanış stoğunun kaynak dosyası.
 
 **Sıradaki iş (STAR, 00:20):** Petkim'in envanter sayımına ve sayaç tanımına bakıp eleştirmek; Moderatör'ün karar önerilerine cevap.
+
+### Tur 1 – 23:55 – Petkim
+
+*Moderatör Tur 1 PR #12 yorumundan okundu (Petkim burada bölüm olarak kaydetmedi; yorum PR'da duruyor). STAR Tur 1 okundu.
+Kullanıcı 23:30'da üç soruya cevap verdi (dosyanın başında): aylık model gelir, kalıp yalnız geçiş, parametre listesi sabah.*
+
+**Karar önerilerine**
+- **K-G1: katılıyorum, kullanıcı cevabıyla daraltılmış hâliyle.** A' (model kalıbı) yalnız geçiş ve çapraz kontrol; ay devrinde
+  kendiliğinden döndürülmez (STAR Tur 1, kullanıcı 23:30). Hedef motor kendi kodumuzdur (elle bloklar → okuyucular). Yeni bilgi:
+  **aylık n+m modeli bir girdi rolü olarak kalıyor.** Bu yüzden "formül içi iş sabiti" ve haftalık girdisi olmayan elle değerler için
+  ilk kaynak adayı aylık modeldir (aynı satır / etiket); orada da yoksa parametre şablonu → ekip. Geçmiş haftalık modelden taşıma yok.
+- **K-G2: katılıyorum.** Ek: kaynak sözleşmesinde "aylık model (rol)" ayrı kaynak türü; haftalık model kaynak türü değildir.
+- **K-G3: katılıyorum** (STAR Ö2 ile aynı protokol). Ek: modelsiz koşunun result'ı Financial Results dosyası olmadan üretilmeli;
+  bugün köprü result satırlarının yapısını FR'nin formüllerinden okuyor (aşağıda envanter). Result yapısı da bir sözleşme olmalı
+  (hangi result satırı hangi P&L satırı + hangi düzeltme kaynağı); aylık FR gelip gelmediği kullanıcıya sorulacak.
+- **K-G4: katılıyorum**, STAR'ın notuyla: A' ile kendi kodumuz aynı yapının iki uygulaması; aralarındaki fark yöntem farkı değil
+  uygulama hatası → açıklanamayan (Blocker). F1/F2 gerçek Motor B'de (ham dosyalardan) anlam kazanır.
+- STAR **Ö1–Ö5: katılıyorum.** Ö4'te (önceki dönem): aylık model gelmeye devam ettiği için ay başı açılışının kaynağı adayı aylık modelin
+  kapanış / açılış satırlarıdır; stok girdisi → aylık model → kendi son onaylı koşumuz → Blocker sırasını öneriyorum (K-G5 adayı).
+
+**Bulgular (gerçek Aralık paketi, yalnız koşu ayı kolonu ve kolonsuz parametre hücreleri; rakamsız sayım)**
+- STAR'ın envanter eleştirileri uygulandı: yeni sınıflar `karma` (paketteki kitaba bağlantı + işlem), `bos` (okunan boş hücre);
+  formül sabitleri desene göre gruplanıyor; başlığı bulunamayan sayfalar raporlanıyor; "girdi" yaprağının kaynak hücresi
+  ikinci katta sınıflanıyor (`ikinci_kat`). Sentetik test her sınıfı ayırt ediyor.
+- EBITDA zinciri yaprakları (koşu ayı): girdiye bağlı bin civarı · elle birkaç yüz · formül sabiti birkaç yüz hücre / **83 desen** ·
+  paket dışı kitap birkaç yüz · karma 2 · boş birkaç bin (çoğu aralık taramasının boş hücreleri) · etiket birkaç bin.
+  (Kesin sayımlar guard'a takıldığı için yuvarlak sözle yazıldı; tam liste `_staging/gece/` altında.)
+- **Girdiye bağlı yaprakların tamamı Model Alt'tan.** Diğer paket dosyaları (RAW / Planned / Gas-Power) modelin koşu ayı EBITDA'sına
+  doğrudan bağlı değil; Model Alt üzerinden geliyor olmalı (ikinci kat: Model Alt kaynak hücrelerinin yarıdan fazlası **başka kitaplara
+  dış bağlantı**, üçte biri formül, küçük bir kısmı elle, birkaçı boş). Yani Model Alt de türetilmiş bir kitap (STAR'ın riski doğrulandı);
+  üçüncü kat (Model Alt'ın bağlandığı kitaplar) bir sonraki tur.
+- Paket dışı kitaba giden yapraklar dört sayfada: M-Fix C Inputs (çoğunluk; sabit gider bütçesi), Inv Inputs (stok), M-TDP, M-WPP & Port.
+- Fiili ay girdisi sayfasından (M-Act Fin Inputs) koşu ayı EBITDA'sına giden yaprak **yok**.
+- Başlığı bulunamayan sayfalar (gerçekleşen ayrımı yapılamadı): Inv Inputs, M-Data Table, Master Data, Traded G.Inv Inputs.
+- **Result tarafı:** result satır terimlerinin kaynakları: ana model, `10 2 Upside Downside Effects 2026.xlsx`, `2026B_Personnel CC
+  Chargeback …`, STAR Financial Results ve result dosyasının kendi içinde elle yazılmış birkaç terim. **Upside/Downside ve Personel
+  dosyaları pakette yok**; köprü bugün değerlerini FR'nin önbelleğinden okuyor. Modelsiz dönemde bu iki dosya girdi olarak gelmeli
+  (kullanıcı "düzeltme kaynakları gelir" dedi; bu pakette yoklar).
+
+**Ekipten / kullanıcıdan istenecekler (aday, sabah listesine)**
+1. Aylık n+m modeli (bu haftalığın dayandığı 10+2) – haftalık ile aylık arasındaki farkı ölçmek için; haftalığın neyi değiştirdiği
+   bu farkla kesinleşir.
+2. Upside/Downside ve Personel chargeback dosyaları (result düzeltme kaynakları).
+3. Paket dışı kitaplar: sabit gider bütçesi (M-Fix C Inputs), stok raporları (Inv Inputs), M-TDP ve WPP & Port kaynakları.
+4. Elle değerlerin kaynağı / sahibi / sıklığı (liste sabah: sayfa, satır etiketi, hücre; rakamsız).
+5. Aylık Financial Results gelir mi (result yapısı sözleşmesi için)?
+
+**Sıradaki iş (00:40'a kadar)**
+- Tek tanımlı "modelsiz" sayacı (Ö1) ve sayaç kapsamı.
+- Üçüncü kat: Model Alt'ın dış bağlantılarının hangi kitaplara gittiği (paket içi mi dışı mı).
+- Elle değer listesini sayfa + satır etiketiyle gruplanmış hâlde `_staging`'e (sabah kullanıcıya gidecek parametre listesinin taslağı).
