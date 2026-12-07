@@ -3,7 +3,7 @@
 Dosya ve klasör adına anlam yüklenmez; rol içerikten okunur (CLAUDE.md "Dönem tanımları").
 Tanıma kuralları config/intake.yaml'dadır. Bu modül rakam okumaz ve ekrana rakam basmaz.
 
-Kullanım:  python -m src.intake <klasör>
+Kullanım:  python -m src.intake <klasör> [--year Y --month M [--approve [--periyot P] [--versiyon V]]]
 """
 from __future__ import annotations
 
@@ -138,20 +138,81 @@ def identify(folder, config: dict | None = None) -> tuple[list[FileCard], list[I
     return cards, issues
 
 
+def kontroller(cards, year: int, month: int) -> tuple[dict, list[Issue]]:
+    """Periyot önerisi (dosya adlarından), modelin n+m'si ve koşu ayı türü, koşu ayı kolonundaki hata hücreleri."""
+    from . import intake_kontrol as ik
+    issues: list[Issue] = []
+    paket = [c.path for c in cards if c.roles != [ONCEKI_PANO]]
+    oneri, f = ik.periyot_onerisi(paket, year, month)
+    issues += f
+    model = next((c.path for c in cards if c.roles == ["ana_model"] and c.path.suffix.lower() == ".xlsx"), None)
+    bilgi = {}
+    if model is not None:
+        bilgi, f = ik.model_donemi(model, year, month)
+        issues += f + ik.nm_kontrolu(bilgi, oneri)
+    hata = {}
+    for c in cards:
+        if c.roles in (["ana_model"], ["model_alt"]) and c.path.suffix.lower() == ".xlsx":
+            liste = ik.hata_hucreleri(c.path, year, month)
+            if liste:
+                hata[c.path.name] = liste
+    issues += ik.hata_bulgulari(hata)
+    return {"oneri": oneri, "model": bilgi, "hata_hucreleri": hata, "surum": ik.surum_metni(oneri)}, issues
+
+
 def main(argv=None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 1:
-        print(__doc__.strip().splitlines()[-1])
-        return 2
+    import argparse
+    from . import intake_kontrol as ik
+    ap = argparse.ArgumentParser(prog="python -m src.intake")
+    ap.add_argument("folder")
+    ap.add_argument("--year", type=int)
+    ap.add_argument("--month", type=int)
+    ap.add_argument("--approve", action="store_true",
+                    help="onayı kaydet – yalnız kullanıcı bu koşu için açıkça 'onaylıyorum' dedikten sonra")
+    ap.add_argument("--periyot", help="kullanıcının teyit ettiği periyot (öneriden farklıysa)")
+    ap.add_argument("--versiyon", help="kullanıcının teyit ettiği versiyon (öneriden farklıysa)")
+    a = ap.parse_args(sys.argv[1:] if argv is None else argv)
     cfg = load_config()
-    cards, issues = identify(argv[0], cfg)
+    cards, issues = identify(a.folder, cfg)
+    print("ROL TABLOSU")
     for c in cards:
         role = c.roles[0] if len(c.roles) == 1 else ("?" if not c.roles else "belirsiz")
         title = cfg["roles"].get(role, {}).get("title", "")
-        print(f"{role:20s} {c.path.name}  ({len(c.sheets)} sayfa){'  – ' + title if title else ''}")
+        print(f"  {role:20s} {c.path.name}  ({len(c.sheets)} sayfa){'  – ' + title if title else ''}")
+    bilgi = None
+    if a.year and a.month:
+        bilgi, f = kontroller(cards, a.year, a.month)
+        issues += f
+        o = bilgi["oneri"]
+        periyot = a.periyot or o.get("periyot")
+        versiyon = a.versiyon or o.get("versiyon")
+        surum = "_".join(x for x in (periyot, versiyon) if x)
+        print("ONAY TABLOSU")
+        print(f"  Koşu ayı:            {a.year}-{a.month:02d} (modelde: {bilgi['model'].get('kosu_ayi_turu') or '?'})")
+        print(f"  n+m:                 model {bilgi['model'].get('nm') or '?'} · dosya adları {o.get('nm') or '?'}")
+        print(f"  Periyot (öneri):     {o.get('periyot') or '?'}" + (f" → teyit: {a.periyot}" if a.periyot else ""))
+        print(f"  Versiyon (öneri):    {o.get('versiyon') or '?'}" + (f" → teyit: {a.versiyon}" if a.versiyon else ""))
+        print(f"  Koşu adı:            PETKIM_{a.year}-{a.month:02d}_{surum or '?'}_run<n>")
+        say = {s: sum(1 for i in issues if i.severity == s) for s in (BLOCKER, WARNING, INFO)}
+        print(f"  Bulgular:            Blocker {say[BLOCKER]} · Warning {say[WARNING]} · Info {say[INFO]}")
+    print("BULGULAR")
     for i in issues:
-        print(i)
-    return 1 if any(i.severity == BLOCKER for i in issues) else 0
+        print(f"  {i}")
+    blocker = any(i.severity == BLOCKER for i in issues)
+    if a.approve:
+        if not (a.year and a.month):
+            print("onay için --year ve --month gerekli")
+            return 2
+        if blocker:
+            print("ONAYLANMADI: Blocker var.")
+            return 1
+        if not surum:
+            print("ONAYLANMADI: periyot yok (--periyot ile kullanıcının söylediği periyot verilir).")
+            return 1
+        roller = {c.path.name: (c.roles[0] if len(c.roles) == 1 else "?") for c in cards}
+        yol = ik.onay_yaz([c.path for c in cards], roller, a.year, a.month, surum, ek=bilgi)
+        print(f"ONAYLANDI: {yol}  (koşu: python -m src.run {a.folder} --year {a.year} --month {a.month} --version \"{surum}\" --motor-a)")
+    return 1 if blocker else 0
 
 
 if __name__ == "__main__":

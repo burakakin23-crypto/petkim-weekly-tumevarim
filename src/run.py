@@ -54,6 +54,9 @@ def main(argv=None) -> int:
     a.girdiler = [{"rol": " / ".join(c.roles) or "?", "dosya": c.path.name} for c in cards]
     a.onceki_panolar = [c.path for c in cards if c.roles == [intake.ONCEKI_PANO]]
     by_role = {c.roles[0]: c.path for c in cards if len(c.roles) == 1}
+    from . import intake_kontrol as ik
+    issues += ik.onay_kontrol([c.path for c in cards], a.year, a.month, a.version)   # kullanıcı onayı olmadan koşu yok
+    onay = ik.onay_kaydi(a.year, a.month, a.version)
     if any(i.severity == BLOCKER for i in issues):
         return _finish(a, issues, None)
     if "financial_results" not in by_role:
@@ -81,6 +84,18 @@ def main(argv=None) -> int:
             if a.motor_a_yol == "python":
                 pano_ma = ma
             issues += ma["issues"]
+            hata = {k: [tuple(x) for x in v] for k, v in (onay.get("kontrol", {}).get("hata_hucreleri") or {}).items()}
+            if hata and a.motor_a_yol == "python" and ma.get("hesapci") is not None:
+                from .engine_a import etki
+                zincir, hz = py_motor.buyuk_yiginda(lambda: etki.ebitda_zinciri(ma))
+                if zincir is None:
+                    issues.append(Issue(WARNING, "ebitda_zinciri_yok",
+                                        f"EBITDA zinciri çıkarılamadı ({hz}); hata hücreleri sınıflanmadı"))
+                    issues += ik.hata_bulgulari(hata)
+                else:
+                    issues += ik.hata_bulgulari(hata, zincir)
+            elif hata:
+                issues += ik.hata_bulgulari(hata)
             rows = {l["row"]: l["value"] for l in ma["lines"]}
             ebitda = [l for l in ma["lines"] if l["label"] == "EBITDA"]
             col = bridge.model_column(out)
