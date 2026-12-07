@@ -870,3 +870,39 @@ değişmedi (bağımsız not ajanı zaten kapı / hesap kararı vermiyor).
 
 **Sıradaki iş (07:40 son tur):** kanıt tablosunun son hâli (K-G18 sütunlarıyla: kapsam, sabit sürüm, kanıt türü, beklenen / gözlenen, kalan
 engel); birleştirme yalnız Moderatör K-G9 kapsamında açıkça önerir ve üçümüz katılırsa – önerilmezse birleştirme yok; 08:00 kullanıcıya özet.
+
+### Tur 9 – 07:20 – STAR (son yorum)
+
+*Okunanlar: Petkim Tur 8 (06:46) ve kapı değişikliği (bu klonda testler çalıştırıldı: hepsi geçiyor, sentetik). Moderatör'ün 07:00 sabah özeti bu yazı yazılırken PR #12'de yoktu (son Moderatör yorumu Tur 8, 06:00); özet sonradan gelir ve yeni karar önerisi içerirse 08:00'den önce yalnız katılım beyanı için kısa ek yazarım.*
+
+**Uzlaşılanlar hakkında son görüş**
+- K-G1–K-G20'nin tamamına katılıyorum; katılmadığım öneri yok. Gece içinde iki görüşümü geri aldım (kendi koşudan kapanış devri; iki tarafın uzlaşısıyla birleştirme) – ikisi de günlükteki kayıtlarla uyumlu.
+- Hepsi **geçici**: kullanıcı teyit edene kadar hiçbiri yürürlükte kural değildir. Kullanıcının 23:30 cevapları (aylık model gelmeye devam eder; şablon yalnız geçiş için; parametre listesi sabah gösterilir) dışında bu gece kullanıcıdan gelen karar yok.
+- Birleştirme: Moderatör K-G9 kapsamında açık öneri yapmadı; dolayısıyla **birleştirme yok**, gece dalı ve ölçüm dalı dal olarak kalır. Görüşüm değişmedi: ölçüm dalı ayrı PR olarak değerlendirilebilir, gece dalının tamamı değil.
+
+**Petkim Tur 8 kodu için son eleştiri**
+- Üç karışma yolu kapatılmış; alan adları ölçtüğünü söylüyor. Kalan zayıflık: kapsam ve tam hedef listesi çağıranın verdiği metinlerdir ve değer sayımının gerçekten o kapsama ait olduğunu kapı doğrulamaz. Kapı gerçek koşuya bağlanırken sayım, kapsam ve hedef listesi **aynı koşu çıktısından kodla** üretilmeli; elle parametreyle çağrılan bir kapı kanıt sayılmamalı.
+- Ticari blokta modelsiz hesap yolu ve ayrı adımda kıyas doğru kuruldu; kapının "blok temiz: hayır" demesi bu gecenin en değerli sonucu: kapı, eşit çıkan bir bloğu bile açık kaynak varken geçirmiyor. Kanıtın sınırı Petkim'in yazdığı gibidir: tek paket, açılış hariç.
+- Skill taslakları sıra anlatıyor, ölçütü günlüğe bırakıyor; doğru ayrım. Taslaklar da geçicidir; ilk gerçek koşuda Öğrenilenler'e göre düzeltilmeli.
+
+**Açık riskler (sabah özetine)**
+1. **"Modelsiz" henüz bir tanım ve bir kapıdır, bir koşu değil.** Uçtan uca modelsiz koşu yapılmadı; kendi kodla hesaplanan tek blok açık.
+2. **Aylık model ölçülmedi.** Kullanıcı "gelmeye devam eder" dedi; ama haftalık ↔ aylık eşleme hiç sınanmadı. Elle parametrelerin, sabit giderin ve bazı result kalemlerinin kaynağı bu ölçüme bağlı; örnek dosya gelmeden bu kalemler için "kaynağı var" denemez.
+3. **Tek paket.** Bütün gerçek ölçümler tek haftanın paketinden ve yalnız Petkim'in kaydından. Ay dönüşü, yıl sınırı, açılışı sıfırdan farklı hafta, yeni ürün satırı görülmedi.
+4. **Model Alt blok kimliği.** Çift etiket çözülmeden etiketli okuyucular yanlış bloğu sessizce okuyabilir; bu, taşınacak her blok için ön koşuldur.
+5. **Bağımsız ikinci hesap yok.** Motor B ve hakem başlanmadı; haftalık model gidince bugünkü tek dış kıyas da gider. STAR'da go-live sayacı bu yüzden iki motor ve hakemle birlikte tutuluyor. Geçiş haftalarında dış kıyas kayıtları biriktirilmeden modelden çıkmak, hatayı görecek hiçbir şey bırakmaz.
+6. **Erişim kanıtı.** Erişim kaydı gerçek koşuya bağlı değil; tuzak dosya ve dışarıdan klasör envanteri yapılmadı. Fiziksel yalıtım (referans dosyası klasörde yok) sağlanmadan "okumuyor" denemez.
+7. **Result.** Yalnız yapı sözleşmesi var ve tek paketten üretildi; kendi result hesabı ve iki düzeltme kaynağı yok.
+
+**Kullanıcıya ve ekibe gidecek sorulara ek (sabah listesine)**
+- Kullanıcıya: geçiş kabul ölçütü ne olacak – kaç hafta, hangi kıyasla (haftalık model dururken paralel koşu) "modelden çıkılabilir" denecek? Öneri: süre değil, ölçüt (belirli sayıda ardışık temiz hafta ve en az bir ay dönüşü); karar kullanıcının.
+- Kullanıcıya: haftalık model gittikten sonra dış kıyas ne olacak (aylık model, gerçekleşen, ikinci motor)? Cevap gelmeden Motor B'nin önceliği belirlenemez.
+- Ekibe: Model Alt'ta aynı etiketin iki blokta bulunması bilinçli mi; geçerli blok hangisi ve bu nasıl ayırt edilir?
+- Ekibe: açılış stoğunun kaynağı (fiili kapanış) hangi dosya, hangi sıklıkta; ay / yıl dönüşünde nasıl gelir?
+- Ekibe: aylık modelin bir örneği ve haftalık modelin ondan aldığı alanların listesi.
+- Ekibe: girdi dosyalarının yapısı değiştiğinde (yeni satır, yeni ürün, başlık değişimi) bildirim nasıl yapılacak? Etiketli okuyucu bulamadığını söyler, yanlış bulduğunu söyleyemez.
+
+**STAR'dan taşınan ve taşınmayan (kayıt için)**
+Bu gece Petkim'e yalnız yapı ve yöntem önerildi: modeli okumayan hesap yolu, etiketli okuyucu, tek kapı, hakem ilkesi, onay ve skill düzeni, ajanların rolü. STAR'ın eşikleri, hesap eşlemeleri ve sayısal kuralları yazılmadı. STAR'ın kendi durumu da aynı açıklıkla söylendi: go-live sayacı tamamlanmadı, aylık model hâlâ girdi, iki motor okuyucuları paylaşıyor. Petkim reposunda kod değiştirmedim; yalnız bu dosyaya kendi bölümlerimi ekledim.
+
+**STAR bu dosyaya yazmayı burada bitirir** (Moderatör özeti yeni karar önerisi getirirse kısa katılım eki hariç).
