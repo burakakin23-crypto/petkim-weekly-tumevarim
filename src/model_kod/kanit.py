@@ -88,8 +88,13 @@ def main(argv=None) -> int:
               f"zincir sayacıyla aynı: {z.sayac.get('elle_satir_model_hucresi_girdisi') == mh}")
         from ..kapi import temiz_kosu
         from .elle_pl import kaynak_sayaci
-        tk = temiz_kosu([("ana_model", Path(a.model).name)], kaynak_sayaci(z.sayac))   # kanıt komutu modeli açar
-        print(f"Kapı (temiz koşu): modelsiz {tk['modelsiz']}; açık değerler {tk['acik_degerler']}; yasak dosya {len(tk['yasak_dosyalar'])}")
+        degerler = kaynak_sayaci(z.sayac)
+        if ticari_girdi is not None:
+            degerler["belirsiz"] = len(d["okuma_bulgu"]["belirsiz"])          # çift etiket temiz koşuyu açık bırakır (K-G11)
+            degerler["varsayilan"] = len(d["okuma_bulgu"]["varsayilan"])
+        tk = temiz_kosu([("ana_model", Path(a.model).name)], degerler, izinli=set())   # kanıt komutu modeli açar
+        print(f"Kapı (temiz koşu): modelsiz {tk['modelsiz']}; açık değerler {tk['acik_degerler']}; "
+              f"izinsiz dosya {len(tk['yasak_dosyalar'])}; erişim kaydı {tk['erisim_kaydi']} (kanıt komutu beyanı)")
         if k["fiyatsiz_urun"]:
             print(f"Stok fiyatı olmayan satışlı ürün: {len(k['fiyatsiz_urun'])} – {', '.join(k['fiyatsiz_urun'][:10])}")
         ok &= k["kalan_sifir"] and all(k["elle_model_ile_esit"].values()) and kb == 0 and not k["fiyatsiz_urun"]

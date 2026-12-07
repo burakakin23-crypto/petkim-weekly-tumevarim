@@ -57,10 +57,10 @@ class ZincirSonucu:
     @property
     def modelsiz(self) -> bool:
         """Zincirin DEĞER tarafı temiz mi (model hücresi kaynağı yok, Blocker yok). Bu "modelsiz" sonucu değildir:
-        o yalnız `src/kapi.temiz_kosu`'dur ve dosya erişim kaydı ister (K-G7). Burada kapı, erişim kaydı yerine boş kayıtla
-        yalnız değer tarafını ölçmek için çağrılır."""
-        from ..kapi import temiz_kosu
-        return temiz_kosu([], kaynak_sayaci(self.sayac))["modelsiz"] and not any(
+        o yalnız `src/kapi.temiz_kosu`'dur ve dosya erişim kaydı ile izin listesi ister (K-G7, K-G10). Burada kapının
+        değer tarafı (`kapi.deger_tarafi`) çağrılır."""
+        from ..kapi import deger_tarafi
+        return deger_tarafi(kaynak_sayaci(self.sayac))["temiz"] and not any(
             i.severity == BLOCKER for i in self.issues)
 
 

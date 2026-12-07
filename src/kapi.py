@@ -76,23 +76,31 @@ def hazirlik(hedefler: dict[str, list[dict]], sozlesmeler: dict | None = None, y
             "hazir": acik_hedef == 0 and bool(out)}
 
 
+def deger_tarafi(degerler: Counter | dict) -> dict:
+    """Temiz koşunun DEĞER tarafı: izinli olmayan kaynaktan (model hücresi, varsayılan, belirsiz ...) gelen değer sayımı.
+    `temiz_kosu` bunu kullanır; elle zincirin değer ölçüsü de bunu çağırır (tek tanım)."""
+    acik = {k: v for k, v in dict(degerler).items() if k not in TEMIZ_COZUMLU and v}
+    return {"acik_degerler": acik, "temiz": not acik and sum(dict(degerler).values()) > 0}
+
+
 def temiz_kosu(acilan: list[tuple[str, str]] | None, degerler: Counter | dict, izinli: set | None = None) -> dict:
     """acilan: dosya erişim kaydından (src/erisim.py) (rol, dosya adı) listesi; None = erişim kaydı yok.
     degerler: kendi kodumuzun ürettiği değerlerin kaynak sınıfı sayımı
     (ör. {"girdi": n, "sozlesme": n, "hesaplandi": n, "model_hucresi": n, "varsayilan": n}).
-    izinli: izinli girdi rolleri (izin listesi, STAR Tur 4): rolü bu kümede olmayan her açılan dosya – bilinmeyen '?' dahil –
-    kapıyı kapatır. Verilmezse yalnız yasak roller ve '?' kapatır.
-    modelsiz = erişim kaydı var, izinsiz / yasak dosya açılmadı, izinli olmayan kaynaktan değer yok, en az bir değer var."""
+    izinli: izinli girdi rolleri – ZORUNLU (K-G10): rolü bu kümede olmayan her açılan dosya (bilinmeyen '?' dahil) kapıyı
+    kapatır; liste verilmezse modelsiz "hayır" döner (izin_listesi: yok).
+    modelsiz = erişim kaydı var, izin listesi var, izinsiz / yasak dosya açılmadı, değer tarafı temiz."""
     if acilan is None:
         izinsiz = []
     elif izinli is not None:
         izinsiz = sorted(f"{r}: {d}" for r, d in acilan if r not in izinli or r in YASAK_ROLLER)
     else:
         izinsiz = sorted(f"{r}: {d}" for r, d in acilan if r in YASAK_ROLLER or r == "?")
-    acik = {k: v for k, v in dict(degerler).items() if k not in TEMIZ_COZUMLU and v}
-    toplam = sum(dict(degerler).values())
-    return {"tur": "temiz_kosu", "erisim_kaydi": "var" if acilan is not None else "yok", "yasak_dosyalar": izinsiz,
-            "acik_degerler": acik, "modelsiz": acilan is not None and not izinsiz and not acik and toplam > 0}
+    dt_ = deger_tarafi(degerler)
+    return {"tur": "temiz_kosu", "erisim_kaydi": "var" if acilan is not None else "yok",
+            "izin_listesi": "var" if izinli is not None else "yok", "yasak_dosyalar": izinsiz,
+            "acik_degerler": dt_["acik_degerler"],
+            "modelsiz": acilan is not None and izinli is not None and not izinsiz and dt_["temiz"]}
 
 
 def satir_zincirleri(ma: dict, satirlar: list[str] | None = None, pl_sheet: str = "M-PL") -> dict[str, tuple[set, set]]:

@@ -33,14 +33,16 @@ def test_bos_etiket_ve_belirsiz_anahtar_eslesmez():
 
 
 def test_temiz_kosu_tek_tanim():
-    assert kapi.temiz_kosu([("model_alt", "a.xlsx")], {"girdi": 3, "hesaplandi": 5})["modelsiz"]
-    assert not kapi.temiz_kosu(None, {"girdi": 3})["modelsiz"]                               # erişim kaydı yok
+    assert kapi.temiz_kosu([("model_alt", "a.xlsx")], {"girdi": 3, "hesaplandi": 5}, izinli={"model_alt"})["modelsiz"]
+    assert not kapi.temiz_kosu([("model_alt", "a.xlsx")], {"girdi": 3})["modelsiz"]           # izin listesi yok (K-G10)
+    assert not kapi.temiz_kosu(None, {"girdi": 3}, izinli={"model_alt"})["modelsiz"]         # erişim kaydı yok
+    assert not kapi.temiz_kosu([], {"girdi": 3, "belirsiz": 1}, izinli=set())["modelsiz"]    # çift etiket açık
     assert not kapi.temiz_kosu([("?", "kopya.xlsx")], {"girdi": 3})["modelsiz"]               # bilinmeyen dosya
     assert not kapi.temiz_kosu([("rapor", "r.xlsx")], {"girdi": 3}, izinli={"model_alt"})["modelsiz"]   # izin listesi
     assert not kapi.temiz_kosu([("ana_model", "m.xlsx")], {"girdi": 3})["modelsiz"]
     t = kapi.temiz_kosu([], {"girdi": 3, "model_hucresi": 1, "varsayilan": 0})
     assert not t["modelsiz"] and t["acik_degerler"] == {"model_hucresi": 1}
-    assert not kapi.temiz_kosu([], {})["modelsiz"]
+    assert not kapi.temiz_kosu([], {}, izinli=set())["modelsiz"]
 
 
 def test_elle_zincir_ve_kanit_kapidan_okur():

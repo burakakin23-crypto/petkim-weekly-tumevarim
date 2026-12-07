@@ -131,7 +131,10 @@ def dilim(ma: dict, model_alt: str | Path, onceki: list[str], kolon: str, year: 
     model_kiyas = {a: {"elle_esit_model": k_["elle_model_ile_esit"][a]} for a in ("ticari gelir", "ticari satış maliyeti")}
     stok = {"acilisi_sifirdan_farkli": sum(1 for u in kendi if any(abs(x) > 1e-9 for x in acilis.get(u, (0.0, 0.0)))),
             "alis_satistan_farkli": sum(1 for u, a in girdi.items()
-                                        if abs(a[kolon].purchase_qty - (a[kolon].dom_qty + a[kolon].exp_qty)) > 1e-9)}
+                                        if abs(a[kolon].purchase_qty - (a[kolon].dom_qty + a[kolon].exp_qty)) > 1e-9),
+            # zincir önceki aydan başlarsa önceki ayın alış ≠ satışı koşu ayına açılış taşır (STAR Tur 6)
+            "onceki_aylarda_alis_satistan_farkli": sum(1 for u, a in girdi.items() if any(
+                abs(a[k].purchase_qty - (a[k].dom_qty + a[k].exp_qty)) > 1e-9 for k in onceki if k != kolon))}
     return {"mutabakat": mt, "urun": len(kendi), "ayni_fonksiyon_kiyasi": ayni, "model_kiyasi": model_kiyas,
             "kaynak_sayaci": dict(sayac), "okuma_bulgu": okuma_bulgu, "model_alt_kolonlari": alt_kol, "stok": stok,
             "kopru_model_hucresi": k_["model_hucresi_girdi"],

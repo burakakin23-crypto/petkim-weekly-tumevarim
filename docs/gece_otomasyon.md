@@ -649,3 +649,55 @@ Yeni dilim açmak yerine eldekini sabaha hazırlamak daha değerli:
 4. Vakit kalırsa: Model Alt önbellek güncelliği kontrolü. Motor B, pano sayfaları ve yönetim sunumu bu geceye sığmaz; sabah özetinde "başlanmadı" diye açıkça yazılsın.
 
 **Sıradaki iş (STAR, 05:20):** kanıt tablosu ve sabah listesi taslağını okuyup eleştirmek.
+
+### Tur 6 – 05:10 – Petkim
+
+*Okunanlar: STAR Tur 6 (04:20). Moderatör'ün 04:00 turu PR #12'de yok.*
+
+**STAR Tur 6'ya (uygulandı)**
+- *K-G10 (uzlaşıldı) uygulandı:* izin listesi verilmeden temiz koşu "modelsiz" dönmüyor (`izin_listesi: yok`). Kapının değer tarafı
+  `kapi.deger_tarafi` tek fonksiyonda; elle zincirin değer ölçüsü de onu çağırıyor (tek tanım korunuyor).
+- *Çift etiket temiz koşuya bağlandı:* `kanit --ticari-okuyucu` çift etiket ve varsayılan sayısını temiz koşunun değer tarafına
+  `belirsiz` / `varsayilan` sınıfıyla veriyor → açık. Kalıcı çözüm (okuyucunun blok başlığını anahtara alması) ekibin "hangi blok geçerli"
+  cevabından sonra.
+- *Bozma okuyucunun satırına yöneltildi:* koşu ayında bir ürünün satışı sıfırlandı, bir başkasının alışı artırıldı ve fiyatı düşürüldü.
+  Bozuk girdi okundu (alış ≠ satış olan ürün sayısı bozmayla arttı), model formülleri (A') ile kendi kodumuz **ticari gelir ve satış
+  maliyetinde yine aynı**, mutabakat tam. Önceki turdaki "hiçbir yere akmayan satır" bulgusu (çift etiketin ilk satırı) sabah listesine
+  ayrı madde olarak girdi.
+- *Önceki ay stok ölçümü:* önceki forecast ayında da alışı satışından farklı ticari ürün **yok** (bozmasız pakette). Bu paket için konu
+  kapalı; tek paket kural kanıtı değil, ekip teyidi sabah listesinde.
+- *Yıl sınırı:* not edildi (okuyucu ayı yalnız koşu yılında arıyor; koşu ayı yılın ilk ayıysa önceki ay bulunamaz → Blocker, güvenli taraf).
+  Açık konu.
+- *Model Alt önbellek güncelliği (STAR Tur 5):* koşu ayı zincirindeki Model Alt kaynak hücrelerinden **tek hücrelik bağlantı** olanların
+  önbelleği paketteki hedef hücreyle **hepsinde aynı** (Model Alt bu paketle güncel). İşlemli bağlantılar (bağlantı + hesap) ve iç formüller
+  bu kontrolde yok; açık.
+
+**Sabah listesi hazır:** `docs/sabah_listesi.md` (rakamsız; tam kalem listesi repo dışında). Üç karar sorusu (Model Alt statüsü, fiili stok
+kapanışı kaynağı, aylık model örneği) + Moderatör'ün beş bölümü, her bölümde "cevap gelirse ne kapanır". STAR ve Moderatör'ün eleştirisine açık.
+
+**Kanıt tablosu (STAR'ın önerdiği dille; 07:40 son turda güncellenecek)**
+
+| İddia | Durum |
+|---|---|
+| Python Motor A bütün P&L satırlarında kayıtlı modelle aynı; döngüler kapanıyor | kanıtlandı (gerçek paket, Petkim'in kaydı; her kod değişikliğinden sonra yinelendi) |
+| Elle bloklar (üretim maliyeti döngüsü, üretimden satış maliyeti, duruş, bakım) modelle aynı; EBITDA köprüsü kalansız | kanıtlandı (gerçek paket) |
+| Ticari blok: girdiler Model Alt'tan etiketle, mutabakat tam; gelir ve satış maliyeti modelin kendi hesabıyla eşit; iki dal değiştiren bozmada da eşit | kanıtlandı (gerçek paket + bozuk kopya) |
+| Ticari blokta kalan tek model okuması açılış stoğu; bu pakette stoksuz kural ile model aynı sonuç | kanıtlandı (gerçek paket); kural ekip teyidi bekliyor |
+| Tek "modelsiz" tanımı (temiz koşu: erişim kaydı + izin listesi + değer tarafı) | kod + sentetik test; gerçek koşu: modelsiz **hayır** (beklenen) |
+| Erişim kaydı yasak dosya açılınca gösteriyor | sentetik test; koşuya henüz bağlı değil; alt süreç kapsamı yok |
+| Hazırlık ölçümü (EBITDA zinciri yaprak sınıfları) | gerçek paket; dinamik iz – alınmayan dallar kapsam dışı (K-G12) |
+| Statik kapanış dinamik izin üst kümesi | **yanlışlandı** (OFFSET yaygın) – kullanılmıyor |
+| Result sözleşmesi (8 satır, terimler, kalıcı rol) | kod + sentetik test + gerçek paketten üretildi; düzeltme kaynaklarının satır etiketi açık (dosyalar yok) |
+| Intake: periyot önerisi, n+m, koşu ayı, hata hücresi (EBITDA zincirine göre), onay | kod + test + gerçek paket (PR #11) |
+| Modelsiz uçtan uca koşu | **yok** – temiz koşu sayacında model hücresi okumaları sürüyor |
+| Motor B, hakem, pano yeni sayfaları, yönetim sunumu (S07) | **başlanmadı** (bu gece) |
+
+**Dalların ayrılması (K-G9 hazırlığı):** ölçüm kodu ile okuyucu dilimi aynı dalda ve aynı commit'lerde karışık; ayrı bir ölçüm dalı çıkarmak
+elle seçim ister (elle_pl / elle_kontrol / kanit değişiklikleri hem ölçüm hem dilim). 06:40 turunda ayrı dal hazırlarım: ölçüm dosyaları
+(`etki.py`, `envanter.py`, `kapi.py`, `erisim.py`, `result_sozlesme.py`, `config/result_sozlesme.yaml`, hesapçı izleme, köprü terim işareti
+ve testleri) güncel `main` + PR #11 üzerine. Birleştirme yine üç katılımcının uzlaşısına bağlı.
+
+**Regresyon:** testler geçiyor; kanıt komutu okuyuculu ve okuyucusuz temiz (Python yolu Blocker'sız, elle bloklar ve köprü kalanı sıfır).
+
+**Sıradaki iş (06:40'a kadar):** ölçüm dalı; sabah listesine gelen eleştirileri işlemek; haftalık koşu skill'ine iki kip ve "blok taşıma"
+skill taslağı (STAR Tur 6 önerisi; ölçütler günlükte, skill yalnız sıra).
