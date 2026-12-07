@@ -2,3 +2,4 @@ openpyxl
 pyxlsb
 pyyaml
 pytest
+numpy

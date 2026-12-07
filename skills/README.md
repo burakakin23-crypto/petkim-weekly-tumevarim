@@ -4,13 +4,14 @@ Skill, bir işin **sırasını** ya da bir **bakış açısını** tutan dosyad�
 
 ## Hangi işte hangi skill
 
-Skill ve ajan dosyaları `.claude/` altındadır (oturum oradan yükler); bu dosya kataloğudur. Hepsi 04.12.2026'da iskelet olarak açıldı (`KARAR_GUNLUGU.md` "Kural şeridinin düzeni"); içleri ilgili parça kurulunca dolar.
+Skill ve ajan dosyaları `.claude/` altındadır (oturum oradan yükler); bu dosya kataloğudur. 04.12.2026'da açıldı; gece tartışmasında (`docs/gece_tartismasi.md`) STAR'daki ayrıntı düzeyine çıkarıldı, Petkim'in kurulu komutlarıyla (intake, Motor A, köprü). Kurulmamış adımlar dosyalarda "Kurulmadı" diye yazılı.
 
 | İş | Skill | Amaca katkısı |
 |---|---|---|
 | Haftalık koşu | `.claude/skills/petkim-haftalik-kosu` | Koşunun sabit sırası; kurulmamış adım yapılmış gibi raporlanmaz |
 | Bilinmeyen kalem | `.claude/skills/petkim-yeni-kalem-onayi` | Yeni kalem tahmin edilmez; sorulur, onayla işlenir |
 | Kod değişikliği | `.claude/skills/petkim-motor-degisikligi` | Dal, test, guard, onay sırası |
+| Blok taşıma (taslak) | `.claude/skills/petkim-blok-tasima` | Bir model bloğunu girdiden etiketle okuyan kendi koda taşıma sırası; ölçütler günlükte (K-G11, K-G15, K-G17) |
 
 ## Ajanlar
 

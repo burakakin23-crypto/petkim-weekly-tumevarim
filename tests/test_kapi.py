@@ -60,3 +60,9 @@ def test_temiz_kosu_tek_tanim():
     t = kapi.temiz_kosu([], {"girdi": 3, "model_hucresi": 1, "varsayilan": 0})
     assert not t["modelsiz"] and t["acik_degerler"] == {"model_hucresi": 1}
     assert not kapi.temiz_kosu([], {}, izinli=set())["modelsiz"]
+
+
+def test_elle_zincir_ve_kanit_kapidan_okur():
+    from src.model_kod.elle_pl import kaynak_sayaci
+    assert kaynak_sayaci({"elle": 2, "girdi": 1, "model_hucresi": 0, "elle_satir_model_hucresi_girdisi": 4}) == \
+        {"hesaplandi": 2, "girdi": 1, "model_hucresi": 4}
