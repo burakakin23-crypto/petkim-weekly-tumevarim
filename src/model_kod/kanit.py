@@ -31,6 +31,8 @@ def main(argv=None) -> int:
     ap.add_argument("--source", action="append", default=[])
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--month", type=int, required=True)
+    ap.add_argument("--ticari-okuyucu", action="store_true",
+                    help="ticari girdileri Model Alt'tan etiketle oku (dikey dilim 1); Model Alt --source içinde olmalı")
     a = ap.parse_args(argv)
     sys.setrecursionlimit(200000)
     threading.stack_size(1 << 29)
@@ -50,7 +52,33 @@ def main(argv=None) -> int:
             print(f"Elle blok – {d['blok']}: {d['esit']}/{d['toplam']} eşit")
             ok &= d["toplam"] > 0 and d["esit"] == d["toplam"]          # hiç kalem tanınmadıysa başarı sayılmaz
         onceki = tahmin_kolonlari(h, S, K)
-        k = elle_kontrol.ebitda_koprusu(h, S, K, onceki)
+        ticari_girdi = None
+        if a.ticari_okuyucu:
+            from . import okuyucu_ticari
+            from ..readers import result_file
+            alt = next((p for p in a.source if "M-Traded G.Inputs" in result_file.sheet_names(p)), None) \
+                if hasattr(result_file, "sheet_names") else None
+            if alt is None:
+                import openpyxl
+                for p in a.source:
+                    wb = openpyxl.load_workbook(p, read_only=True)
+                    if "M-Traded G.Inputs" in wb.sheetnames:
+                        alt = p
+                    wb.close()
+                    if alt:
+                        break
+            if alt is None:
+                print("Ticari okuyucu: Model Alt (M-Traded G.Inputs) kaynaklarda yok")
+                return
+            d = okuyucu_ticari.dilim(r, alt, onceki, K, a.year, (a.month - len(onceki) + 1, a.month))
+            if "blocker" in d:
+                print(f"Ticari okuyucu Blocker: {d['blocker']}")
+                return
+            ticari_girdi = okuyucu_ticari.ticari_girdisi(r, alt, onceki, a.year, (a.month - len(onceki) + 1, a.month))
+            mt = d["mutabakat"]
+            print(f"Ticari dilim: mutabakat {mt['esit']}/{mt['toplam']}; modelle kıyas {d['model_kiyasi']}; "
+                  f"varsayılan {len(d['okuma_bulgu']['varsayilan'])}; çift etiket {len(d['okuma_bulgu']['belirsiz'])}")
+        k = elle_kontrol.ebitda_koprusu(h, S, K, onceki, ticari_girdi=ticari_girdi)
         z, bulgu = elle_kontrol.pl_zinciri(k)
         print(f"EBITDA köprüsü: elle = model {sum(k['elle_model_ile_esit'].values())}/{len(k['elle'])}, kalan sıfır: {k['kalan_sifir']}")
         kb = sum(1 for b in bulgu if b.severity == "Blocker")

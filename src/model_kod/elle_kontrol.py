@@ -74,7 +74,7 @@ def kontrol(h, S: dict, K: str, tol: float = 1e-3) -> list[dict]:
     return out
 
 
-def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
+def ebitda_koprusu(h, S: dict, K: str, onceki: list[str], ticari_girdi: dict | None = None) -> dict:
     """EBITDA = elle kurulan kısımlar + model satırı olarak alınan kısımlar; ikincisinin kaynağı etiketlenir.
     onceki: koşu ayına kadar forecast ay kolonları (ticari stok devri için), ör. ['U', 'V']."""
     from . import ticari
@@ -127,7 +127,14 @@ def ebitda_koprusu(h, S: dict, K: str, onceki: list[str]) -> dict:
         if m and isinstance(val, str):
             acilis[ticari.norm(val)] = (_num(inv.get(f"G{m.group(1)}", (None, 0))[1]), _num(inv.get(f"I{m.group(1)}", (None, 0))[1]))
     ticari_gelir = ticari_smm = 0.0
-    for urun, aylar in ticari.read_inputs(hucre, onceki).items():
+    model_okuma = ticari.read_inputs(hucre, onceki)
+    # sayaç kapsamı (STAR Tur 1/3): ticari girdileri model hücresinden okunuyorsa sayılır; etiketli okuyucudan (Model Alt)
+    # geliyorsa yalnız açılış (stok girdisi pakette yok) model hücresi kalır
+    kaynak_girdi = ticari_girdi if ticari_girdi is not None else model_okuma
+    if ticari_girdi is None:
+        g.sayac["model_hucresi_ticari_girdi"] = len(model_okuma) * len(onceki) * len(ticari.SUFFIX)
+    g.sayac["model_hucresi_ticari_acilis"] = 2 * sum(1 for u in kaynak_girdi if u in acilis)
+    for urun, aylar in kaynak_girdi.items():
         r_ = ticari.compute(aylar, onceki, acilis.get(urun, (0.0, 0.0)))[K]
         ticari_gelir += r_.revenue
         ticari_smm -= r_.cogs
@@ -172,7 +179,7 @@ MODEL_HUCRESI_EK = ("alim_model_hucresi",)
 
 
 def model_hucresi_girdileri(sayac: dict) -> dict:
-    return {k: v for k, v in sayac.items() if k.startswith("model_hucresi") or k in MODEL_HUCRESI_EK}
+    return {k: v for k, v in sayac.items() if (k.startswith("model_hucresi") or k in MODEL_HUCRESI_EK) and v}
 
 
 def pl_zinciri(kopru: dict):

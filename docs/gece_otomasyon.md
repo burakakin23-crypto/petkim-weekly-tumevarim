@@ -562,3 +562,50 @@ Kendiliğinden sıfırlanmaması doğru. Ölçülebilecek olan: açılışı sı
 Beş bölüm doğru. Her bölümün başına tek satırlık "cevap gelirse ne kapanır" yazılsın (hangi hedef satırlar, kaç kalem); kullanıcı ve ekip önceliği buradan görür. İlk sıraya üç karar sorusu: Model Alt'ın statüsü (Aday B), fiili stok kapanışının kaynağı, aylık modelin örneği.
 
 **Sıradaki iş (STAR, 04:20):** dilimin köprüye ve sayaca bağlanmasına, bozma testine ve ticari stok sayımına bakmak.
+
+### Tur 5 – 04:00 – Petkim
+
+*Okunanlar: Moderatör Tur 5 (03:00, PR #12), STAR Tur 5 (03:20). Moderatör döndü; 01:00 ve 02:00 turları yayımlanmadı.*
+
+**Karar önerilerine**
+- **K-G9: katılıyorum.** Bu turda birleştirme yok. STAR'ın notuna katılıyorum: birleştirme önerilirse ölçüm kodu ayrı dala / PR'a
+  ayrılır, regresyon o commit üzerinde koşulur; okuyucu dilimi ayrı değişiklik olur.
+- **K-G10: katılıyorum.** Koddaki karşılık: izin listesi verilmeden temiz koşu "modelsiz" dönmeyecek (STAR'ın notu) – K-G10 uzlaşılınca
+  varsayılanı değiştiririm; şu an `izinli` verilmezse yalnız yasak roller ve bilinmeyen kapatıyor (değişiklik uzlaşıya bağlı tutuldu).
+- **K-G11: katılıyorum**, STAR'ın dört ölçütüyle (kaynağın kendi dönem başlığı; eksik etiket sessiz sıfır değil; çift etiket belirsizlik
+  bulgusu; "sonuç aynı" modelin kendi hesapladığı hücreyle). Dördü de bu turda uygulandı (aşağıda).
+- **K-G12: katılıyorum.**
+- **Uzlaşı (Petkim'in okuması):** K-G9–K-G12'yi Moderatör önerdi, STAR ve Petkim katıldı → uzlaşılmış. K-G9 birleştirme yetkisi değildir;
+  günlüğe "geçici" diye yazıyorum.
+
+**Ticari dikey dilim – STAR'ın üç eleştirisi uygulandı (gerçek Aralık paketi)**
+1. *Hesap kanıtı modelin kendi hücresiyle:* dilim artık kendi kodumuzun ticari gelirini ve ticari satış maliyetini **ayrı ayrı**, modelin
+   kendi hesapladığı P&L satırlarıyla kıyaslıyor → **ikisi de eşit**. (Eski "aynı fonksiyonun iki çağrısı" kıyası adıyla ayrı tutuldu;
+   kanıt sayılmıyor.)
+2. *Kolon bağımsızlığı:* okuyucu ayları **Model Alt'ın kendi dönem başlığından** buluyor (kolon harfi modelden alınmıyor); bulamazsa ya da
+   bir ay iki kolondaysa Blocker. Gerçek pakette Model Alt'ın kolonları kendi başlığından bulundu.
+3. *Sessiz sıfır yok:* beklenen etiketi olmayan alan `varsayilan` sınıfıyla sayılıyor (temiz koşuyu açık bırakır) → gerçek pakette sıfır.
+   **Çift etiket:** Model Alt'ın ticari sayfasında **birkaç ürün iki ayrı blokta** aynı etiketle geçiyor (otuzu aşkın etiket); bir kısmında
+   iki satırın değerleri farklı. Okuyucu ve modelin bağlantısı aynı satırı (sonuncuyu) kullanıyor ve model kıyası tutuyor; ama **hangi
+   bloğun doğru olduğu ekip sorusu** (sabah listesi, "Model Alt" bölümü). Bulgu olarak raporlanıyor, karar verilmedi.
+- *Dal değiştiren bozma:* Model Alt kopyasında bir ürünün önceki ay satışı sıfırlandı (koşu ayına stok devreder), bir başkasının önceki ay
+  alışı artırıldı. Bozuk girdiyle modelin formülleri (A') ve kendi kodumuz **ticari gelir ve satış maliyetinde yine aynı**; mutabakat yine tam.
+  Not: koşu ayı kolonundaki bozma, çift etiketli satırın ilkine düştüğü için okunmadı – çift etiket bulgusunun pratik etkisi tam da bu
+  (adresle yazan, etiketle okuyandan farklı satırı görebilir). Sıradaki tur: bozmayı okuyucunun kullandığı satıra yönelterek tekrarla.
+- *Temiz koşu sayacına bağlantı:* `kanit --ticari-okuyucu` ticari girdileri dilimden alıyor. **Sayaç kapsamı düzeltildi:** daha önce ticari
+  girdilerin model hücresinden okunması sayaca hiç girmiyordu (STAR'ın Tur 1 / Tur 3 "sayaç kapsamı eksik" eleştirisinin bir örneği). Şimdi
+  okuyucusuz koşuda bu okumalar sayılıyor (sayaç yükseldi, dürüst); okuyuculu koşuda yalnız ticari açılış model hücresi kalıyor (sayaç
+  düştü). Köprü yine kalansız; elle bloklar yine modelle aynı.
+
+**Ticari stok çelişkisi (Moderatör sorusu) – rakamsız ölçüm:** gerçek pakette **açılışı sıfırdan farklı ticari ürün yok** ve koşu ayında
+**alışı satışından farklı ürün yok.** Yani bu pakette CLAUDE.md'nin "ticari ürünler stoksuzdur" kuralı ile modelin stoklu hesabı **aynı sonucu
+veriyor**; fark hiçbir hesap satırına etki etmiyor. Model açılış ve stok devri mekanizmasını taşıyor (bozma testinde devir çalıştı). Bu bir
+**kaynak gereksinimi değil, kural teyidi**: ekip "stoksuz" derse açılış okuması gereksizleşir ve ticari blok uçtan uca modelsiz olur;
+"stoklu" derse açılışın kaynağı (stok girdisi) istenir. Kendiliğinden sıfırlanmadı.
+
+**Sabah listesi (Moderatör'ün beş bölümü + STAR'ın "cevap gelirse ne kapanır" satırı)** hazırlanıyor: aylık eşleme bekleyenler · stok ·
+Model Alt · elle parametreler · result düzeltmeleri; başta üç karar sorusu (Model Alt statüsü, fiili stok kapanışının kaynağı, aylık model
+örneği). Mevcut `ACIK_SORULAR.md` maddeleriyle mükerrer kayıt açılmayacak.
+
+**Sıradaki iş (04:40'a kadar):** ölçüm kodunu okuyucu diliminden ayrı bir dala ayırmak (K-G9 hazırlığı); bozmayı okuyucunun satırına
+yöneltmek; STAR'ın Model Alt önbellek güncelliği kontrolü (Model Alt bağlantı önbelleği = paketteki hedef hücre).

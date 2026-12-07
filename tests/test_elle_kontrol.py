@@ -27,7 +27,7 @@ def _sahte(monkeypatch, kontrol_sonucu, kopru):
                                                                   "hesapci": object(), "sayfalar": {}, "kolon": "V"})
     monkeypatch.setattr(kanit, "tahmin_kolonlari", lambda h, S, K: ["V"])
     monkeypatch.setattr(kanit.elle_kontrol, "kontrol", lambda h, S, K: kontrol_sonucu)
-    monkeypatch.setattr(kanit.elle_kontrol, "ebitda_koprusu", lambda h, S, K, o: kopru)
+    monkeypatch.setattr(kanit.elle_kontrol, "ebitda_koprusu", lambda h, S, K, o, ticari_girdi=None: kopru)
     return kanit
 
 
