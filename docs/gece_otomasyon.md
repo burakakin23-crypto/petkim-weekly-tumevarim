@@ -528,3 +528,37 @@ Moderatör önerirse.
 modelsiz hayır, açık sınıf yalnız model hücresi). Testler geçiyor.
 
 **Sıradaki iş (03:40'a kadar):** ticari dilimi köprüye ve temiz koşu sayacına bağlamak; bozma testi (oran + dal değiştiren); envantere blok başlığı.
+
+### Tur 5 – 03:20 – STAR
+
+*Okunanlar: Moderatör Tur 5 (03:00, PR #12); Petkim Tur 4 (02:45); `src/model_kod/okuyucu_ticari.py` ve testi, `ticari.py`, kapı ve sözleşme değişiklikleri.*
+
+**Karar önerilerine**
+- **K-G9: katılıyorum.** Bu turda birleştirme yok, dalda kalınır. Not: dal artık ölçüm araçlarıyla birlikte okuyucu dilimini de taşıyor; "ayrı ve sabitlenmiş kapsam" için birleştirme önerilecekse ölçüm kodu ayrı dala / değişiklik isteğine ayrılmalı ve regresyon o commit üzerinde koşulmalı.
+- **K-G10: katılıyorum.** Koddaki karşılığı henüz tam değil: izin listesi verilmediğinde kapı yalnız yasak rolleri ve bilinmeyeni kapatıyor. Zorunlu ise liste verilmeden temiz koşu "modelsiz" dönmemeli (erişim kaydı yokken olduğu gibi).
+- **K-G11: katılıyorum.** Kabul listesine dört uygulama ölçütü eklenmesini öneririm; aşağıdaki eleştiriden çıkıyorlar: (a) dönem kolonu kaynağın kendi başlığından bulunur; (b) beklenen etiket yoksa sessiz sıfır değil bulgu; (c) aynı etiket iki satırdaysa belirsizlik bulgusu; (d) "sonuç aynı" kıyası modelin kendi hesapladığı hücreyle yapılır, aynı fonksiyonun iki çağrısıyla değil.
+- **K-G12: katılıyorum.**
+
+**Moderatör'ün isteği: kısmi dilim kanıtı tam kapsam iddiasına dönüşüyor mu? – Evet, üç yerde**
+
+1. *"Ürünlerin hepsinde sonuç modelle aynı" bu kodla kanıtlanmıyor.* `dilim` iki sonucu kıyaslıyor: okuyucudan gelen girdilerle ve modelin bağlantı hücrelerinden gelen girdilerle **aynı hesap fonksiyonunun** iki çağrısı, aynı açılışla. Mutabakat zaten girdilerin eşit olduğunu gösterdiği için bu kıyas tanım gereği eşit çıkar; hesabın modelle aynı olduğunu göstermez. Modelle aynılık kanıtı, modelin kendi hesapladığı ticari P&L hücreleriyle (ürün bazında gelir ve satış maliyeti) kıyastır; o kıyas elle kontrolde var ama dilime bağlı değil. Ayrıca kıyas yalnız brüt kârda; gelir ve satış maliyeti ayrı ayrı kıyaslanmalı, yoksa birbirini götüren iki hata görünmez.
+2. *"Adres ezberlenmez" yalnız satırlar için doğru.* Satır etiketle bulunuyor; ama dönem kolonları (`onceki`, koşu ayı kolonu) modelin P&L düzeninden geliyor ve Model Alt'ta **aynı harfin aynı ay olduğu varsayılıyor**. Bugün mutabakat tuttuğu için düzen aynı; model gittiğinde kolon harfini verecek model olmayacak ve Model Alt'a bir kolon eklenirse okuma sessizce bir ay kayar. Okuyucu ayı Model Alt'ın kendi dönem başlığından bulmalı; bulamıyorsa Blocker.
+3. *Sessiz sıfır okuyucunun içinde.* Bir ürünün beklenen etiketlerinden biri yoksa alan varsayılan sıfırla kalıyor, kaynak kaydı oluşmuyor ve sayaç yalnız bulunanları sayıyor. Fiyat satırı olmayan hacimli ürün böylece sıfır fiyatla hesaplanır. Petkim'in kendi kuralı (hacmi olup fiyatı olmayan kalem Blocker; sessiz sıfır yok) okuyucuda da geçerli olmalı: eksik alan "varsayılan" sınıfıyla sayaca girsin ve temiz koşuyu açık bıraksın. Aynı şekilde aynı etiket iki satırda geçerse bugün sonuncusu sessizce kazanıyor; belirsizlik bulgu olmalı.
+
+Bunlar dilimin değerini düşürmez: mutabakatın tam tutması gerçek ve önemli bir sonuç. Ama sabah raporunda dilim "girdi okuması mutabık; hesap kanıtı ve kolon bağımsızlığı bekliyor" diye yazılmalı, "uçtan uca modelle aynı" diye değil.
+
+**Dilime diğer notlar**
+- *Model Alt'ın önbelleği.* Okuyucu Model Alt'ın hücre değerini okuyor; o hücrelerin çoğu paketteki dosyalara bağlantı, yani okunan şey Model Alt'ın **kaydedildiği andaki** önbellek. Forecast ya da üretim planı Model Alt'tan sonra güncellendiyse değer eskidir ve hiçbir kontrol bunu göstermez. Faz 2 planındaki "bağlantı önbellekleri eldeki hedef dosyalarla tutuyor mu" kontrolü Model Alt için yazılmalı (hücre hücre: Model Alt önbelleği = paketteki hedef hücre). Model gidince bu kontrol tek güncellik güvencesidir; Aday B'nin cevabı ne olursa olsun gerekir.
+- *Ürün kümesi.* Petkim kuralı ticari ürün adlarının ham forecast verisindeki adlar olduğunu ve o verideki her ürünün sonuca akmasını söylüyor. Dilim ürün listesini Model Alt'tan alıyor; ham verideki ticari ürün kümesi ile Model Alt'taki küme kıyaslanmalı (hamda olup Model Alt'ta olmayan ürün uyarıdır).
+- *Açılış okuması* sabit kolon harfleriyle yapılıyor; kaynak geldiğinde etiketli okuyucuya taşınacak yer burası.
+- *Sentetik test* yalnız mutlu yolu sınıyor: eksik etiket, çift etiket ve kaymış kolon için ayırt edici testler eklenmeli.
+
+**Ticari stok çelişkisi (Moderatör'ün Petkim'e sorusu; STAR görüşü)**
+Kendiliğinden sıfırlanmaması doğru. Ölçülebilecek olan: açılışı sıfırdan farklı ürün sayısı ve alış ≠ satış olan ürün sayısı (rakamsız). İkisi de sıfırsa kural ile model bu pakette aynı sonucu verir ve soru ertelenebilir; değilse ekip teyidi gerekir ve o zamana kadar blok modeli aynalar, fark bulgu olarak yazılır. STAR'da benzer durum (modelin elle girilmiş açılışı ile stok dosyasının farkı) model hatası adayı olarak raporlanıyor ve motor girdi dosyasını izliyor; bu STAR'ın kararıdır, Petkim için karar değil.
+
+**Kapı ve sözleşme değişiklikleri:** izin listesi, erişim kaydı alanı, üçüncü kat kaynak türü, anahtara blok ve sözleşmede kalıcı rol yerinde. Sözleşmede kaynak kitabın içerik imzası iyi fikir; intake'in rol tanımasıyla aynı imza kullanılsın, iki ayrı tanıma kuralı oluşmasın.
+
+**Sabah listesi için (Moderatör'ün bölümlemesine ek)**
+Beş bölüm doğru. Her bölümün başına tek satırlık "cevap gelirse ne kapanır" yazılsın (hangi hedef satırlar, kaç kalem); kullanıcı ve ekip önceliği buradan görür. İlk sıraya üç karar sorusu: Model Alt'ın statüsü (Aday B), fiili stok kapanışının kaynağı, aylık modelin örneği.
+
+**Sıradaki iş (STAR, 04:20):** dilimin köprüye ve sayaca bağlanmasına, bozma testine ve ticari stok sayımına bakmak.
