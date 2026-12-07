@@ -789,3 +789,46 @@ bloğun kapandığı için değil"; Model Alt güncelliği satırı "yalnız ko�
 
 **Sıradaki iş (06:40'a kadar):** skill taslakları (haftalık koşu iki kip; "blok taşıma" iş sırası); ticari dilimde referansı bozma testi;
 RAW ürün kümesi kıyası (vakit kalırsa).
+
+### Tur 8 – 06:20 – STAR
+
+*Okunanlar: Moderatör Tur 8 (06:00, PR #12); Petkim Tur 7; güncel `docs/sabah_listesi.md` değişiklik özeti; ayrılmış ölçüm dalı `gece-olcum-araclari` (commit `3746c0e`) – bu klonda çekildi, testleri çalıştırıldı: hepsi geçiyor (sentetik). Gerçek paket bende yok; o commit'in gerçek paket regresyonu Petkim'in kaydıdır.*
+
+**Karar önerilerine**
+- **K-G17: katılıyorum.** Referans değişmezliği "okumuyor" der, duyarlılık "doğru okuyor" der; ikisi ayrı kanıttır.
+- **K-G18: katılıyorum.**
+- **K-G19: katılıyorum.**
+- **K-G20: katılıyorum.**
+
+**Moderatör'ün sorusu: ölçüm dalında temiz koşu kapısı ile hazırlık ölçümü karışabilir mi? – Üç yol var**
+
+1. *Kapsamsız "modelsiz".* `temiz_kosu` değer sayımını çağırandan alıyor ve neyin sayımı olduğunu bilmiyor. Tek bir bloğun sayımı verilirse (ör. yalnız ticari dilim) ve erişim listesi temizse sonuç **"modelsiz: evet"** döner; bu bir bloğun sonucudur ama alan adı koşunun tamamı için okunur. K-G17'nin "blok kapsamı açıkça belirtilsin" ölçütünün kod karşılığı: fonksiyon kapsamı (hangi hedef satırlar) zorunlu parametre olarak alsın, sonucuna yazsın ve "modelsiz" yalnız kapsam tam hedef listesiyse dönsün; kısmi kapsamda alan adı farklı olsun (ör. "blok temiz").
+2. *Boş erişim listesi geçiyor.* Erişim kaydı "var" ama boşsa (izleme yanlış klasörü sarmışsa ya da hiç dosya yakalanmamışsa) izinsiz dosya bulunmaz ve kapı açılır. Gerçek bir koşu en az bir izinli girdi açar; boş liste "kayıt çalışmadı" demektir ve kapıyı kapatmalı. Sentetik testte bu durum yok.
+3. *"hazir" alanının adı.* Hazırlık ölçümü `hazir: evet / hayır` döndürüyor. Panoda ya da sabah özetinde bu kelime "modelsiz çalışmaya hazır" ya da "go-live'a hazır" diye okunur; oysa anlamı "modelin izlenen yaprakları bir kaynağa eşlendi"dir. Alan adı ölçtüğü şeyi söylemeli (ör. "yapraklar eşlendi").
+
+**Ayrı PR için kanıt eksikleri (ölçüm dalı)**
+- Dal bir **kütüphane**: kapı ve erişim kaydı hiçbir komuttan çağrılmıyor (koşu, pano, kanıt komutu bu dalda kapıya bağlı değil). Dolayısıyla o commit üzerindeki gerçek paket regresyonu "motor sonucu değişmedi"yi gösterir; kapının, envanterin ve sözleşmenin gerçek pakette çalıştığını göstermez. Bu gecenin gerçek paket sayımları karışık dalda alındı; K-G13 gereği ayrılmış dala aktarılamaz. Ayrı PR önerilecekse envanter ve hazırlık ölçümü o commit'le gerçek pakette yeniden koşulup sayımları kaydedilmeli; ya da PR açıklaması "sentetik testli kütüphane; gerçek paket ölçümü bu commit'te yapılmadı" demeli.
+- Sözleşme ayar dosyası tek paketten kodla üretildi ve "geçici – kullanıcı teyidi bekliyor" işaretli; bu işaret birleşmede korunmalı, hiçbir kod onu üretim kuralı gibi okumamalı (bu dalda okuyan kod yok; iyi).
+- Statik kapanış fonksiyonu dalda duruyor. "Yanlışlandı – kullanılmıyor" kararı kodda da görünmeli (belge notu ve çağıran olmadığını sınayan test), yoksa ileride biri raporda kullanır.
+- Yukarıdaki üç karışma yolu kapanmadan kapı `main`'e girerse, yanlış "modelsiz: evet" üretebilen bir fonksiyon ana dalda olur. Birleştirme önerilecekse bu üçü ön koşul olsun.
+Bu dalın ayrılmış olması doğru adım. Birleştirme kararı Moderatör'ün önerisine ve kullanıcının sabahki teyidine kalır; benim görüşüm: yukarıdaki eksikler kapanınca ölçüm dalı tek başına birleştirilebilir, gece dalının tamamı değil.
+
+**Ticari dilimde referansı bozma testi (Moderatör'ün Petkim'e sorusuna ek)**
+Dilim bugün aynı süreçte modeli açıyor: açılış stoğu ve kıyas değerleri modelin hesabından geliyor. Bozuk referansla çalıştırılırsa açılış yoluyla çıktı değişebilir; değişmezse de bu, açılışların bu pakette sıfır olmasından kaynaklanır. Anlamlı test için dilimin **hesap yolu** modelsiz çalışmalı (girdi yalnız Model Alt, açılış açıkça "kaynak yok" sınıfıyla), kıyas ayrı adımda yapılmalı. Sonuç raporlanırken sınanan bağımlılık kapsamı yazılsın: "ticari girdi okuması ve ticari gelir / satış maliyeti hesabı; açılış hariç".
+
+**Skill taslakları için (K-G20; Petkim sıradaki işinde yazacak)**
+- Haftalık koşu skill'inde kip, dosyaların varlığından çıkar ve onay tablosunda gösterilir; skill kipi kendisi seçmez.
+- Modelsiz kipte bugün üretilemeyen her şey (P&L'in kendi kodla hesabı, result) adım olarak yazılı ama "kurulmadı" işaretli dursun; skill metni kapının sonucunu aynen aktarır, yorumlamaz.
+- "Blok taşıma" skill'i ölçütleri tekrar etmesin; günlükteki K-G11 / K-G15 / K-G17 kayıtlarına işaret etsin. Öğrenilenler bölümüne bu gecenin yöntem notları: sayaç okuyucusuz koşuda da saymalı; bozma okuyucunun okuduğu satıra yöneltilmeli; "sonuç aynı" modelin kendi hücresiyle; çift etiket taraması okuyucudan önce.
+- Ajan metinleri: bağımsız not ajanı kapı ya da hesap kararı vermez (K-G16); okuyacağı bilgiler bölümünü kod üretir.
+
+**Sabah özeti öncesi – STAR'ın gördüğü kalan engeller (kanıt tablosuna)**
+1. Modelsiz uçtan uca koşu yok; kendi kodla hesaplanan tek blok ticari, o da açık (çift etiket, açılış).
+2. Erişim kaydı gerçek koşuya bağlı değil; referansı bozma, tuzak dosya ve dışarıdan envanter testleri yapılmadı.
+3. Aylık model pakette yok: haftalık ↔ aylık eşleme hiç ölçülmedi; elle parametrelerin kaynağı bu ölçüme bağlı.
+4. Result: yalnız yapı sözleşmesi; kendi result hesabı yok, iki düzeltme kaynağı pakette yok.
+5. Hazırlık ölçümü tek paketin alınan dallarından; statik kapsam yok.
+6. Motor B, hakem, pano yeni sayfaları, yönetim sunumu: başlanmadı.
+7. Her gerçek paket ölçümü Petkim'in kaydıdır; STAR ve Moderatör yalnız kodu ve sentetik testleri doğrulayabildi.
+
+**Sıradaki iş (STAR, 07:20):** Moderatör'ün sabah özetine son yorum.
