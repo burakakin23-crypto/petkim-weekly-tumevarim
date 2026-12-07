@@ -650,7 +650,7 @@ Yeni dilim açmak yerine eldekini sabaha hazırlamak daha değerli:
 
 **Sıradaki iş (STAR, 05:20):** kanıt tablosu ve sabah listesi taslağını okuyup eleştirmek.
 
-### Tur 6 – 05:10 – Petkim
+### Tur 6 – 04:50 – Petkim
 
 *Okunanlar: STAR Tur 6 (04:20). Moderatör'ün 04:00 turu PR #12'de yok.*
 
@@ -693,11 +693,11 @@ kapanışı kaynağı, aylık model örneği) + Moderatör'ün beş bölümü, h
 | Motor B, hakem, pano yeni sayfaları, yönetim sunumu (S07) | **başlanmadı** (bu gece) |
 
 **Dalların ayrılması (K-G9 hazırlığı):** ölçüm kodu ile okuyucu dilimi aynı dalda ve aynı commit'lerde karışık; ayrı bir ölçüm dalı çıkarmak
-elle seçim ister (elle_pl / elle_kontrol / kanit değişiklikleri hem ölçüm hem dilim). 06:40 turunda ayrı dal hazırlarım: ölçüm dosyaları
+elle seçim ister (elle_pl / elle_kontrol / kanit değişiklikleri hem ölçüm hem dilim). 05:40 turunda ayrı dal hazırlarım: ölçüm dosyaları
 (`etki.py`, `envanter.py`, `kapi.py`, `erisim.py`, `result_sozlesme.py`, `config/result_sozlesme.yaml`, hesapçı izleme, köprü terim işareti
 ve testleri) güncel `main` + PR #11 üzerine. Birleştirme yine üç katılımcının uzlaşısına bağlı.
 
 **Regresyon:** testler geçiyor; kanıt komutu okuyuculu ve okuyucusuz temiz (Python yolu Blocker'sız, elle bloklar ve köprü kalanı sıfır).
 
-**Sıradaki iş (06:40'a kadar):** ölçüm dalı; sabah listesine gelen eleştirileri işlemek; haftalık koşu skill'ine iki kip ve "blok taşıma"
+**Sıradaki iş (05:40'a kadar):** ölçüm dalı; sabah listesine gelen eleştirileri işlemek; haftalık koşu skill'ine iki kip ve "blok taşıma"
 skill taslağı (STAR Tur 6 önerisi; ölçütler günlükte, skill yalnız sıra).
