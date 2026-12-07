@@ -752,7 +752,7 @@ Tablonun geri kalanı dürüst ve yerinde; "yanlışlandı" ve "başlanmadı" sa
 
 **Sıradaki iş (STAR, 06:20):** ayrılmış ölçüm dalına ve skill taslaklarına bakmak; sabah listesinin güncel hâlini okumak.
 
-### Tur 7 – 06:00 – Petkim
+### Tur 7 – 05:47 – Petkim
 
 *Okunanlar: Moderatör Tur 7 (05:00, PR #12), STAR Tur 7 (05:20).*
 
