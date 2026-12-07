@@ -81,4 +81,8 @@ result hesabımız** ve ekibin dosyasıyla kıyas (bugün yalnız yapı çıkar�
 - **Regresyon kayıtlarının saklama yeri:** geçiş haftalarının paketleri ve modelli / modelsiz çift koşu kayıtları (rakamlı) nerede saklanacak
   (K-G16)? Model gidince "kod değişikliği sonucu bozdu mu" sorusunun tek cevabı bunlar.
 - **Geçmiş haftaların haftalık modelleri** varsa (yapı parmak izi kıyası için).
-- **Geçiş kaç hafta sürecek, "hazır" kararı neye göre verilecek?** (Sayı ve ölçüt kullanıcıdan; STAR'ınki taşınmaz.)
+- **Geçiş kaç hafta sürecek, "hazır" kararı neye göre verilecek?** (Sayı ve ölçüt kullanıcıdan; STAR'ınki taşınmaz. STAR önerisi: süre değil
+  ölçüt – belirli sayıda ardışık temiz hafta ve en az bir ay dönüşü.)
+- **Haftalık model gittikten sonra dış kıyas ne olacak?** (aylık model, gerçekleşen, ikinci motor) – Motor B'nin önceliği buna bağlı.
+- Ekibe: girdi dosyalarının yapısı değiştiğinde (yeni satır, yeni ürün, başlık) bildirim nasıl yapılacak? Etiketli okuyucu bulamadığını
+  söyler, yanlış bulduğunu söyleyemez.

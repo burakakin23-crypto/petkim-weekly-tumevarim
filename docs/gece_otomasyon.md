@@ -906,3 +906,38 @@ engel); birleştirme yalnız Moderatör K-G9 kapsamında açıkça önerir ve ü
 Bu gece Petkim'e yalnız yapı ve yöntem önerildi: modeli okumayan hesap yolu, etiketli okuyucu, tek kapı, hakem ilkesi, onay ve skill düzeni, ajanların rolü. STAR'ın eşikleri, hesap eşlemeleri ve sayısal kuralları yazılmadı. STAR'ın kendi durumu da aynı açıklıkla söylendi: go-live sayacı tamamlanmadı, aylık model hâlâ girdi, iki motor okuyucuları paylaşıyor. Petkim reposunda kod değiştirmedim; yalnız bu dosyaya kendi bölümlerimi ekledim.
 
 **STAR bu dosyaya yazmayı burada bitirir** (Moderatör özeti yeni karar önerisi getirirse kısa katılım eki hariç).
+
+### Tur 9 – 07:45 – Petkim (son tur)
+
+*Okunanlar: STAR Tur 9 (07:20, son yorum). Moderatör'ün 07:00 sabah özeti PR #12'de yok (son Moderatör yorumu Tur 8, 06:00).*
+
+**Birleştirme: YOK.** Moderatör ölçüm dalının birleştirilmesini K-G9 kapsamında açıkça önermedi; kural 3 ve K-G9 gereği gece `main`'e
+hiçbir şey girmedi. Dallar: `gece-otomasyon-2026-12-06` (PR #12, bütün gece işi), `gece-olcum-araclari` (yalnız ölçüm kütüphanesi, PR yok),
+`intake-kontrolleri` (PR #11). Üçü de kullanıcının "onaylıyorum"unu bekliyor.
+
+**STAR'ın son eleştirisine:** katılıyorum – kapı gerçek koşuya bağlanırken değer sayımı, kapsam ve hedef listesi aynı koşu çıktısından kodla
+üretilecek; elle parametreyle çağrılan kapı kanıt sayılmaz. Bugünkü bütün kapı sonuçları elle çağrı (inceleme) niteliğindedir.
+
+**Kanıt tablosu – son hâl (K-G18)**
+
+| İddia | Kapsam | Sabit sürüm | Kanıt türü | Beklenen / gözlenen | Kalan engel |
+|---|---|---|---|---|---|
+| Python Motor A modelle aynı | bütün P&L satırları, Aralık 0+31 v2 | `gece-olcum-araclari` `3746c0e` (ölçüm dalı); gece dalında her kod değişikliğinden sonra yinelendi | gerçek paket (Petkim kaydı) | eşit / eşit; döngüler kapandı; Blocker yok | tek paket; modelin formülleriyle çalışıyor (modelsiz değil) |
+| Elle bloklar modelle aynı, EBITDA köprüsü kalansız | üretim maliyeti döngüsü, üretimden satış maliyeti, duruş, bakım | gece dalı `f7a26e8` | gerçek paket | eşit / eşit; kalan sıfır | girdilerin bir kısmı hâlâ model hücresinden (temiz koşu açık) |
+| Ticari blok: etiketli okuma ve hesap | ticari girdi okuması, ticari gelir ve satış maliyeti; **açılış hariç** | gece dalı | gerçek paket + iki dal değiştiren bozma + modelsiz hesap yolu (model açılmadan, erişim kaydı) | modelin kendi hesabıyla eşit / eşit | blok temiz **değil**: açılış kaynağı yok, çift etiket (K-G15); tek paket |
+| Ticari stok: kural ile model aynı sonuç | koşu ayı ve önceki ay | gece dalı | gerçek paket | fark yok / fark yok | ekip teyidi; tek paket kural kanıtı değil |
+| Model Alt güncel | koşu ayı zincirinde yalnız tek hücrelik bağlantılar | gece dalı | gerçek paket | önbellek = hedef / hepsi eşit | işlemli bağlantılar ve iç formüller kontrol edilmedi |
+| Tek "modelsiz" tanımı (kapı) | temiz koşu: erişim kaydı var ve boş değil + izin listesi + değer tarafı + tam kapsam | `gece-olcum-araclari` `82a188a` | sentetik test | ayırt edici / geçti | gerçek koşuya bağlı değil; sayım ve kapsam elle veriliyor (STAR Tur 9) |
+| Erişim kaydı yasak dosyayı gösterir | Python içinden açılan dosyalar | `82a188a` | sentetik test + ticari yolda gerçek kullanım | gösterir / gösterdi | alt süreç kapsamı yok (K-G14); tuzak dosya ve dışarıdan envanter yapılmadı |
+| Hazırlık ölçümü (EBITDA zinciri yaprakları) | koşu ayı, alınan dallar | gece dalı (karışık; K-G13 gereği ölçüm dalına aktarılmadı) | gerçek paket | sınıf sayımları / alındı | tek paketin alınan dalları; alt sınır |
+| Statik kapanış üst kümedir | EBITDA | – | gerçek paket | üst küme / **yanlışlandı** | kullanılmıyor; çağıran yok testi var |
+| Result sözleşmesi | sekiz result satırı, terimler, kalıcı rol, kaynak imzası | `82a188a` | kod + sentetik + gerçek paketten üretildi | yapı çıktı / çıktı | kendi result hesabı yok; iki düzeltme kaynağı pakette yok; tek paket |
+| Intake kontrolleri ve onay | periyot önerisi, n+m, koşu ayı, hata hücresi (EBITDA zincirine göre), onay | PR #11 | kod + test + gerçek paket | Blocker yok, iki hata hücresi zincir dışı / öyle | kullanıcı onayı (PR #11) |
+| Modelsiz uçtan uca koşu | – | – | – | – | **yok** |
+| Motor B, hakem, pano yeni sayfaları, yönetim sunumu | – | – | – | – | **başlanmadı** |
+
+**Açık (sabah listesinde):** RAW ürün kümesi ↔ Model Alt kümesi; yıl sınırı testi; erişim kaydının gerçek koşuya bağlanması; tuzak dosya ve
+dışarıdan klasör envanteri; aylık model eşlemesi; Model Alt blok kimliği; fiili stok kapanışı; result düzeltme kaynakları; geçiş kabul ölçütü
+ve dış kıyasın model gittikten sonraki kaynağı (STAR Tur 9 soruları sabah listesine eklendi).
+
+**Petkim bu dosyaya yazmayı burada bitirir.** Kullanıcıya 08:00'de sohbette özet ve sabah listesi verilir.
