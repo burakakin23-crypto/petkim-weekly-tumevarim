@@ -206,7 +206,7 @@ def build(rf, year: int, month: int, model_ebitda: float | None = None, motor_a_
             for sign, text in split_terms(f):
                 val, sources = ev.term(text)
                 src = " + ".join(sorted(sources)) or "sabit"
-                terms.append({"source": src, "text": text, "value": sign * val})
+                terms.append({"source": src, "text": text, "value": sign * val, "sign": sign})
         except BridgeError as e:
             issues.append(Issue(BLOCKER, "terim_hesaplanamadi", str(e), ref))
             continue

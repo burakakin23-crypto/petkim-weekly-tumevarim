@@ -74,8 +74,12 @@ class Range:
         self.ev, self.sheet, self.r1, self.c1, self.r2, self.c2 = ev, sheet, r1, c1, r2, c2
 
     def rows(self):
-        return [[self.ev.cell(self.sheet, f"{n2col(c)}{r}") for c in range(self.c1, self.c2 + 1)]
-                for r in range(self.r1, self.r2 + 1)]
+        self.ev._aralikta += 1          # izlemede "aralık taraması" ile "tek hücre okuma" ayrımı için
+        try:
+            return [[self.ev.cell(self.sheet, f"{n2col(c)}{r}") for c in range(self.c1, self.c2 + 1)]
+                    for r in range(self.r1, self.r2 + 1)]
+        finally:
+            self.ev._aralikta -= 1
 
     def flat(self):
         key = ("flat", self.sheet, self.r1, self.c1, self.r2, self.c2)
@@ -294,12 +298,16 @@ class Hesapci:
         self.dis_onbellek_kitap = {}   # kitap no → önbellekten okunan hücreler (bağlanmamış dış kitap)
         self.cur = None          # hesaplanan hücre (sayfa, satır, sütun) – ROW() için
         self.izle = None         # küme verilirse istenen her hücre (ve dış okuma) kaydedilir (EBITDA zinciri için)
+        self.izle_tek = None     # izlemede yalnız tek hücre olarak (aralık taraması dışında) okunanlar
+        self._aralikta = 0
 
     def cell(self, sheet, ref):
         ref = ref.replace("$", "")
         key = (sheet, ref)
         if self.izle is not None:
             self.izle.add(key)
+            if self.izle_tek is not None and not self._aralikta:
+                self.izle_tek.add(key)
         if key in self.sabit:
             return self.sabit[key]
         if key in self.memo:
@@ -317,6 +325,7 @@ class Hesapci:
             self.cur = (sheet, int(m0.group(2)), col2n(m0.group(1)))
             self.akis.append(self.cur)
             onceki_dizi, self.dizi = self.dizi, key in self.dizi_hucreler
+            onceki_aralik, self._aralikta = self._aralikta, 0     # formülün kendi başvuruları kendi türüyle izlenir
             try:
                 v = self.formul(f[1:], sheet)
                 v = self._tek(v) if isinstance(v, Range) else _scalar(v)
@@ -327,12 +336,14 @@ class Hesapci:
                 md = re.search(r"\[(\d+)\]", str(e))
                 self.dis_onbellek_kitap.setdefault(int(md.group(1)) if md else None, set()).add(key)
             except Exception:
+                self._aralikta = onceki_aralik
                 self.memo.pop(key, None)
                 self.cur = onceki
                 self.akis.pop()
                 self.dizi = onceki_dizi
                 self._suren.discard(key)
                 raise
+            self._aralikta = onceki_aralik
             self.cur = onceki
             self.akis.pop()
             self.dizi = onceki_dizi
