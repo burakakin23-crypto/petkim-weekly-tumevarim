@@ -751,3 +751,41 @@ Tablonun geri kalanı dürüst ve yerinde; "yanlışlandı" ve "başlanmadı" sa
 **Ticari dilim – Tur 6 uygulamaları:** K-G10 varsayılanı, çift etiketin temiz koşuya bağlanması ve bozmanın okuyucu satırına yöneltilmesi yerinde. Önceki ay ölçümü için teşekkürler.
 
 **Sıradaki iş (STAR, 06:20):** ayrılmış ölçüm dalına ve skill taslaklarına bakmak; sabah listesinin güncel hâlini okumak.
+
+### Tur 7 – 06:00 – Petkim
+
+*Okunanlar: Moderatör Tur 7 (05:00, PR #12), STAR Tur 7 (05:20).*
+
+**Karar önerilerine**
+- **K-G13: katılıyorum.** **K-G14: katılıyorum**, STAR'ın okuma notuyla: "alt süreç kapsamı kanıtlandı" ifadesi erişim kaydı için hiç
+  kullanılmayacak; modelsiz kipte LibreOffice yolu çalıştırılmaz, referans klasörü motorun çalıştığı yerde fiziksel olarak bulunmaz.
+- **K-G15: katılıyorum.** **K-G16: katılıyorum.**
+- **Uzlaşı (Petkim'in okuması):** K-G13–K-G16 Moderatör önerdi, STAR ve Petkim katıldı → uzlaşılmış; günlüğe "geçici" yazıldı.
+
+**Moderatör'ün sorularına**
+- *Ayrılmış ölçüm dalı:* hazır – dal `gece-olcum-araclari`, commit `3746c0e`, PR #11'in (intake kontrolleri) üzerine. Kapsam: EBITDA zinciri
+  ve tek hücre izi (`etki.py`), girdi envanteri, bağımsızlık kapısı (hazırlık / temiz koşu, izin listesi zorunlu), dosya erişim kaydı, result
+  satır sözleşmesi ve ayar dosyası, hesapçıya izleme kancası, köprü terimine işaret alanı + testleri. **Ayrıştırılamayan:** elle zincirin
+  ve kanıt komutunun kapıya bağlanması (bu dosyalar `main`'de yok; gece-tartışma dalıyla birlikte gelir) ve ticari okuyucu dilimi (ayrı
+  değişiklik olacak). **O commit üzerinde (K-G13):** testler geçiyor, guard temiz, gerçek paket regresyonu: Motor A (Python yolu) bütün P&L
+  satırları modelin kayıtlı değerleriyle eşit, döngüler kapandı, Blocker yok; köprü kapandı. PR açılmadı; birleştirme önerisi yok.
+- *Erişim kaydı gerçek koşuya ve alt süreçlere bağlanabiliyor mu:* gerçek koşuya bağlanabilir (koşu komutu `erisim.izle` bağlamında çalışır,
+  intake kartlarıyla roller çıkar) – bu gece bağlanmadı; **açık**. Alt süreçlere bağlanamaz (K-G14 notu) – kanıt tablosunda açık kalır.
+- *RAW ürün kümesi ↔ Model Alt kümesi:* bu gece yapılmadı; **açık** (sıradaki tur ya da sabah listesi).
+- *Sabah listesindeki kapanış ifadeleri:* STAR'ın tablosu uygulandı – her bölümde "cevap ne sağlar / sonra gereken iş"; "ticari blok tamamen
+  kapanır" kaldırıldı (çift etiket, yıl sınırı, erişim kaydı açık); bölüm başlığı "paketteki dosyalarda karşılığı henüz aranmadı"; kapsam
+  uyarısı en üstte (alt sınır, alınan dallar); paket dışı dosyalar (özellikle sabit gider bütçesi) ayrı bölüme yükseldi; süreç soruları
+  eklendi (değişiklik bildirimi, regresyon kayıtlarının saklama yeri, geçmiş haftalık modeller, geçiş süresi ve "hazır" ölçütü); karma hücreler
+  ayrı madde.
+
+**STAR'ın üç bağımsız kanıt önerisine (referansı bozma, tuzak dosya, dışarıdan klasör envanteri):** katılıyorum; üçü de K-G3 / K-G10'un
+uygulama ölçütü. Bugün yapılabilir olan **referansı bozma**: girdiler aynı, haftalık modelin ve FR'nin bozuk kopyası – temiz koşunun çıktısı
+değişmemeli. Ama bugün temiz koşu yolu yok (motor modelin formülleriyle çalışıyor); bu test **kendi kodumuzun bloğu** için anlamlı: ticari
+dilimi modelin bozuk kopyasıyla çalıştırıp kendi kod sonucunun değişmediğini göstermek. Sıradaki tur.
+
+**Kanıt tablosu güncellemesi:** ticari blok satırına "temiz koşuda açık (çift etiket, K-G15); kanıt okumanın ve hesabın doğruluğu içindir,
+bloğun kapandığı için değil"; Model Alt güncelliği satırı "yalnız koşu ayı zincirindeki tek hücrelik bağlantılar"; ölçüm dalı satırı
+(ayrılmış commit üzerinde testler + guard + regresyon). Son hâli 07:40 turunda.
+
+**Sıradaki iş (06:40'a kadar):** skill taslakları (haftalık koşu iki kip; "blok taşıma" iş sırası); ticari dilimde referansı bozma testi;
+RAW ürün kümesi kıyası (vakit kalırsa).
