@@ -90,3 +90,48 @@ def test_ebitda_zinciri_alinan_dal_ve_girdi_kaynagi():
     assert ("m.xlsx", "M-PL", "X3") in z and ("alt.xlsx", "Girdi", "C9") in z
     assert ("m.xlsx", "M-PL", "X4") not in z and ("m.xlsx", "M-PL", "Y2") not in z
     assert h.cell("M-PL", "V5") == 9.0 and h.izle is None
+
+
+def test_ebitda_zinciri_tek_hucre_ve_aralik_ayrimi():
+    S = {"M-PL": {"B5": (None, "EBITDA"), "V5": ("=SUM(X1:X3)+X9", None), "X1": (None, 1.0), "X9": (None, 2.0)}}
+    h = Hesapci(S, list(S))
+    ma = {"hesapci": h, "lines": [{"row": 5, "label": "EBITDA", "value": h.cell("M-PL", "V5")}], "kolon": "V",
+          "model_adi": "m.xlsx", "kaynak": {}, "kitap": {}}
+    tek = set()
+    z = etki.ebitda_zinciri(ma, tek=tek)
+    assert {("m.xlsx", "M-PL", r) for r in ("X1", "X2", "X3", "X9")} <= z
+    assert ("M-PL", "X9") in tek and ("M-PL", "X2") not in tek
+
+
+def test_statik_kapanis_alinmayan_dali_da_kapsar():
+    S = {"M-PL": {"B5": (None, "EBITDA"), "V5": ("=X1+IF(X2>0,X3,'Diğer S'!A4)", None), "X2": (None, 1.0),
+                  "X3": ("=[2]Kaynak!C1+'[3]Dış S'!D2", None)},
+         "Diğer S": {"A4": ("=SUM(B1:B2)", None)}}
+    ma = {"sayfalar": S, "lines": [{"row": 5, "label": "EBITDA"}], "kolon": "V", "adlar": {}}
+    k = etki.statik_kapanis(ma)
+    assert {("M-PL", "X1"), ("M-PL", "X3"), ("Diğer S", "A4"), ("Diğer S", "B1"), ("Diğer S", "B2")} <= k["hucreler"]
+    assert (2, "Kaynak", "C1") in k["dis"] and (3, "Dış S", "D2") in k["dis"]
+
+
+def test_statik_kapanis_dongu_atlar_ve_dinamigi_kapsar():
+    S = {"M-PL": {"B5": (None, "EBITDA"), "V5": ("=P1", None), "P1": (None, 3.0), "K1": ("=G1*2", None), "G1": (None, 1.5)}}
+    ma = {"sayfalar": S, "lines": [{"row": 5, "label": "EBITDA"}], "kolon": "V",
+          "adlar": {"Kopya": "'M-PL'!$K$1:$K$1", "Yapis": "'M-PL'!$P$1:$P$1"}, "ciftler": [("Kopya", "Yapis")]}
+    k = etki.statik_kapanis(ma)
+    assert {("M-PL", "K1"), ("M-PL", "G1")} <= k["hucreler"] and k["tam"]
+    S["M-PL"]["G1"] = ("=OFFSET(A1,1,1)", None)
+    assert not etki.statik_kapanis(ma)["tam"]
+
+
+def test_arama_isabeti_tek_okuma_sayilir():
+    S = {"M-PL": {"B5": (None, "EBITDA"),
+                  "V5": ('=INDEX(X1:X3,MATCH("b",W1:W3,0))+SUMIFS(Y1:Y3,W1:W3,"c")', None),
+                  "W1": (None, "a"), "W2": (None, "b"), "W3": (None, "c"),
+                  "X1": (None, 1.0), "X3": (None, 3.0), "Y3": (None, 4.0)}}       # X2 boş: aranan değerin kendisi
+    h = Hesapci(S, list(S))
+    ma = {"hesapci": h, "lines": [{"row": 5, "label": "EBITDA", "value": h.cell("M-PL", "V5")}], "kolon": "V",
+          "model_adi": "m.xlsx", "kaynak": {}, "kitap": {}}
+    tek = set()
+    etki.ebitda_zinciri(ma, tek=tek)
+    assert ("M-PL", "X2") in tek and ("M-PL", "Y3") in tek          # INDEX ve SUMIFS isabeti tek okuma
+    assert ("M-PL", "X1") not in tek and ("M-PL", "Y1") not in tek   # yalnız taranan hücreler aralık
