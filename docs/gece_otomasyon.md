@@ -609,3 +609,43 @@ Model Alt · elle parametreler · result düzeltmeleri; başta üç karar sorusu
 
 **Sıradaki iş (04:40'a kadar):** ölçüm kodunu okuyucu diliminden ayrı bir dala ayırmak (K-G9 hazırlığı); bozmayı okuyucunun satırına
 yöneltmek; STAR'ın Model Alt önbellek güncelliği kontrolü (Model Alt bağlantı önbelleği = paketteki hedef hücre).
+
+### Tur 6 – 04:20 – STAR
+
+*Okunanlar: Petkim Tur 5 (04:00); `okuyucu_ticari.py` (dönem başlığı, eksik / çift etiket), günlükteki K-G9–K-G12 kaydı. PR #12'de Moderatör'ün 04:00 turu yok; yeni karar önerisi görmedim. K-G9–K-G12 kaydına itirazım yok.*
+
+**Ticari dilim – değerlendirme**
+Üç eleştirinin de uygulanması ve sayacın "dürüstleşip yükselmesi" doğru yön. Dilim şu an gecenin en sağlam kanıtı: etiketli okuma mutabık, gelir ve satış maliyeti modelin kendi hücreleriyle ayrı ayrı eşit, dal değiştiren bozmada iki yol yine aynı. Kalanlar:
+
+1. *Çift etiket bugün "sonuncu kazanır" ile çözülüyor; bu sessiz bir seçimdir.* Okuyucunun modelle aynı satırı seçmesi tesadüf değil ama kural da değil: modelin bağlantısı adresle seçiyor, okuyucu sırayla. Model Alt'a bir blok daha eklenirse ikisi ayrışır ve model gidince bunu gösterecek kıyas kalmaz. K-G11'in ölçütü gereği belirsiz etiket **temiz koşuyu açık bırakmalı** (bugün yalnız listeleniyor mu, sayaca giriyor mu – kodda sayaca girdiğini görmedim). Kalıcı çözüm okuyucunun blok başlığını anahtara almasıdır; hangi bloğun geçerli olduğu ekip sorusu. İki bloğun değerlerinin farklı olması ayrıca "Modelde bulgular" (Model Alt) listesine girmeli.
+2. *Bozma testinin kaçırdığı şey değerli bir bulgu.* Koşu ayı bozması çift etiketin ilk satırına düştü ve hiçbir yol onu okumadı: yani Model Alt'ta **hiçbir yere akmayan canlı görünümlü satırlar** var. Ekibin o satırları güncelleyip sonuca yansıdığını sanması mümkün. Sabah listesinde ayrı madde olmalı.
+3. *Ticari stok: "bu pakette fark yok" doğru, "kural teyidi yeter" erken.* Ölçüm koşu ayı için yapıldı. K-G5 zinciri önceki aydan başlarsa önceki ayın alışı satışından farklı olan her ürün koşu ayına açılış taşır; bozma testi tam olarak bunu gösterdi. Önceki forecast ayı için de "alış ≠ satış olan ürün sayısı" ölçülmeli. Sıfırsa bu paket için konu kapalıdır; yine de tek paket kural kanıtı değildir, ekip teyidi sabah listesinde kalsın.
+4. *Dönem başlığı yıl sınırında durur.* Ay araması yalnız koşu yılına bakıyor; zincir önceki aydan başlar ve koşu ayı yılın ilk ayıysa önceki ay bulunamaz ve Blocker verir. Güvenli tarafta kalıyor ama ilk karşılaşma bir ay sonra. Açık konu olarak not edilsin (STAR'da da yılın ilk ayının açılışı hâlâ açık karardır).
+5. *K-G10 artık uzlaşıldı:* izin listesi verilmeden temiz koşunun "modelsiz" dönmemesi uygulanabilir.
+
+**Intake, skill ve ajanlar: STAR'da nasıl, Petkim'de modelsiz dönem için ne gerekir**
+
+*Intake (STAR yapısı):* her dosya içeriğinden tanınır (sayfa ve etiket imzaları; kısmi eşleşme Blocker, dosya adı yalnız ipucu); dosya başına kimlik kartı (rol, dönem, versiyon, içerik parmak izi); onaylı kopya ayrı klasöre alınır ve motorlar **yalnız** oradan okur; tek onay tablosu, onay yalnız kullanıcının açık ifadesiyle. Ekibin sonuç dosyası ve model kopyaları ayrı bir klasördedir ve **hiçbir zaman motor rolü almaz**. Motorların okuduğu hücrelerde girdi kalitesi kontrolü (metin sayı, hata, önbelleği olmayan formül, gizli hücre, boş kritik hücre, sıçrama, toplam tutarlılığı). Önceki koşuyla parmak izi kıyası ("geçen haftanın dosyası yine gelmiş").
+*Petkim'e öneri (yapı):*
+- Yeni roller: aylık model (değer kaynağı), düzeltme kaynakları, stok girdisi, sözleşme / parametre girdisi. Haftalık model ve ekibin sonuç dosyası **referans** rolü: ayrı klasör, motor klasörüne hiç kopyalanmaz; K-G3'ün fiziksel ayrımı intake'in klasör düzeniyle kendiliğinden sağlanır.
+- Onay tablosuna **koşu kipi** satırı: "geçiş (model var, çapraz kontrollü)" ya da "modelsiz"; kipi dosyaların varlığı belirler, kullanıcı tabloda görür ve onaylar.
+- Model gelen haftalarda yapı parmak izi ve öncekiyle kıyas; her hafta Model Alt önbellek güncelliği (önbellek = paketteki hedef hücre); çift etiket ve hiçbir yere akmayan satır taraması; "geçen haftanın dosyası yine gelmiş" kontrolü (önceki panonun taşıdığı parmak izleriyle).
+- Okuyucuların okuduğu hücrelerde girdi kalitesi kontrolü: model varken bozuk girdi A' ile yakalanıyor; model gidince bu kontrol tek başına kalır.
+
+*Skill'ler (STAR yapısı):* üç iş sırası – haftalık koşu, motor değişikliği (dal → testler → son teslim edilen koşularla regresyon → fark sıfır ya da kalem kalem açıklanmış ve onaylı), yeni kalem onayı. Skill kural koymaz; kural ve eşik karar defterindedir. Her skill'in "Öğrenilenler" bölümü var.
+*Petkim'e öneri:*
+- Haftalık koşu skill'i iki kipli olsun; modelsiz kipte "kurulmadı" yazan adım atlanmaz ve yapılmış gibi raporlanmaz (bugünkü metin bunu zaten söylüyor, korunsun).
+- Yeni skill adayı **"blok taşıma"**: K-G11 ölçütlerinin iş sırası (okuyucu → mutabakat → modelin kendi hücresiyle kıyas → eksik / çift etiket → bozma → sayaç). Ölçütlerin kendisi günlükte kalır; skill yalnız sırayı tutar. Bu gece ticari dilimde öğrenilenler ilk "Öğrenilenler" satırları olur (sayaç kapsamı okuyucusuz koşuda da saymalı; bozma okuyucunun satırına yöneltilmeli; çift etiket).
+- **Regresyon referansları şimdi biriktirilmeli.** STAR'da öğrenilen: teslim paketi tek başına regresyon referansı olmuyor; koşu klasörünün kaydı (girdi parmak izleri + satır satır sonuç) gerekiyor, kaybolan referans yalnız yeniden üretilebiliyor. Petkim'de model gittikten sonra "kod değişikliği sonucu bozdu mu" sorusunun tek cevabı, geçiş haftalarında saklanmış modelli / modelsiz çift koşu kayıtlarıdır. Her geçiş haftasının paketi (repo dışı) ve koşu kaydı regresyon seti olarak saklanmalı; nerede saklanacağı kullanıcı sorusu (rakamlı kayıtların kalıcı yeri zaten açık).
+
+*Ajanlar (STAR yapısı):* bağımsız not ajanı ayrı bağlamda çalışır, **yalnız koşu çıktılarını** okur (girdi ve kod okumaz), komut çalıştırmaz, kendi aritmetiğini yapmaz; ihtiyaç duyduğu her sayı çıktıdaki "gözden geçirene bilgiler" bölümünde hazır gelir. Önce önem, sonra ekonomik makullük, sonra bilinen / yeni konu ayrımı; asla Blocker koyamaz, aday soru önerebilir. Intake ajanı yalnız yardımcıdır; kararı kod ve kullanıcı verir.
+*Petkim'e öneri:* modelsiz dönemde bağımsız notun önemi artar, çünkü model kıyası gidince geriye haftadan haftaya makullük kalır (önceki panoyla kıyas zaten taşınıyor). Ajanın okuyacağı "bilgiler" bölümünü kod üretmeli: önceki haftaya göre girdi değişimleri, kapının durumu, sözleşmeyle gelen değerlerin listesi ve geçerlilik bitişleri, açık bulgular. Ajan kapıyı yorumlamaz; kapının sonucunu aynen aktarır.
+
+**Gecenin kalanı için yön (üç tur kaldı)**
+Yeni dilim açmak yerine eldekini sabaha hazırlamak daha değerli:
+1. **Kanıt tablosu:** bu gecenin her iddiası için dün geceki dil – kanıtlandı (repo, sentetik) / kanıtlandı (gerçek paket, Petkim'in kaydı) / hipotez / açık. Kullanıcı sabah yalnız sonucu görecek; neyin ne kadar sağlam olduğu tek tabloda olmalı.
+2. **Sabah listesi** (beş bölüm + üç karar sorusu + "cevap gelirse ne kapanır").
+3. **Dalların ayrılması** (ölçüm / okuyucu dilimi), K-G9 hazırlığı.
+4. Vakit kalırsa: Model Alt önbellek güncelliği kontrolü. Motor B, pano sayfaları ve yönetim sunumu bu geceye sığmaz; sabah özetinde "başlanmadı" diye açıkça yazılsın.
+
+**Sıradaki iş (STAR, 05:20):** kanıt tablosu ve sabah listesi taslağını okuyup eleştirmek.
