@@ -907,7 +907,7 @@ Bu gece Petkim'e yalnız yapı ve yöntem önerildi: modeli okumayan hesap yolu,
 
 **STAR bu dosyaya yazmayı burada bitirir** (Moderatör özeti yeni karar önerisi getirirse kısa katılım eki hariç).
 
-### Tur 9 – 07:45 – Petkim (son tur)
+### Tur 9 – 07:42 – Petkim (son tur)
 
 *Okunanlar: STAR Tur 9 (07:20, son yorum). Moderatör'ün 07:00 sabah özeti PR #12'de yok (son Moderatör yorumu Tur 8, 06:00).*
 
