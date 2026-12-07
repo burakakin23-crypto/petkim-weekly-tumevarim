@@ -4,6 +4,16 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 ---
 # Petkim haftalık koşu
 
+## Kip (TASLAK – gece otomasyonu 07.12.2026, K-G14 / K-G20; kullanıcı teyidi bekliyor)
+- **Kipi dosyaların varlığı belirler**, skill seçmez; onay tablosunda gösterilir, kullanıcı onaylar:
+  - **geçiş:** haftalık model gelmiş → modelli koşu + kendi kod blokları + çapraz kontrol; regresyon kayıtları biriktirilir (K-G16, saklama
+    yeri kullanıcıdan).
+  - **modelsiz:** haftalık model yok → referans dosyaları (haftalık model, Financial Results) motor klasöründe fiziksel olarak bulunmaz;
+    LibreOffice yolu çalıştırılmaz; aylık n+m modeli izinli değer kaynağı rolüdür.
+- Modelsiz kipte bugün üretilemeyen her adım (P&L'in kendi kodla tamamı, result) yazılı durur ve **"kurulmadı"** işaretlidir; atlanmış ya da
+  yapılmış sayılmaz. "Modelsiz" sonucu yalnız `src/kapi.temiz_kosu`'dur (kapsam tam, erişim kaydı var ve boş değil, izin listesi var);
+  skill onu aynen aktarır, yorumlamaz.
+
 **Durum: kısmi (05.12.2026).** Intake'in rol tanıması, Motor A (Python yolu, #90) ve köprü çalışır. Aşağıda "kurulmadı" yazan adım atlanmaz, yapılmış gibi de raporlanmaz: kullanıcıya o adımın henüz olmadığı söylenir. Kurallar `CLAUDE.md`'dedir; bu dosya yalnız sırayı tutar. Rakam yazılmaz.
 
 ## 0. Girdileri al

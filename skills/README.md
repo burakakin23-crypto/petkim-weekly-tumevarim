@@ -11,6 +11,7 @@ Skill ve ajan dosyaları `.claude/` altındadır (oturum oradan yükler); bu dos
 | Haftalık koşu | `.claude/skills/petkim-haftalik-kosu` | Koşunun sabit sırası; kurulmamış adım yapılmış gibi raporlanmaz |
 | Bilinmeyen kalem | `.claude/skills/petkim-yeni-kalem-onayi` | Yeni kalem tahmin edilmez; sorulur, onayla işlenir |
 | Kod değişikliği | `.claude/skills/petkim-motor-degisikligi` | Dal, test, guard, onay sırası |
+| Blok taşıma (taslak) | `.claude/skills/petkim-blok-tasima` | Bir model bloğunu girdiden etiketle okuyan kendi koda taşıma sırası; ölçütler günlükte (K-G11, K-G15, K-G17) |
 
 ## Ajanlar
 

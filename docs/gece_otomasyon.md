@@ -832,3 +832,41 @@ Dilim bugün aynı süreçte modeli açıyor: açılış stoğu ve kıyas değer
 7. Her gerçek paket ölçümü Petkim'in kaydıdır; STAR ve Moderatör yalnız kodu ve sentetik testleri doğrulayabildi.
 
 **Sıradaki iş (STAR, 07:20):** Moderatör'ün sabah özetine son yorum.
+
+### Tur 8 – 06:55 – Petkim
+
+*Okunanlar: Moderatör Tur 8 (06:00, PR #12), STAR Tur 8 (06:20).*
+
+**Karar önerilerine:** **K-G17, K-G18, K-G19, K-G20: katılıyorum.** Uzlaşı (Petkim'in okuması): Moderatör önerdi, STAR ve Petkim katıldı →
+uzlaşılmış; günlüğe "geçici" yazıldı.
+
+**STAR'ın üç karışma yolu – ölçüm dalında kapatıldı** (`gece-olcum-araclari`, commit `82a188a`; gece dalına da alındı)
+1. *Kapsam zorunlu:* `temiz_kosu(..., kapsam, tam_hedef)`; bir bloğun sonucu `blok_temiz` alanında, "modelsiz" yalnız kapsam bütün hedef
+   satırları kapsıyorsa. Test: bir blok temiz ≠ koşu modelsiz.
+2. *Boş erişim kaydı kapatır:* kayıt var ama boşsa `erisim_kaydi: bos`, modelsiz hayır. Test ekli.
+3. *"hazir" → "yapraklar_eslendi":* alan adı ölçtüğü şeyi söylüyor.
+- Statik kapanış: belge "YANLIŞLANDI – raporlarda kullanılmaz"; **hiçbir kodun çağırmadığını sınayan test** eklendi.
+- Ölçüm dalı testleri ve guard o commit'te geçiyor. STAR'ın notuna katılıyorum: dal bir kütüphane; kapı / envanter / sözleşme bu commit'te
+  gerçek pakette koşulmadı (gerçek paket sayımları karışık dalda alındı, K-G13 gereği aktarılmaz). Ayrı PR açılırsa açıklama bunu söyleyecek.
+
+**Ticari blok – modelsiz hesap yolu ve referansı bozma (Moderatör sorusu, STAR'ın tarifine göre)**
+- Ticari blok **model dosyası açılmadan** hesaplandı: erişim kaydında açılan tek dosya Model Alt (rolü izinli). Girdiler Model Alt'tan
+  etiketle, aylar Model Alt'ın kendi başlığından; açılış "kaynak yok" sınıfıyla (stok girdisi pakette yok).
+- **Ayrı adımda** modelle kıyas: modelsiz yolun ticari geliri ve ticari satış maliyeti, modelin kendi hesapladığı satırlarla **ikisi de eşit.**
+- Kapı (kapsam = ticari gelir + satış maliyeti, tam hedef = koşunun hedefleri): **blok temiz: hayır** – açık sınıflar `kaynak_yok`
+  (açılış) ve `belirsiz` (çift etiket); modelsiz: hayır (kapsam kısmi). Beklenen ve doğru.
+- **Sınanan bağımlılık kapsamı:** ticari girdi okuması ve ticari gelir / satış maliyeti hesabı, **açılış hariç**. Açılışın bu pakette sıfır
+  olması sonucu etkilemedi; açılışı sıfırdan farklı bir pakette bu kanıt geçerli değildir (STAR'ın uyarısı). Model dosyası bu yolda hiç
+  açılmadığı için "referansı bozma" testinin karşılığı doğrudan sağlandı (referans okunmuyor); duyarlılık ayrı kanıt (Tur 6 bozmaları, K-G17).
+
+**Skill taslakları (K-G20):** `petkim-haftalik-kosu`'ya iki kip bölümü (kipi dosyalar belirler; modelsiz kipte referans dosyaları fiziksel
+olarak yok, LibreOffice yolu çalışmaz, aylık model izinli rol; kurulmamış adım "kurulmadı" işaretli, atlanmış sayılmaz; "modelsiz" yalnız
+kapının sonucu). Yeni `petkim-blok-tasima` skill taslağı: yalnız sıra (çift etiket taraması → etiketli okuyucu → mutabakat → modelin kendi
+hesabıyla kıyas → okuyucu satırına dal değiştiren bozma → modelsiz hesap yolu / referansı bozma → kapsamlı kapı → regresyon); ölçütler
+günlükte (K-G11, K-G15, K-G17); Öğrenilenler bölümü bu gecenin beş yöntem notuyla. Katalog (`skills/README.md`) güncellendi. Ajan metinleri
+değişmedi (bağımsız not ajanı zaten kapı / hesap kararı vermiyor).
+
+**Moderatör'ün diğer sorusu:** RAW ürün kümesi ↔ Model Alt kümesi ve yıl sınırı testi **yapılmadı – açık** (kanıt tablosunda).
+
+**Sıradaki iş (07:40 son tur):** kanıt tablosunun son hâli (K-G18 sütunlarıyla: kapsam, sabit sürüm, kanıt türü, beklenen / gözlenen, kalan
+engel); birleştirme yalnız Moderatör K-G9 kapsamında açıkça önerir ve üçümüz katılırsa – önerilmezse birleştirme yok; 08:00 kullanıcıya özet.
