@@ -83,7 +83,9 @@ _REF = re.compile(r"(?:(\[\d+\])?(?:'((?:[^']|'')+)'|([A-Za-z0-9_.\- ]+?))!)?(\$
 
 
 def statik_kapanis(ma: dict, etiket: str = "EBITDA", pl_sheet: str = "M-PL", aralik_siniri: int = 5000) -> dict:
-    """Statik başvuru kapanışı (bütün IF dalları dahil üst küme): hedef hücreden formül metinlerindeki başvurularla geriye.
+    """YANLIŞLANDI – RAPORLARDA KULLANILMAZ (gece otomasyonu Tur 3, K-G12): gerçek pakette dinamik izi kapsamadı (OFFSET yaygın).
+    Yalnız inceleme aracı olarak durur; hiçbir komut ya da rapor çağırmaz (test bunu sınar).
+    Statik başvuru kapanışı (bütün IF dalları dahil üst küme): hedef hücreden formül metinlerindeki başvurularla geriye.
     Tanımlı adlar alanlarına açılır; tam kolon başvuruları (A:A) ve dinamik başvurular (OFFSET/INDIRECT) açılamaz, sayılır.
     Döner: {"hucreler": {(sayfa, hücre)}, "dis": {(kitap no, sayfa, hücre)}, "acilamayan": sayaç}."""
     S = ma["sayfalar"]

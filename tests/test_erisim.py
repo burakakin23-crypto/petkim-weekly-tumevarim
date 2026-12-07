@@ -15,7 +15,7 @@ def test_yasak_dosya_acilinca_kayitta(tmp_path):
     with erisim.izle([tmp_path]) as acilan:
         g.read_text(encoding="utf-8")
     t = kapi.temiz_kosu(erisim.roller(acilan, kartlar), {"girdi": 1}, izinli={"model_alt"})
-    assert t["modelsiz"]
+    assert t["blok_temiz"]
     with erisim.izle([tmp_path]) as acilan:
         openpyxl.load_workbook(m, read_only=True).close()           # yasak dosya gerçekten açıldı
     t = kapi.temiz_kosu(erisim.roller(acilan, kartlar), {"girdi": 1}, izinli={"model_alt"})
