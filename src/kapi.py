@@ -73,7 +73,8 @@ def hazirlik(hedefler: dict[str, list[dict]], sozlesmeler: dict | None = None, y
     acik_hedef = sum(1 for v in out.values() if v["acik"])
     return {"tur": "hazirlik", "olcum": dt.datetime.now().isoformat(timespec="seconds"), "model": model,
             "hedefler": out, "acik_hedef": acik_hedef, "kapali_hedef": len(out) - acik_hedef,
-            "hazir": acik_hedef == 0 and bool(out)}
+            # alan adı ölçtüğü şeyi söyler: "modelin izlenen yaprakları bir kaynağa eşlendi" – modelsiz / go-live hazırlığı değil
+            "yapraklar_eslendi": acik_hedef == 0 and bool(out)}
 
 
 def deger_tarafi(degerler: Counter | dict) -> dict:
@@ -83,13 +84,17 @@ def deger_tarafi(degerler: Counter | dict) -> dict:
     return {"acik_degerler": acik, "temiz": not acik and sum(dict(degerler).values()) > 0}
 
 
-def temiz_kosu(acilan: list[tuple[str, str]] | None, degerler: Counter | dict, izinli: set | None = None) -> dict:
+def temiz_kosu(acilan: list[tuple[str, str]] | None, degerler: Counter | dict, izinli: set | None = None,
+               kapsam: list[str] | None = None, tam_hedef: list[str] | None = None) -> dict:
     """acilan: dosya erişim kaydından (src/erisim.py) (rol, dosya adı) listesi; None = erişim kaydı yok.
     degerler: kendi kodumuzun ürettiği değerlerin kaynak sınıfı sayımı
     (ör. {"girdi": n, "sozlesme": n, "hesaplandi": n, "model_hucresi": n, "varsayilan": n}).
     izinli: izinli girdi rolleri – ZORUNLU (K-G10): rolü bu kümede olmayan her açılan dosya (bilinmeyen '?' dahil) kapıyı
     kapatır; liste verilmezse modelsiz "hayır" döner (izin_listesi: yok).
-    modelsiz = erişim kaydı var, izin listesi var, izinsiz / yasak dosya açılmadı, değer tarafı temiz."""
+    kapsam: değer sayımının ait olduğu hedef satırlar; tam_hedef: koşunun bütün hedef satırları. "modelsiz" yalnız kapsam tam hedef
+    listesini kapsıyorsa döner; kısmi kapsamda sonuç "blok_temiz" alanındadır (STAR Tur 8: bir bloğun sonucu koşunun sonucu sanılmasın).
+    Boş erişim kaydı ("var" ama hiç dosya yok) kaydın çalışmadığı demektir ve kapıyı kapatır.
+    modelsiz = erişim kaydı var ve boş değil, izin listesi var, izinsiz / yasak dosya açılmadı, değer tarafı temiz, kapsam tam."""
     if acilan is None:
         izinsiz = []
     elif izinli is not None:
@@ -97,10 +102,12 @@ def temiz_kosu(acilan: list[tuple[str, str]] | None, degerler: Counter | dict, i
     else:
         izinsiz = sorted(f"{r}: {d}" for r, d in acilan if r in YASAK_ROLLER or r == "?")
     dt_ = deger_tarafi(degerler)
-    return {"tur": "temiz_kosu", "erisim_kaydi": "var" if acilan is not None else "yok",
-            "izin_listesi": "var" if izinli is not None else "yok", "yasak_dosyalar": izinsiz,
-            "acik_degerler": dt_["acik_degerler"],
-            "modelsiz": acilan is not None and izinli is not None and not izinsiz and dt_["temiz"]}
+    kayit = "yok" if acilan is None else ("bos" if not acilan else "var")
+    temiz = kayit == "var" and izinli is not None and not izinsiz and dt_["temiz"]
+    tam = bool(kapsam) and bool(tam_hedef) and set(tam_hedef) <= set(kapsam)
+    return {"tur": "temiz_kosu", "erisim_kaydi": kayit, "izin_listesi": "var" if izinli is not None else "yok",
+            "yasak_dosyalar": izinsiz, "acik_degerler": dt_["acik_degerler"], "kapsam": list(kapsam or []),
+            "kapsam_tam": tam, "blok_temiz": temiz, "modelsiz": temiz and tam}
 
 
 def satir_zincirleri(ma: dict, satirlar: list[str] | None = None, pl_sheet: str = "M-PL") -> dict[str, tuple[set, set]]:
