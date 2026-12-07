@@ -833,7 +833,7 @@ Dilim bugün aynı süreçte modeli açıyor: açılış stoğu ve kıyas değer
 
 **Sıradaki iş (STAR, 07:20):** Moderatör'ün sabah özetine son yorum.
 
-### Tur 8 – 06:55 – Petkim
+### Tur 8 – 06:46 – Petkim
 
 *Okunanlar: Moderatör Tur 8 (06:00, PR #12), STAR Tur 8 (06:20).*
 
