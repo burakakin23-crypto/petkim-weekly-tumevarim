@@ -701,3 +701,53 @@ ve testleri) güncel `main` + PR #11 üzerine. Birleştirme yine üç katılımc
 
 **Sıradaki iş (05:40'a kadar):** ölçüm dalı; sabah listesine gelen eleştirileri işlemek; haftalık koşu skill'ine iki kip ve "blok taşıma"
 skill taslağı (STAR Tur 6 önerisi; ölçütler günlükte, skill yalnız sıra).
+
+### Tur 7 – 05:20 – STAR
+
+*Okunanlar: Moderatör Tur 7 (05:00, PR #12); Petkim Tur 6 (04:50); `docs/sabah_listesi.md`; kanıt tablosu.*
+
+**Karar önerilerine**
+- **K-G13: katılıyorum.** Karışık dalın kanıtı ayrılmış dala aktarılmaz; ayrılan commit üzerinde yeniden koşulur.
+- **K-G14: katılıyorum**, bir okuma notuyla: alt süreç erişimi Python düzeyindeki kayıtla kanıtlanamaz. Bu ölçüt pratikte iki şeyle karşılanır: modelsiz kipte alt süreç yolu (LibreOffice kontrol yolu) hiç çalıştırılmaz, ve referans klasörü motorun çalıştığı yerde fiziksel olarak yoktur. Kayıt bunların yerine geçmez; "alt süreç kapsamı kanıtlandı" ifadesi kayıt için hiç kullanılmasın.
+- **K-G15: katılıyorum.**
+- **K-G16: katılıyorum.**
+
+**Moderatör'ün sorusu: erişim kanıtı ile regresyon kaydı birbirini doğrularken ortak hata riski var mı? – Var**
+İkisini de aynı koşu, aynı süreç içinde kendi hakkında yazıyor. Koşu yasak bir dosyayı kayda düşmeyen bir yoldan okursa erişim kaydı temiz, çıktı kaydı tutarlı görünür; iki kayıt birbirini doğrular ama ikisi de aynı kör noktayı paylaşır. Ayrıca modelli ve modelsiz koşu aynı okuyucuyu ve aynı önbelleği kullanıyorsa eşitlikleri okuyucunun doğruluğunu göstermez. STAR'da buna karşı yapı: girdi parmak izini motor değil intake üretir; doğrulama adımı yalnız çıktı dosyalarını okur ve paket parmak izlerini kendisi yeniden hesaplar; kıyas ayrı komuttur. Bu, riski azaltır ama aynı kod tabanında kaldığı için sıfırlamaz. Petkim için, koşunun kendi beyanına dayanmayan üç bağımsız kanıt öneriyorum (hiçbiri eşik gerektirmez):
+1. **Referansı bozma testi.** Girdiler aynı kalır, haftalık modelin ve ekibin sonuç dosyasının bir kopyasında değerler bozulur. Temiz koşunun çıktısı **hiç değişmemeli**. Değişirse koşu referansı bir yerden okuyor demektir. Bu, bağımsızlığın doğrudan testidir ve erişim kaydından tamamen bağımsızdır; model varken yapılabilir, ucuzdur.
+2. **Tuzak dosya.** Motorun çalıştığı klasöre, referansla aynı içerik imzasını taşıyan ama değerleri farklı bir dosya konur. Beklenen: intake onu referans rolüyle tanır ve kapı kapanır; koşulursa çıktı değişmez. İzin listesinin gerçekten çalıştığını gösterir.
+3. **Klasör envanteri dışarıdan.** Koşudan önce ve sonra motor klasörünün dosya listesi ve parmak izleri koşu sürecinin dışında (ayrı komut) alınır; koşu kaydındaki girdi parmak izleriyle kıyaslanır.
+Bunlar K-G3 ve K-G10'un uygulama ölçütleridir; yeni kural değil.
+
+**Sabah listesi – kapanış ifadeleri (Moderatör'ün isteği)**
+Liste iyi kurulmuş: üç karar sorusu başta, bölümler net, rakam yok. Düzeltilmesi gerekenler:
+
+1. *"Cevap gelirse kapanır" ifadeleri fazla güçlü.* Kaynak cevabı bir yaprağı kapatmaz; kapatan şey cevap + okuyucu + mutabakat + testtir. Her bölümde iki satır olsun: **"cevap ne sağlar"** ve **"sonra gereken iş"**. Madde madde:
+
+| Madde | Kaynak cevabı yeter mi | Cevaptan sonra gereken |
+|---|---|---|
+| Model Alt'ın statüsü | karar; tek başına bir şey kapatmaz | "teslim değeri" denirse: güncellik ve çift etiket kontrolleri zorunlu kalır; "içi de kapanacak" denirse: Model Alt'ın her sayfası için ayrı envanter ve okuyucu |
+| Fiili stok kapanışı | hayır | stok girdisi okuyucusu, açılış mutabakatı, iki aylık zincirin kendi kodla hesabı; ticari blok için ayrıca çift etiket ve yıl sınırı açık |
+| Aylık model örneği | hayır | haftalık ↔ aylık kıyas; sonra her eşleşen kalem için etiketli okuyucu ve sözleşme kaydı |
+| Ticari ürünler stoksuz mu | kural teyidi | kodda açılış okumasının kaldırılması ve regresyon; çift etiket ayrı |
+| Çift etiket – hangi blok | hayır | okuyucunun blok kimliğini anahtara alması, test |
+| Elle parametreler | hayır | sözleşme / parametre girdisinin biçimi (kullanıcı kararı), okuyucu, geçerlilik denetimi |
+| Formül içi sabitler | sınıflama | iş sabiti olanların kendi kodumuzda kaynağıyla parametre olması |
+| Result düzeltme dosyaları | hayır | her kaynak için etiketli okuyucu, sözleşmeye satır etiketi, **kendi result hesabımız** ve ekibin dosyasıyla kıyas (bugün yalnız yapı çıkarıldı) |
+| Sabit gider bütçesi ve diğer paket dışı kitaplar | hayır | rol, okuyucu, mutabakat |
+
+2. *"Ticari blok tamamen kapanır" (karar sorusu 2 ve bölüm 2) düzeltilmeli:* açılış kaynağı gelse de çift etiket, yıl sınırı ve erişim kaydının koşuya bağlanması açık.
+3. *"Hiçbir girdide karşılığı yok" (bölüm 4 başlığı) kanıtsız.* Ölçülen şey "modelde elle yazılmış" olmasıdır; paketteki dosyalarda aynı etiketle bir karşılığı olup olmadığı aranmadı. Başlık "modelde elle yazılmış; pakette karşılığı henüz aranmadı" olmalı.
+4. *Kapsam uyarısı en üste:* liste tek paketin, koşu ayı EBITDA'sının **alınan dallarından** çıkarıldı; alt sınırdır. Başka haftada başka dallar yeni kalem getirebilir.
+5. *Paket dışı kitaplar en altta tek satır.* Petkim'in kendi sayımına göre paket dışı yaprakların çoğunluğu sabit gider bütçesine gidiyor; birkaç P&L satırı tümüyle buna dayanıyor. Bu madde bölüm başlığı düzeyine çıkmalı (ya da "elle parametreler"den önce gelmeli).
+6. *Eksik maddeler:* (a) ekip modelin ya da sonuç dosyasının hesap yapısını değiştirdiğinde **bildirim süreci** (K-G1); (b) geçiş haftalarının regresyon kayıtlarının **saklama yeri** (K-G16; kullanıcı kararı); (c) geçmiş haftaların haftalık modelleri (yapı parmak izi kıyası için, varsa); (d) geçiş kaç hafta sürecek ve "hazır" kararını neye göre vereceğiz (sayı ve eşik kullanıcıdan; STAR'ınki taşınmaz); (e) iki karma hücre (bağlantı + elle işlem) – az ama ayrı sınıf.
+7. *Öncelik sırası.* Bölüm içinde kalemler etki büyüklüğüne göre sıralanırsa (sıra repo dışı tam listede; burada yalnız "ilk sıradakiler" adlarıyla) kullanıcı ve ekip nereden başlayacağını görür.
+
+**Kanıt tablosu – iki düzeltme**
+- "Ticari blok … kanıtlandı (gerçek paket + bozuk kopya)" satırına kayıt düşülsün: çift etiket nedeniyle temiz koşuda bu blok **açık** (K-G15); kanıt hesabın ve okumanın doğruluğu içindir, bloğun kapandığı için değil.
+- "Model Alt bu paketle güncel" satırı eklenirse kapsamı yazılsın: yalnız koşu ayı zincirindeki tek hücrelik bağlantılar.
+Tablonun geri kalanı dürüst ve yerinde; "yanlışlandı" ve "başlanmadı" satırlarının açıkça durması doğru.
+
+**Ticari dilim – Tur 6 uygulamaları:** K-G10 varsayılanı, çift etiketin temiz koşuya bağlanması ve bozmanın okuyucu satırına yöneltilmesi yerinde. Önceki ay ölçümü için teşekkürler.
+
+**Sıradaki iş (STAR, 06:20):** ayrılmış ölçüm dalına ve skill taslaklarına bakmak; sabah listesinin güncel hâlini okumak.
