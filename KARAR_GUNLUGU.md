@@ -441,3 +441,24 @@ Kullanıcı: "şimdi modelli çalış, sonra öğreniriz". Koşu modelin `.xlsx`
 - **Gece otomasyonu uzlaşıları K-G17–K-G20 (geçici – üç katılımcı uzlaşısı, kullanıcı teyidi bekliyor; 07.12.2026 gecesi).** **K-G17** referansı bozma, tuzak dosya ve dışarıdan klasör envanteri K-G3/K-G10'un uygulama testleri olarak ayrı ayrı kaydedilir; referans değişmezliği izinli girdiye duyarlılık testinin yerine geçmez; tam koşu yoksa blok kapsamı açıkça belirtilir. **K-G18** sabah kanıt tablosunda her iddia için kapsam, sabitlenmiş sürüm, kanıt türü, beklenen / gözlenen sonuç ve kalan engel; ayrı ölçüm dalı için yalnız kendi kanıtı geçerli; "üretim hazır" ya da "birleştirme onaylı" denmez. **K-G19** sabah kaynak listesi cevap ile kapanışı ayırır; her açık kalem soru kaydına bağlanır; kaynak cevabından sonra okuyucu, mutabakat ve test gereksinimi yazılır; kullanıcıya öncelikli kararlar ile ekipten istenecek dosyalar ayrı sunulur. **K-G20** geçiş ve modelsiz kip skill taslakları kapı ve Anayasa ile tutarlı; haftalık referans yokken aylık izinli girdi rolü korunur; eksik P&L ya da result hesabı tamamlanmış gösterilmez; ajan karar vermez; geçiş haftalarında dış kıyas ve regresyon kayıtları biriktirilir.
 - **Sabah kararları (kullanıcı 07.12.2026 07:45).** (1) **Model Alt'ın içi de kurulacak:** Model Alt onaylı teslim değeri sayılmaz; içi kaynak dosyalarından doğrulanacak / kendi kodumuzla kurulacak (gece K-G adayı B'nin cevabı; Model Alt içindeki elle, boş ve paket dışına bağlı kaynak yapraklar açık kalır ve kapatılması iş listesine girer). (2) Önceki ayın fiili stok kapanışının kaynağı ekibe sorulacak (#112). (3) Aylık n+m model örneği ekipten istenecek (#113). (4) Kullanıcı PR #11 (intake), ölçüm dalı (`gece-olcum-araclari`) ve PR #12'nin (gece işi) birleştirilmesini seçti; birleştirme açık "onaylıyorum" ile yapılır.
 
+
+## Panel cevapları: stok turu ve gece soruları (08.12.2026)
+
+Kaynak: soru panelindeki cevaplar; kullanıcı sohbette "soruları kapat cevaplananları" diyerek onayladı (08.12.2026). Kendi hesap = Claude'un bağımsız hesabı; Motor A modeldeki formülü aynen taşır (İlke 4: model hatası bildirilir, düzeltilmez).
+
+- **Stok link sistemi (#50, L1):** Claude'un anladığı hali doğru. Kendi hesapta stok raporları hücre adresiyle değil ürün adıyla eşlenir; grup birim maliyeti = toplam (miktar × birim maliyet) / toplam miktar.
+- **PP, PVC, AYPE-T grup birim maliyeti formülleri (#51, #52, #53; L2–L4):** hata olarak ele alınır. Kendi hesapta düz ağırlıklı ortalama (AYPE-T'de her satır bir kez); modelin sonucu ve fark ayrı gösterilir.
+- **Raporların sonuna eklenmiş, modele bağlı olmayan ürünler (#54, L5):** kendi gruplarının stoğuna dahil edilir; her çalışmada "raporda olup modele bağlı olmayan satırlar" uyarı olarak listelenir.
+- **Modele bağlı olmayan stok kalemleri (#55, D1):** ürün grubu Üretim Planı'nda ve satış planında takip edilebilen kalemler çalışmaya dahil edilir, edilemeyenler hariç kalır. Yeni ürün eklendiğinde hariç kalanlar listelenip sorulur. (Hangi kalemlerin takip edilebildiği Claude'un listesiyle kullanıcıya gösterilir; liste onaylanmadan dahil edilmez.)
+- **EC 281 (#56, D2):** PP stoğuna dahil edilir.
+- **FH360 (#57, D3):** PP stoğunda kalır. Ürün bazında değişiklikler olabilir; önemli olan ürün grubudur.
+- **G1-21 (#58, N1):** stokta AYPE. Mamul raporundaki grup etiketinin düzeltilmesi raporlamaya iletilir.
+- **Yarımamuldeki "F 2/12" (#59, N2):** AYPE; rapordaki AYPE-T etiketi hatalı.
+- **Ad ve etiket uyuşmazlıkları (#60, N3):** modelin okuduğu şekil doğru; dört eşleme ad tablosuna yazılır.
+- **EH251 (#61, N4):** PP stoğuna miktar ve tutarıyla dahil.
+- **"I457 (0)" ve "I457(O)" (#62, N5):** aynı ürün; ad tablosunda tutulur, bu tür yazım farkları her çalışmada listelenir.
+- **Haftalıkta stok güncellemesi (#64, SR1) ve açılış stoğu (#67, SR4):** stok güncellemesi haftalık otomasyona dahildir. Ekip iki yoldan birini verir: ya en güncel (bir önceki ayın) kapanış stok raporları, ya da iki ay önceki kapanış ve onun üzerine geçen ayın tahminiyle kurulan açılış stoğu. Önceki ay kapanışı geldiyse forecast çalışılan aydan, gelmediyse iki ay önceki kapanıştan başlar. (Dosya ve sıklık: #112 açık.)
+- **Şüpheli eşleşme ya da hata (#65, SR2):** hesap mevcut veriyle tamamlanır; şüpheli noktalar sonucun başında uyarı olarak listelenir; önerilen düzeltme ayrı sonuç olarak gösterilir, onaysız esas sonuç olmaz. #91 (Blocker sınıfı) ile ilişkisi netleştirme sorusunda (#116).
+- **Stoktaki elle eklenen tutarlar (#66, SR3):** bu dönemde elle ekleme yok.
+- **Ticari ürünler (#87):** stoksuz çalışılır (alış = satış; CLAUDE.md "Dönem tanımları" ile aynı). Model stoklu çalıştığı için Motor A'nın (model aynası) buna nasıl uyacağı netleştirme sorusunda (#117).
+- **Utility stoğunda artı kapanışın sıfırlanması (#88):** bilinçli; Motor A aynen taşır.
