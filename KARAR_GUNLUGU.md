@@ -462,3 +462,24 @@ Kaynak: soru panelindeki cevaplar; kullanıcı sohbette "soruları kapat cevapla
 - **Stoktaki elle eklenen tutarlar (#66, SR3):** bu dönemde elle ekleme yok.
 - **Ticari ürünler (#87):** stoksuz çalışılır (alış = satış; CLAUDE.md "Dönem tanımları" ile aynı). Model stoklu çalıştığı için Motor A'nın (model aynası) buna nasıl uyacağı netleştirme sorusunda (#117).
 - **Utility stoğunda artı kapanışın sıfırlanması (#88):** bilinçli; Motor A aynen taşır.
+
+## Panel cevapları, ikinci parti (08.12.2026)
+
+Kaynak: soru panelindeki cevaplar ve notlar; kullanıcı sohbette panel cevaplarını güncelleyip "kaldırabilirsin" dedi (08.12.2026).
+
+- **Stokta olup Forecast RAW'da satışı olmayan ürünler (#118):** ürün bazında listelenmez; yalnız grubu bilinmeyen ya da grubu değişen ürün uyarı olur.
+- **Waterfall bütçe kolonu (#27):** bütçe verileri girdi olarak verilecek; bütçe kolonu bu girdiden gelir.
+- **Etilen fiyatı (#68):** öncelik Cost Model RAW'ın "Hammadde Fiyatları" sayfasıdır. Ekip zaman zaman elle müdahale eder; müdahale olduğunda bilgi verir.
+- **Financial Results'ta model satırları ile model EBITDA'sı farkı (#78):** fark Upside/Downside dosyalarından gelen ek elle etkilerdir; hata değildir. Upside/Downside girdi olarak verilecek; verildiğinde result'a eklenir.
+- **PL sayfasındaki mutabakat satırı (#79):** elle etkiler olabilir; şimdilik gözlemlenir. Bu etkiler ileride girdi olarak verilecek; deneme koşusunda Financial Results'tan alınıp eklenir.
+- **STAR payı dosyası (#83):** iki dosyanın aynı dönemi göstermesi beklenir; ad farkı isimlendirme hatasıdır. Dosya adına takılınmaz, koşu durdurulmaz.
+- **Doğal gaz ve elektrik birimi (#105):** TON doğru.
+- **Önceki ayın fiili stok kapanışı (#112):** ekibin ilettiği stok dosyasının içinde gelir; genellikle her ayın ikinci haftasının başında.
+- **Model Alt'ın kaynakları (#115):** paylaşılmamış girdilerin hepsi hazır girdi olarak verilecek; sorun sayılmaz.
+- **Ortak maliyet dağıtımı (#107):** modeldeki M-CP oranları muhasebenin yöntemidir (Motor B de bunu kullanır).
+- **Tesisler arası aktarılan ürün (#108):** maliyetle değerlenir.
+- **Geçici kurallar (ekip cevabına kadar; sorular açık):** elle yazılmış fiyat, miktar ve katsayılar (#93) – Motor A modeldeki değeri taşır + Warning; sabit gider × duruş oranı ve yan ürün kredisi fiyatı (#97) – Motor A modeldeki gibi, Motor B bekler; Reformat ×0 ve çift stok bloğu (#98) – Motor A aynen taşır + Warning; stok değerleme ve NRV (#109) – Motor B bekler.
+- **Model Alt'ta aynı ürünün birden çok bloğu (#114, kural):** her ürün için tek blok beklenir; aynı ürün için birden fazla blok hatadır. Hepsi tek olmalı ve sonuca akmalı; sorun varsa hücre adresiyle sorulur.
+- **Aylık n+m örneği (#113):** ekip farklı bir örnek girdi iletecek; haftalık ile aylık arasındaki farkın bağlantı sisteminden anlaşılması bekleniyor.
+- **Üretim Planı Planned (#76, kısmi):** Planned dosyası Üretim Planı RAW'dan beslenen bir ara çalışmadır; koşu çıktısında (zip) istenebilir. Ayırıcı işaret ve Planned'ın RAW'dan farklı değerleri #119–#121'de.
+- **Model Alt Aralık kolonu (#103):** yalnız cari ay (forecast ayı) dikkate alınır (CLAUDE.md "Dönem tanımları"). Soru, Aralık'ın forecast ayı olduğu koşu için yeniden yazıldı.
