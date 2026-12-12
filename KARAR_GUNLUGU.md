@@ -178,8 +178,8 @@ Petkim ekibinin tur 3 paneline verdiği cevaplar; kullanıcı sohbete yapıştı
 ## Tur 4 paneli (30.11.2026)
 
 - Panel aynı adreste güncellendi: cevaplanan sorular kaldırıldı; yalnız açık kalanlar ve yeni sorular duruyor (23 soru: 6 açık kalan, 7 yeni, 4 sunum ve Waterfall, 6 kullanıcıya). *Gerekçe:* kullanıcı talebi.
-- 30.11 cevapları dosyalarla karşılaştırıldı; yedi yeni soru çıktı (`ACIK_SORULAR.md` #38–#44). Önceki bölümde "bu cevaba göre model hatası" diye yazılan iki çıkarım (G1-21'in YYPE'de toplanması, I457 UV ve S 00356 YY'nin grup dışında kalması) Claude'un yorumudur; teyit için panelde soruldu (#38, #39) ve cevap gelene kadar kural sayılmaz. *Gerekçe:* Anayasa 1 ve 2.
-- Ekibin 30.11 cevapları panelin ortak kaydına yazılmamıştı; nedeni bilinmiyor. Panelde, kayıt çalışmazsa cevapların kopyalanıp iletilmesi notu var.
+- 30 Kasım cevapları dosyalarla karşılaştırıldı; yedi yeni soru çıktı (`ACIK_SORULAR.md` #38–#44). Önceki bölümde "bu cevaba göre model hatası" diye yazılan iki çıkarım (G1-21'in YYPE'de toplanması, I457 UV ve S 00356 YY'nin grup dışında kalması) Claude'un yorumudur; teyit için panelde soruldu (#38, #39) ve cevap gelene kadar kural sayılmaz. *Gerekçe:* Anayasa 1 ve 2.
+- Ekibin 30 Kasım cevapları panelin ortak kaydına yazılmamıştı; nedeni bilinmiyor. Panelde, kayıt çalışmazsa cevapların kopyalanıp iletilmesi notu var.
 
 ## Tur 4 panel cevapları (30.11.2026)
 
@@ -483,3 +483,21 @@ Kaynak: soru panelindeki cevaplar ve notlar; kullanıcı sohbette panel cevaplar
 - **Aylık n+m örneği (#113):** ekip farklı bir örnek girdi iletecek; haftalık ile aylık arasındaki farkın bağlantı sisteminden anlaşılması bekleniyor.
 - **Üretim Planı Planned (#76, kısmi):** Planned dosyası Üretim Planı RAW'dan beslenen bir ara çalışmadır; koşu çıktısında (zip) istenebilir. Ayırıcı işaret ve Planned'ın RAW'dan farklı değerleri #119–#121'de.
 - **Model Alt Aralık kolonu (#103):** yalnız cari ay (forecast ayı) dikkate alınır (CLAUDE.md "Dönem tanımları"). Soru, Aralık'ın forecast ayı olduğu koşu için yeniden yazıldı.
+
+## Aralık Planned v2 hazırlığı (12.12.2026)
+
+Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Koşu:** Aralık 2026 Planned v2. Koşu ayrı bir sohbette, haftalık model ve result verilmeden yapılacak; sonra manuel ekibin sonucuyla kıyaslanacak.
+- **Manuel kıyas:** Planned v2'nin manuel çıktısı, ekibin Aralık klasöründe ikinci sırada duran "0 31 v2 – Inventory Updated" modeli ve Financial Results'ıdır. Koşu bununla kıyaslanır; motora girmez.
+- **Girdiler:** gönderilen dört 10+2 dosyası (Forecast RAW, Hammadde Planı RAW, Üretim Planı RAW, Gas Power Prices) Planned v2 için geçerlidir; manuel ekip de bunlarla çalıştı ("ben ne verdiysem o geçerli").
+- **Kalıp:** haftalık model verilmeden yapılan koşuda aylık 10+2 modeli formül kalıbı olarak kullanılır; haftalık girdiler ona yazılır. Gerekçe: kod bugün P&L'in tamamını modelsiz üretemiyor.
+  - yerine geçer (geçiş için): K-G1/K-G6'daki "aylık n+m modeli izinli değer kaynağıdır, formül kalıbı değildir" geçici uzlaşısı. Kendi kodla tam P&L hedefi değişmedi.
+- **Opex:** aylık girdiden beslenir (kullanıcı talimatı).
+
+Yapılanlar (kural yazılmadı, rakamsız):
+- Gelen modellerin içerikten ve bağlantılardan tanınması: adında 0+31 olan model haftalık (forecast Aralık'tan başlıyor, Kasım IFRS stok raporlarına ve haftalık Model Alt'a bağlı); diğeri aylık 10+2 modeli (forecast Kasım'dan başlıyor, Ekim stok raporlarına ve aylık Model Alt'a bağlı). Aylık örnek #113'ün istediği dosyadır; #113 haftalık ↔ aylık alan listesi tamamlanana kadar açık.
+- Haftalık ile aylık modelin Aralık kolonu kıyaslandı. Aynı çıkanlar: sabit gider girdileri (amortisman satırları dışında), gerçekleşen finansallar, WPP & Port, Petlim, Master Data, ticari açılış stoğu. Farklı çıkanlar: alımlar, operasyon girdileri (PP ve PVC tesis gider satırları dahil), ticari ürün girdileri, stok girdileri, amortisman ve STAR equity pick-up. Farkların neredeyse hepsi formül (Model Alt ve stok bağlantıları); elle yazılmış tek fark ithal etilen tüketim katsayısı (#122).
+- Intake aylık biçimli üç dosyayı (Forecast RAW, Hammadde Planı, Gas Power) tanımadı; imzalar haftalık biçimden okunmuştu. İmza genişletmesi kural şeridinde ayrı değişiklik isteğiyle gelir.
+- Planned v2 koşusu için hâlâ gereken girdiler kullanıcıya listelendi: haftalık Model Alt Çalışması (0 31 v2), Kasım IFRS stok raporları (üç), STAR Financial Results (Aralık 0 31 v2), 10+2 Upside Downside Effects, bütçe girdisi (sunumdaki bütçe kolonu), #122'nin kaynağı.
+- Guard, tarih yazımı "gün.ay" biçimindeki iki eski satırı yeni paketteki bir değerle çakıştığı için engelledi; o iki satırda tarih ay adıyla yazıldı (anlam değişmedi).
