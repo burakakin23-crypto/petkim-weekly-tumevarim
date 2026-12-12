@@ -1,0 +1,205 @@
+"""Tarifi RAW dosyalarına uygulayıp Model Alt'ın ay kolonunu üretir.
+
+Çıktı: {(sayfa, satır): değer} yalnız "raw" türü hedefler için; "sablon" hedefler koşuda aylık modelden
+okunur (bu modül onlara değer vermez). Bulunamayan RAW hücresi Blocker'dır (sessiz 0 yok).
+Kıyas: --karsilastir ile örnek bir Model Alt verilirse üretilen değerler onun ay kolonuyla karşılaştırılır.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import re
+import sys
+
+from ..common import BLOCKER, INFO, WARNING, Issue
+from ..model_kod.hesapci import Hesapci, XErr
+from . import konum
+
+
+def _hucre(t: dict) -> tuple[str, int]:
+    m = re.fullmatch(r"([A-Z]+)(\d+)", t["hucre"])
+    return m.group(1), int(m.group(2))
+
+
+def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
+    raws = {rol: konum.oku(p) for rol, p in raw_yollari.items()}
+    bulgular = []
+    L = {}
+    for lc, y in tarif["yapraklar"].items():
+        if "cozulemedi" in y:
+            continue
+        sayfa = konum.doldur(y["sayfa"], yil, ay)
+        kitap = raws.get(y["rol"])
+        sp = kitap.get(sayfa) if kitap else None
+        if sp is None:
+            bulgular.append(Issue(BLOCKER, "model_alt_sayfa_yok", f"{y['rol']}: sayfa bulunamadı", sayfa))
+            continue
+        se = tuple(konum.doldur(x, yil, ay) for x in y["satir"])
+        ke = tuple(konum.doldur(x, yil, ay) for x in y["kolon"])
+        rc = sp.bul(se, ke, y.get("sira", 0))
+        if rc is None:
+            bulgular.append(Issue(BLOCKER, "model_alt_etiket_yok", f"{y['rol']}: etiket bulunamadı",
+                                  f"{sayfa} | {' / '.join(se)} | {' / '.join(ke)}"))
+            continue
+        v = sp.h.get(rc)
+        L[lc] = (None, v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0)
+    S = {"L": L}
+    for k, f in tarif["ic"].items():
+        sh, cell = k.split("!", 1)
+        S.setdefault(sh, {})[cell] = (f, None)
+    h = Hesapci(S, hesaplanan=[s for s in S if s != "L"])
+    out = {}
+    eksik = {k for k, (_f, v) in L.items()}
+    for t in tarif["hedefler"]:
+        if t["tur"] != "raw":
+            continue
+        col, satir = _hucre(t)
+        try:
+            v = h.cell(t["sayfa"], f"{col}{satir}")
+        except Exception as e:          # bilinmeyen işlev vb.: sessiz geçilmez
+            bulgular.append(Issue(BLOCKER, "model_alt_hesap", f"hesaplanamadı: {type(e).__name__}",
+                                  f"{t['sayfa']}!{col}{satir}"))
+            continue
+        if isinstance(v, XErr):
+            bulgular.append(Issue(WARNING, "model_alt_hata_degeri", str(v), f"{t['sayfa']}!{col}{satir}"))
+            v = None
+        out[(t["sayfa"], satir)] = v
+    return out, bulgular
+
+
+def sablon_degerleri(model_xlsx) -> tuple[dict, dict, list]:
+    """Aylık modelin Model Alt bağlantı hücreleri: {(sayfa, hücre): değer}, {(sayfa, satır): modeldeki etiket}.
+
+    Model Alt kitabı dosya adından değil, bağlantının okuduğu sayfa adlarından tanınır (üç Model Alt sayfası).
+    Değer, modelin o bağlantı hücresinde kayıtlı önbellek değeridir (= aylık Model Alt'ın değeri).
+    """
+    from ..model_kod import girdi
+    from ..readers import result_file
+    from .ogren import SAYFALAR
+    bul = []
+    rf = result_file.read(model_xlsx, list(SAYFALAR))
+    kitaplar = girdi.dis_kitaplar(model_xlsx)
+    aday = [n for n, k in kitaplar.items() if set(SAYFALAR) <= set(k["sayfalar"])]
+    # aynı sayfa adlarını taşıyan başka kitap (ör. eski yılın modeli) olabilir: Model Alt, bu sayfalardaki
+    # bağlantıların çoğunluğunun gittiği kitaptır; ikinci aday da çok bağlantı taşıyorsa karar verilmez.
+    sayi = {n: 0 for n in aday}
+    for sh in SAYFALAR:
+        for ref, (f, v) in rf.sheets.get(sh, {}).items():
+            m = girdi._TEK.match(f) if isinstance(f, str) else None
+            if m and int(m.group("n")) in sayi:
+                sayi[int(m.group("n"))] += 1
+    sirali = sorted(sayi.items(), key=lambda x: -x[1])
+    if not sirali or sirali[0][1] == 0 or (len(sirali) > 1 and sirali[1][1] * 10 > sirali[0][1]):
+        bul.append(Issue(BLOCKER, "model_alt_baglantisi", "modelde Model Alt bağlantısı ayırt edilemedi"))
+        return {}, {}, bul
+    n = sirali[0][0]
+    deger, etiket = {}, {}
+    for sh in SAYFALAR:
+        cells = rf.sheets.get(sh, {})
+        for ref, (f, v) in cells.items():
+            m = girdi._TEK.match(f) if isinstance(f, str) else None
+            if not m or int(m.group("n")) != n:
+                continue
+            kaynak_sh = m.group("sh").replace("''", "'")
+            deger[(kaynak_sh, m.group("c") + m.group("r"))] = v
+            r = int(re.match(r"[A-Z]+(\d+)", ref).group(1))
+            lab = []
+            for c in "BCDEFGH":
+                x = cells.get(f"{c}{r}", (None, None))[1]
+                if x not in (None, ""):
+                    lab.append(str(x).strip())
+            etiket[(kaynak_sh, int(m.group("r")))] = lab
+    return deger, etiket, bul
+
+
+def yaz(out: dict, tarif: dict, model_xlsx, hedef) -> list:
+    """Üretilmiş Model Alt: aylık modelin bağlantı değerleri + bu koşunun RAW'dan üretilen ay kolonu.
+
+    Sayfa ve hücre adresleri Model Alt'ınkiyle aynıdır; Motor A bu dosyayı gerçek Model Alt gibi bağlar.
+    Tarifin satır etiketi modeldeki etiketle tutmazsa Blocker (tarif yeniden öğrenilmeli).
+    """
+    import openpyxl
+    deger, etiket, bul = sablon_degerleri(model_xlsx)
+    denetlenmeyen = 0
+    for t in tarif["hedefler"]:
+        if t["tur"] != "raw":
+            continue
+        me = [x for x in etiket.get((t["sayfa"], _hucre(t)[1]), []) if not re.fullmatch(r"[-\d.]+", x)]
+        if not me or not t["etiket"]:
+            denetlenmeyen += 1          # modelde metin etiket yok (formülle üretilen başlık): denetlenemez
+            continue
+        if not (set(me) & set(t["etiket"])):
+            bul.append(Issue(BLOCKER, "model_alt_tarif_etiket", "tarif satırı modeldeki etiketle tutmuyor",
+                             f"{t['sayfa']}!{t['hucre']}"))
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    from .ogren import SAYFALAR
+    sayfa = {sh: wb.create_sheet(sh) for sh in SAYFALAR}
+    for (sh, cell), v in deger.items():
+        if sh in sayfa and isinstance(v, (int, float, str)):
+            sayfa[sh][cell] = v
+    for (sh, r), v in out.items():
+        col = tarif["ay_kolonu"][sh]
+        sayfa[sh][f"{col}{r}"] = v if isinstance(v, (int, float)) else 0.0
+    wb.save(hedef)
+    if denetlenmeyen:
+        bul.append(Issue(INFO, "model_alt_etiket_denetlenmedi",
+                         f"{denetlenmeyen} hedefte modelde metin etiket yok; satır denetimi yapılamadı"))
+    return bul
+
+
+def karsilastir(out: dict, tarif: dict, model_alt) -> dict:
+    import openpyxl
+    wv = openpyxl.load_workbook(model_alt, data_only=True, read_only=True)
+    say = collections.Counter()
+    fark = []
+    for (sh, r), v in out.items():
+        col = tarif["ay_kolonu"][sh]
+        e = wv[sh][f"{col}{r}"].value
+        ev = float(e) if isinstance(e, (int, float)) and not isinstance(e, bool) else 0.0
+        vv = float(v) if isinstance(v, (int, float)) else 0.0
+        if abs(ev - vv) <= 1e-6 * max(1.0, abs(ev)):
+            say["ayni"] += 1
+        else:
+            say["farkli"] += 1
+            fark.append((sh, r))
+    return {"sayim": dict(say), "farkli": fark}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Tariften Model Alt ay kolonunu üret")
+    ap.add_argument("--tarif", required=True)
+    ap.add_argument("--forecast-raw", required=True)
+    ap.add_argument("--hammadde-raw", required=True)
+    ap.add_argument("--uretim-raw", required=True)
+    ap.add_argument("--gaz", required=True)
+    ap.add_argument("--year", type=int, required=True)
+    ap.add_argument("--month", type=int, required=True)
+    ap.add_argument("--karsilastir", help="örnek Model Alt (.xlsx): üretilen değerler bununla kıyaslanır")
+    ap.add_argument("--sablon-model", help="aylık n+m modeli (.xlsx): şablon değerleri ve etiket denetimi")
+    ap.add_argument("--yaz", help="üretilmiş Model Alt dosyasının yolu (_staging/ ya da _runs/ altında)")
+    a = ap.parse_args(argv)
+    tarif = json.load(open(a.tarif, encoding="utf-8"))
+    out, bul = uret(tarif, {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw,
+                            "gaz": a.gaz}, a.year, a.month)
+    print(f"üretilen hedef: {len(out)}; bulgular: " + ", ".join(f"{k} {v}" for k, v in
+          collections.Counter(b.severity for b in bul).items()))
+    for b in bul[:20]:
+        print(" ", b)
+    if a.yaz:
+        if not a.sablon_model:
+            ap.error("--yaz için --sablon-model gerekir")
+        b2 = yaz(out, tarif, a.sablon_model, a.yaz)
+        for b in b2[:20]:
+            print(" ", b)
+        print("yazıldı:", a.yaz)
+    if a.karsilastir:
+        k = karsilastir(out, tarif, a.karsilastir)
+        print("kıyas:", k["sayim"])
+        return 0 if not k["farkli"] else 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

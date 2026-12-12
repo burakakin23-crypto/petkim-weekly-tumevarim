@@ -1,0 +1,136 @@
+"""Model Alt tarif öğrenme ve üretme – testler kendi küçük verisini üretir (uydurma değerler)."""
+import datetime as dt
+
+import openpyxl
+import pytest
+
+from src.model_alt import konum
+from src.model_alt.ogren import Baglayici, Derleyici, kitap_rolu, ref_coz
+from src.model_alt.uret import uret
+
+
+def _sayfa(rows):
+    h = {}
+    for r, row in enumerate(rows, 1):
+        for c, v in enumerate(row, 1):
+            if v is not None:
+                h[(r, c)] = v
+    return konum.Sayfa(h)
+
+
+def test_belirtec_genellestir_doldur():
+    s = konum.genellestir("Aralık 26 / 26-12 / Ara / 2026-12", 2026, 12)
+    assert s == "{ay} 26 / {yy}-{mm} / {ay3} / {yyyy}-{mm}"
+    assert konum.doldur(s, 2027, 1) == "Ocak 26 / 27-01 / Oca / 2027-01"
+    # kelime içindeki 'Ara' belirteç olmaz
+    assert konum.genellestir("Aralık Arası", 2026, 12) == "{ay} Arası"
+
+
+def test_etiketle_bulma_ve_tasima():
+    sp = _sayfa([
+        [None, None, "Kasım", None, "Aralık", None],
+        [None, "Ürün", "Miktar", "Fiyat", "Miktar", "Fiyat"],
+        ["GRUP-A", "X1", 1.0, 2.0, 3.0, 4.0],
+        [None, "X2", 5.0, 6.0, 7.0, 8.0],
+    ])
+    se, ke = sp.etiket(4, 5)
+    assert se == ("GRUP-A", "X2")          # grup adı aşağı taşınır
+    assert ke == ("Aralık", "Miktar")       # birleştirilmiş ay başlığı sağa taşınır
+    assert sp.bul(se, ke) == (4, 5)
+    assert sp.bul(("GRUP-A", "YOK"), ke) is None
+
+
+def test_kitap_rolu():
+    assert kitap_rolu("Hammadde Planı Forecast 10_2 2026.xlsx") == "hammadde"
+    assert kitap_rolu("Üretim Planı 10 2 11.2026 0 31 v2.xlsx") == "uretim"
+    assert kitap_rolu("2026 10 2 Forecast.xlsx") == "forecast"
+    assert kitap_rolu("PETKİM&STAR Gas Power Prices_10_2.xlsx") == "gaz"
+    assert kitap_rolu("Model Alt Çalışması_2025_5 7 Forecast.xlsx") is None
+
+
+def test_ref_coz():
+    assert ref_coz("'[2]Satış ve Ticari Bütçe'!$EB$15:$EB$17", "X") == (2, "Satış ve Ticari Bütçe", "EB15", "EB17")
+    assert ref_coz("[6]Duruşlar!T5", "X") == (6, "Duruşlar", "T5", None)
+    assert ref_coz("V12", "M-Op Inputs") == (None, "M-Op Inputs", "V12", None)
+
+
+def test_derleyici_ic_ve_dis():
+    S = {"M-Op Inputs": {
+        "V10": ("=SUM('[2]Satış ve Ticari Bütçe'!$EB$3:$EB$4)", 12.0),
+        "V11": ("=V10*2", 24.0),
+        "V12": (None, 7.0),
+        "V13": ("=V12+1", 8.0),
+        "V14": ("='[9]Main'!A1", 1.0),
+    }}
+    dis = {2: ("2026 10 2 Forecast.xlsx", {}), 9: ("ETİLEN.xlsx", {})}
+    d = Derleyici(S, dis)
+    for c in ("V11", "V13", "V14"):
+        d.kapanis("M-Op Inputs", c)
+    assert d.ic[("M-Op Inputs", "V11")] == "=V10*2"
+    assert d.ic[("M-Op Inputs", "V10")] == "=SUM(L!A1:A2)"
+    assert "sabit" in d.sorun[("M-Op Inputs", "V13")]                 # içeride elle değer → şablon
+    assert any(x.startswith("diger_kitap") for x in d.sorun[("M-Op Inputs", "V14")])
+    assert ("M-Op Inputs", "V11") not in d.sorun                       # yalnız ara dosya → raw
+    icler, ls = d.bagimlilar("M-Op Inputs", "V11")
+    assert ls == {"A1", "A2"}
+
+
+def test_baglayici_kural_ve_sifir():
+    raw = _sayfa([
+        [None, "Aralık", None],
+        ["Ürün", "Miktar", "Fiyat"],
+        ["P1", 11.0, 0.0],
+        ["P2", 13.0, 17.0],
+        ["P3", 19.0, None],
+    ])
+    b = Baglayici({"forecast": {"26-11": raw}})
+    yap = [("forecast", "SVT", "EB4", 11.0), ("forecast", "SVT", "EB5", 13.0), ("forecast", "SVT", "EB6", 19.0)]
+    kural = b.kural_ogren(yap)
+    assert kural[("forecast", "SVT", "EB")] == ("forecast", "26-11", 2, -1)
+    # sıfır: RAW'da açık sıfıra bağlanır, boş hücreye bağlanmaz
+    kural[("forecast", "SVT", "EC")] = ("forecast", "26-11", 3, -1)
+    assert b.bagla("forecast", "SVT", "EC4", 0.0, kural)[1] == "kural"
+    assert b.bagla("forecast", "SVT", "EC6", 0.0, kural)[0] is None
+    # kurala uymayan değer, tek eşleşmeyle bağlanır; bulunamayan "bulunamadi"
+    assert b.bagla("forecast", "SVT", "EC5", 17.0, kural) == (("forecast", "26-11", 4, 3), "kural")
+    assert b.bagla("forecast", "SVT", "ZZ9", 99.0, kural) == (None, "bulunamadi")
+
+
+def _xlsx(tmp_path, ad, sayfalar):
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    for sh, rows in sayfalar.items():
+        ws = wb.create_sheet(sh)
+        for row in rows:
+            ws.append(row)
+    p = tmp_path / ad
+    wb.save(p)
+    return str(p)
+
+
+def test_uret_baska_ayda_ve_eksik_etiket(tmp_path):
+    raw = _xlsx(tmp_path, "f.xlsx", {"27-01": [
+        [None, "Ocak", None],
+        ["Ürün", "Miktar", "Fiyat"],
+        ["P1", 2.0, 10.0],
+        ["P2", 3.0, 20.0],
+    ]})
+    tarif = {
+        "ay_kolonu": {"M-Op Inputs": "V"},
+        "hedefler": [{"sayfa": "M-Op Inputs", "hucre": "V9", "etiket": ["X"], "tur": "raw"},
+                     {"sayfa": "M-Op Inputs", "hucre": "V8", "tur": "sablon"}],
+        "ic": {"M-Op Inputs!V9": "=SUMPRODUCT(L!A1:A2,L!B1:B2)/SUM(L!A1:A2)"},
+        "yapraklar": {
+            "A1": {"rol": "forecast", "sayfa": "{yy}-{mm}", "satir": ["P1"], "kolon": ["{ay}", "Miktar"], "sira": 0},
+            "A2": {"rol": "forecast", "sayfa": "{yy}-{mm}", "satir": ["P2"], "kolon": ["{ay}", "Miktar"], "sira": 0},
+            "B1": {"rol": "forecast", "sayfa": "{yy}-{mm}", "satir": ["P1"], "kolon": ["{ay}", "Fiyat"], "sira": 0},
+            "B2": {"rol": "forecast", "sayfa": "{yy}-{mm}", "satir": ["P2"], "kolon": ["{ay}", "Fiyat"], "sira": 0},
+        },
+    }
+    out, bul = uret(tarif, {"forecast": raw}, 2027, 1)
+    assert out[("M-Op Inputs", 9)] == pytest.approx((2 * 10 + 3 * 20) / 5)
+    assert ("M-Op Inputs", 8) not in out           # şablon hedefe değer verilmez
+    assert not bul
+    tarif["yapraklar"]["B2"]["satir"] = ["P9"]
+    out, bul = uret(tarif, {"forecast": raw}, 2027, 1)
+    assert any(b.code == "model_alt_etiket_yok" and b.severity == "Blocker" for b in bul)
