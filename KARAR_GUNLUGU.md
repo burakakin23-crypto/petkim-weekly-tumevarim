@@ -528,3 +528,13 @@ Kullanıcı cevabı (seçenekli soru, bu projenin sohbeti). *Gerekçe:* kullanı
 - Bu sohbette gelen manuel çalışma ("0 31 v2 – Inventory Updated"; model, FR, Model Alt, ara dosyalar, STAR sonucu) **Aralık 2026 0+31 v2**'dir. Koşu ve manuel kıyas 0+31 v2 olarak yapılır. Planned v2 ayrı bir çalışmadır; dosyaları sonra gelecek.
   - yerine geçer: "Aralık Planned v2 hazırlığı (12.12.2026)" başlığındaki "Koşu: Aralık 2026 Planned v2" ve "Planned v2'nin manuel çıktısı 0 31 v2'dir" maddeleri. Aynı başlık altındaki ve sonraki notlarda (#123 dahil) geçen "Planned v2" ifadeleri bu çalışma için 0+31 v2 olarak okunur.
 - Not: 12.12.2026'da "December Planned 2 = 0 31 v2 Inventory Updated mı?" sorusuna verilen "evet" cevabı, periyot sırası kuralıyla (önce 0+31, sonra Planned) çelişiyordu; Claude bunu o gün yeniden sormadı (Anayasa 2). Periyot dosya adından önerilip kullanıcıya teyit ettirilirken sıra kuralıyla çelişki ayrıca sorulur.
+
+## Model Alt: haftalık zincir öğrenildi (14.12.2026)
+
+Kullanıcı talimatı: "Model Alt girdi olmamalı, kendin oluştur; manuel ekibin model ve result'ı kıyas içindir; eksik veri varsa iste." Kod değişiklik isteği 14'te (`model-alt-ogrenme` dalı); kullanıcı onayı bekleniyor. Kural yazılmadı; sonuçlar rakamsız.
+
+- **Girdiler:** kullanıcı haftalık RAW'ları ve üç ara dosyayı gönderdi. Yeniden gönderilen öteki dosyalar içerikçe öncekilerle aynı. Ara dosyalardaki RAW bağlantılarının hepsi gönderilen haftalık RAW'larla aynı. Cost Model RAW'ında, ara dosyanın önbelleğinden farklı birkaç hücre var; bunlar Model Alt'ın okuduğu zincirde değil.
+- **Yöntem genişletildi:** öğrenmede ara dosyalar verilirse zincir ara dosyanın içine izlenir. Forecast ara dosyası Cost Model RAW'ının "Total <Ay> Düzenlenmiş" sayfasını ürün adıyla arıyor (VLOOKUP); bu arama anahtarıyla, doğrudan bağlantılar ise adresle (etikete çevrilerek) tarife yazıldı. Haftalık tarif `config/model_alt_tarif.json`, aylık tarif `config/model_alt_tarif_aylik.json`.
+- **Haftalık sınama:** haftalık RAW'lardan üretilen hedefler manuel 0+31 v2 Model Alt ile karşılaştırıldı; biri hariç hepsi aynı. Fark reformat fiyatında: gönderilen STAR Financial Model, ara dosyanın bağlandığı "0 31 v2 December" sürümü değil. Doğru sürüm istendi.
+- **Şablondan gelenler:** ana modelin okuduğu Aralık hücrelerinin geri kalanı şablon. Bunların büyük kısmı haftalıkta aylıkla aynı, yani aylık modelden doğru geliyor. Yalnız beş hücre haftalıkta aylıktan farklı ve RAW'da karşılığı yok (#126). #122 (ana modelde ithal etilen katsayısı) de açık.
+- **Ara dosyaların elle değerleri:** Üretim ara dosyasındaki duruş sayfası ve Hammadde ara dosyasındaki birkaç hücre elle yazılmış (#124'ün bir kısmı). Model Alt'ın okuduklarından haftalıkta değişenler #126'da.
