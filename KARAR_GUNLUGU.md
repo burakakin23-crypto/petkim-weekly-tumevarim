@@ -520,3 +520,11 @@ Kullanıcı talimatı: "aylıktan öğren, haftalığı RAW'dan üret, manuel ek
   - Hammadde ara dosyası: miktarlar haftalık Hammadde Alım Planı RAW'ından; fiyatlar Cost Model RAW'ın hammadde fiyatları sayfasından, STAR Financial Model'den (forecast sayfası) ve önceki ayın 10+2 Forecast dosyasının hammadde sayfasından; birkaç hücre elle sıfır.
   - Üretim ara dosyası: ay sayfası haftalık Üretim Planı RAW'ından; duruş sayfası büyük ölçüde elle yazılmış değerler.
   - Sonuç: Planned v2'nin RAW'ları gönderilen 10+2 RAW'ları değil, aynı klasördeki haftalık RAW'lardır (Cost Model haftalık RAW, Hammadde Alım Planı RAW, Üretim Planı RAW) ve STAR Financial Model. Bunlar pakette yok; kullanıcıdan istendi (#123 açık, dosyalar gelince kapanır). Duruş sayfasındaki elle değerler #124'ün bir parçasını açıklıyor (ara dosyanın kendi değeri).
+
+## Periyot düzeltmesi (14.12.2026)
+
+Kullanıcı cevabı (seçenekli soru, bu projenin sohbeti). *Gerekçe:* kullanıcı cevabı.
+
+- Bu sohbette gelen manuel çalışma ("0 31 v2 – Inventory Updated"; model, FR, Model Alt, ara dosyalar, STAR sonucu) **Aralık 2026 0+31 v2**'dir. Koşu ve manuel kıyas 0+31 v2 olarak yapılır. Planned v2 ayrı bir çalışmadır; dosyaları sonra gelecek.
+  - yerine geçer: "Aralık Planned v2 hazırlığı (12.12.2026)" başlığındaki "Koşu: Aralık 2026 Planned v2" ve "Planned v2'nin manuel çıktısı 0 31 v2'dir" maddeleri. Aynı başlık altındaki ve sonraki notlarda (#123 dahil) geçen "Planned v2" ifadeleri bu çalışma için 0+31 v2 olarak okunur.
+- Not: 12.12.2026'da "December Planned 2 = 0 31 v2 Inventory Updated mı?" sorusuna verilen "evet" cevabı, periyot sırası kuralıyla (önce 0+31, sonra Planned) çelişiyordu; Claude bunu o gün yeniden sormadı (Anayasa 2). Periyot dosya adından önerilip kullanıcıya teyit ettirilirken sıra kuralıyla çelişki ayrıca sorulur.
