@@ -569,3 +569,12 @@ Kullanıcı isteği: "bu soruları eldeki modeller ve bağlantılardan kendin an
 - **#124 (Duruşlar):** Üretim ara dosyasının Duruşlar sayfasında forecast ayının (Aralık) kolonu elle değil; ara dosyanın ay sayfasındaki duruş günü kolonuna, o da Üretim Planı RAW'ına bağlı. Elle yazılı olanlar geçmiş ayların kolonları (kapsam dışı). RAW'ın kendi Duruşlar sayfası eski görünüyor ve kullanılmıyor. Haftalık için #124'ün Duruşlar kısmı kapanabilir.
 - **#125 (AYPE fiyatı Kasım kolonundan):** yalnız aylık 10+2 Model Alt'ta böyle. Haftalık 0+31 v2 Model Alt'ta AYPE ve AYPE-T fiyatları Aralık kolonlarından okunuyor. Haftalık koşuyu etkilemiyor; aylık Model Alt için ekibe bildirilecek bulgu olarak kalır.
 - **#127 (toplam nafta miktarı):** Hammadde Alım Planı'ndaki ağır nafta satırının notu, toplamın "STAR'dan alınan + dışarıdan alım + stoktan" olduğunu söylüyor; yani toplam satırı tüketim planı, alım değil. Hafif naftada toplam satırı STAR Model'deki Petkim'e satış miktarına (çalışma oranı uygulanmadan) eşit; ara dosya STAR miktarını çalışma oranıyla çarptığı için aradaki küçük fark "dışarıdan alım" gibi görünüyor, oysa Alım Planı'nda dışarıdan hafif nafta alımı sıfır. Manuel model toplam satırını alım miktarı olarak kullanıyor. Hangisinin alım sayılacağı kullanıcıya soruldu.
+
+## Tüketim ve büten kuralları (15.12.2026)
+
+Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe:* kullanıcı cevabı; dosya bulguları "Açık soruların dosyalardan analizi" başlığında.
+
+- **Ağır nafta ve reformat tüketimi:** ağır nafta = Hammadde Alım Planı'ndaki ağır nafta miktarı; reformat = Üretim Planı'ndaki ağır nafta + reformat aylık toplamı − ağır nafta. Kullanıcı: "önerilen gibi al, ancak panelde soru bırak." Kural ekip cevabına kadar geçerlidir; soru panelde durur (#126).
+- **Büten alım miktarı:** Hammadde Alım Planı RAW'ındaki büten satırından okunur.
+- **Nafta alım miktarı (#127):** ekibe sorulacak. Cevaba kadar Alım Planı'ndaki toplam satırı kullanılır (manuel modeldeki gibi).
+- Kod: değişiklik isteği 16 (`model-alt-tuketim-kurallari`), kullanıcı onayı bekliyor.
