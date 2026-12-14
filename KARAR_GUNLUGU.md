@@ -556,3 +556,4 @@ Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe:* kulla
 - **Daily Prices:** nafta alım fiyatının Daily Prices kotasyonundan alınması CFO yönlendirmesiyle yapılan bir müdahaledir; ana kural değildir. Daily Prices girdi listesine girmez.
 - **Aralık 0+31 v2 koşusu:** ana versiyon kuralıyla yapılır. Manuel v2 ile nafta fiyatındaki fark "CFO müdahalesi" diye beklenen fark olarak işaretlenir.
 - Bu kural, ara dosyanın "dışarıdan miktar = toplam − STAR" hesabının yerine geçer. Ana kuralda toplam nafta miktarının (Model Alt'ın okuduğu alım miktarı) da değişip değişmediği açık soru.
+- **Birleştirme (14.12.2026):** kullanıcı sohbette "onaylıyorum" dedi; değişiklik isteği 15 (nafta fiyatı ana versiyon kuralı, kural katmanı) main'e birleştirildi.
