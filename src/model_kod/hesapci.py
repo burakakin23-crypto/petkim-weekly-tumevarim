@@ -119,6 +119,26 @@ class Range:
         return self.r2 - self.r1 + 1, self.c2 - self.c1 + 1
 
 
+
+class DisRange(Range):
+    """Bağlanmış girdi kitabındaki aralık ('[n]Sayfa'!A1:B5): değerler girdiden okunur."""
+    def __init__(self, ev, n, sheet, r1, c1, r2, c2):
+        super().__init__(ev, f"[{n}]{sheet}", r1, c1, r2, c2)
+        self.n, self.dsheet = n, sheet
+
+    def rows(self):
+        out = []
+        for r in range(self.r1, self.r2 + 1):
+            satir = []
+            for c in range(self.c1, self.c2 + 1):
+                v = self.ev.dis_deger(self.n, self.dsheet, f"{n2col(c)}{r}")
+                satir.append(0.0 if v is None else v)
+            out.append(satir)
+        return out
+
+    def _kendini_iceriyor(self):
+        return False
+
 def _pmt(r, n, pv, fv, typ):
     try:
         if r == 0:
@@ -504,6 +524,15 @@ class Hesapci:
         if mdis:
             # bağlanmış girdi kitabı ise değeri girdiden okunur; değilse önbellek (çağıran hücre)
             adr = a.replace("$", "")
+            if self.dis_deger is not None and ":" in adr:
+                n_, dsh = int(mdis.group(1)), mdis.group(2)
+                p_, q_ = adr.split(":")
+                m1, m2 = re.match(r"([A-Z]+)(\d+)$", p_), re.match(r"([A-Z]+)(\d+)$", q_)
+                if m1 and m2 and self.dis_deger(n_, dsh, p_) is not _YOK:
+                    if self.izle is not None:
+                        self.izle.add(("#dis", n_, dsh, adr))
+                    return DisRange(self, n_, dsh, int(m1.group(2)), col2n(m1.group(1)),
+                                    int(m2.group(2)), col2n(m2.group(1)))
             if self.dis_deger is not None and ":" not in adr:
                 if self.izle is not None:
                     self.izle.add(("#dis", int(mdis.group(1)), mdis.group(2), adr.replace("$", "")))
@@ -843,6 +872,8 @@ class Hesapci:
             return float(decimal.Decimal(repr(x)).quantize(q, rounding=decimal.ROUND_HALF_UP))
         if fn == "AND":
             return all(_num(_scalar(x)) for x in a)
+        if fn in ("TRUE", "FALSE") and not a:          # LibreOffice çevirisi TRUE()/FALSE() yazar
+            return fn == "TRUE"
         if fn == "OR":
             return any(_num(_scalar(x)) for x in a)
         if fn == "LEFT":
