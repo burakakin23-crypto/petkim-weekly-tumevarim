@@ -578,3 +578,4 @@ Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe:* kulla
 - **Büten alım miktarı:** Hammadde Alım Planı RAW'ındaki büten satırından okunur.
 - **Nafta alım miktarı (#127):** ekibe sorulacak. Cevaba kadar Alım Planı'ndaki toplam satırı kullanılır (manuel modeldeki gibi).
 - Kod: değişiklik isteği 16 (`model-alt-tuketim-kurallari`), kullanıcı onayı bekliyor.
+- **Birleştirme (15.12.2026):** kullanıcı sohbette "onaylıyorum" dedi; değişiklik isteği 16 (tüketim ve büten kuralları) main'e birleştirildi.
