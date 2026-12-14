@@ -165,8 +165,9 @@ class Derleyici:
     ve ürün adıyla arama (VLOOKUP) yaprağı yapısal olarak (adres ve anahtar) kaydedilir.
     """
 
-    def __init__(self, S, dis, aralar=None):
+    def __init__(self, S, dis, aralar=None, kurallar=None):
         self.S, self.dis = dict(S), dis
+        self.kurallar = kurallar or {}   # (önekli sayfa, hücre) -> formül (config/model_alt_kurallar.yaml)
         self.aralar = aralar or {}
         self.ara_dis = {}            # önekli sayfa -> o ara dosyanın dis'i
         for rol, (aS, adis) in self.aralar.items():
@@ -178,6 +179,7 @@ class Derleyici:
         self._yaprak_no = {}
         self._kolon = 0
         self.sorun = {}              # (sayfa, hücre) -> neden kümesi
+        self.kural_kullanildi = set()
 
     def _l_blok(self, anahtar_on, cells2d, yap):
         h, w = len(cells2d), len(cells2d[0])
@@ -204,6 +206,9 @@ class Derleyici:
             return
         ara = "§" in sayfa
         f, v = self.S.get(sayfa, {}).get(hucre, (None, None))
+        if key in self.kurallar:
+            f = self.kurallar[key]
+            self.kural_kullanildi.add(key)
         if f is None:
             if v not in (None, ""):
                 self._ekle(key, "ara_sabit" if ara else "sabit")
@@ -240,6 +245,11 @@ class Derleyici:
                 parca.append(tok)
                 continue
             ext, sh, a, b = r
+            if ext is None and sh.startswith("RAW:"):          # kural formülündeki doğrudan RAW başvurusu
+                _r, rrol, rsh = sh.split(":", 2)
+                parca.append(self._l_blok(("raw", rrol, rsh, "kural"), _hucreler(a, b),
+                                          lambda c, rrol=rrol, rsh=rsh: ("raw", rrol, rsh, c, None)))
+                continue
             if ext is not None:
                 ad, onb = dis.get(ext, ("?", {}))
                 if not ara:
@@ -362,11 +372,22 @@ class Baglayici:
         return None, ("cok_aday" if ad else "bulunamadi")
 
 
-def ogren(model_alt, raw_yollari: dict, yil: int, ay: int, ara_yollari: dict | None = None) -> dict:
+def kurallar_oku(path) -> dict:
+    import yaml
+    d = yaml.safe_load(open(path, encoding="utf-8")) or {}
+    out = {}
+    for k, f in d.items():
+        sh, cell = str(k).rsplit("!", 1)
+        out[(sh, cell)] = str(f)
+    return out
+
+
+def ogren(model_alt, raw_yollari: dict, yil: int, ay: int, ara_yollari: dict | None = None,
+          kurallar: dict | None = None) -> dict:
     S, dis = model_alt_oku(model_alt)
     raws = {rol: konum.oku(p) for rol, p in raw_yollari.items() if p}
     aralar = {rol: model_alt_oku(p) for rol, p in (ara_yollari or {}).items() if p}
-    der = Derleyici(S, dis, aralar)
+    der = Derleyici(S, dis, aralar, kurallar)
     hedefler = []
     for sayfa in SAYFALAR:
         col = ay_kolonu(S, sayfa, yil, ay)
@@ -466,6 +487,7 @@ def ogren(model_alt, raw_yollari: dict, yil: int, ay: int, ara_yollari: dict | N
         "hedefler": tarif_hedef,
         "ic": ic,
         "yapraklar": {k: loc[k] for k in sorted(l_gerekli, key=lambda x: (len(x), x)) if k in loc},
+        "kurallar": sorted(f"{s}!{c}" for s, c in der.kural_kullanildi),
         "ozet": {"hedef_turu": dict(tur_say), "yaprak_baglama": dict(neden)},
         "cozulemeyen": [{"ara": loc[x].get("ara"), "neden": loc[x]["cozulemedi"], "hedefler": sorted(set(h))}
                         for x, h in sorted(coz_hedef.items())],
@@ -484,13 +506,15 @@ def main(argv=None):
     ap.add_argument("--ara-forecast", help="Forecast ara dosyası (Satış ve Ticari Bütçe); öğrenmede zinciri izlemek için")
     ap.add_argument("--ara-hammadde", help="Hammadde planı ara dosyası")
     ap.add_argument("--ara-uretim", help="Üretim planı ara dosyası")
+    ap.add_argument("--kurallar", help="ara dosya formülünün yerine geçen kurallar (config/model_alt_kurallar.yaml)")
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--month", type=int, required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     t = ogren(a.model_alt, {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw,
                             "gaz": a.gaz, "forecast_aylik": a.forecast_aylik_raw, "star": a.star_model},
-              a.year, a.month, {"forecast": a.ara_forecast, "hammadde": a.ara_hammadde, "uretim": a.ara_uretim})
+              a.year, a.month, {"forecast": a.ara_forecast, "hammadde": a.ara_hammadde, "uretim": a.ara_uretim},
+              kurallar_oku(a.kurallar) if a.kurallar else None)
     ozet = t.pop("ozet")                 # sayımlar tarife yazılmaz (tarif rakamsız durur)
     Path(a.out).write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
     print("hedef türü:", ozet["hedef_turu"])

@@ -1,0 +1,15 @@
+# Model Alt öğrenmesinde ara dosyanın kendi formülünün yerine geçen, kullanıcı kararıyla konmuş kurallar.
+# Anahtar: "<rol>§<ara sayfa>!<hücre>" (öğrenilen ayın kolon adresi). Değer: formül.
+# RAW başvurusu 'RAW:<rol>:<sayfa>'!<hücre> biçimindedir; tarifte etikete çevrilir (ay belirteçle genelleşir).
+# Rakam yazılmaz.
+#
+# Nafta fiyatı ana versiyon kuralı (KARAR_GUNLUGU 14.12.2026): STAR'dan alınan nafta STAR Model'den
+# (Petkim'e satış miktarı ve fiyatı), dışarıdan alınan nafta Hammadde Alım Planı'nın "dışarıdan alım"
+# bölümünden (miktar ve fiyat); fiyat miktar ağırlıklı ortalamadır (ağırlıklı ortalama formülü ara
+# dosyanın kendisinde kalır). Daily Prices kotasyonu (CFO müdahalesi) kullanılmaz.
+hammadde§2026!AD6: "='RAW:hammadde:2026'!B17"
+hammadde§2026!AD8: "='RAW:star:M_PCase'!V90"
+hammadde§2026!AD9: "='RAW:hammadde:2026'!C17"
+hammadde§2026!AD16: "='RAW:hammadde:2026'!B18"
+hammadde§2026!AD18: "='RAW:star:M_PCase'!V91"
+hammadde§2026!AD19: "='RAW:hammadde:2026'!C18"

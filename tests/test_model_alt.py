@@ -178,3 +178,25 @@ def test_uret_vlookup(tmp_path):
     assert out[("M-Purchases", 9)] == 14.0           # büyük/küçük harf duyarsız eşleşme
     assert out[("M-Purchases", 10)] == 0.0           # IFERROR gibi sıfır, bilgi bulgusu
     assert any(b.code == "model_alt_anahtar_bulunmadi" for b in bul)
+
+
+def test_kural_ara_formulun_yerine_gecer(tmp_path):
+    from src.model_alt.ogren import kurallar_oku
+    S = {"M-Purchases": {"V9": ("='[3]2026'!AD11", 5.0)}}
+    dis = {3: ("Hammadde Planı Forecast 10_2 2026 0 31 v2.xlsx", {})}
+    ara_h = ({"2026": {"AD5": (None, 4.0), "AD8": ("='[4]Daily Entry'!H9+1", 2.0),
+                       "AD11": ("=AD5*AD8", 8.0)}},
+             {4: ("Daily Prices and Ratios.xlsx", {})})
+    y = tmp_path / "k.yaml"
+    y.write_text("hammadde§2026!AD8: \"='RAW:star:M_PCase'!V90\"\n", encoding="utf-8")
+    kur = kurallar_oku(y)
+    d = Derleyici(S, dis, {"hammadde": ara_h}, kur)
+    d.kapanis("M-Purchases", "V9")
+    # Daily Prices'a giden formül kullanılmaz, kural formülü kullanılır
+    assert not any("Daily" in n for n in d.sorun.get(("M-Purchases", "V9"), ()))
+    assert ("star", "M_PCase", "V90") in {(y_[1], y_[2], y_[3]) for y_ in d.yaprak.values() if y_[0] == "raw"}
+    assert d.kural_kullanildi == {("hammadde§2026", "AD8")}
+    # kuralsız: Daily Prices diğer kitap olarak sorun olur
+    d2 = Derleyici(S, dis, {"hammadde": ara_h})
+    d2.kapanis("M-Purchases", "V9")
+    assert any("Daily" in n for n in d2.sorun[("M-Purchases", "V9")])
