@@ -544,3 +544,15 @@ Kullanıcı talimatı: "Model Alt girdi olmamalı, kendin oluştur; manuel ekibi
   - **Tutanlar:** STAR'dan alınan hafif ve ağır naftanın miktarı ara dosyada zaten STAR Model'den okunuyor (Petkim'e satış miktarı × çalışma oranı). Petkim'e satış fiyatı STAR Model'de var; iki sayfada (girdi ve fiyat senaryosu) aynı. Dışarıdan alım fiyatı Hammadde Alım Planı'nın "dışarıdan alım" bölümünde var.
   - **Tutmayan:** ara dosya dışarıdan alınan miktarı "toplam miktar (Alım Planı) − STAR miktarı (STAR Model)" diye hesaplıyor; bu fark Alım Planı'nın kendi "dışarıdan alım" miktarıyla ne hafifte ne ağırda tutmuyor.
   - **Sonuç:** ana versiyon kuralıyla hesaplanan ağırlıklı nafta fiyatları, Daily'li v2 fiyatlarından belirgin yüksek. Dışarıdan alım miktarının kaynağı ve bu koşuda hangi fiyatın kullanılacağı kullanıcıya soruldu.
+
+## Nafta fiyatı: ana versiyon kuralı (14.12.2026)
+
+Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe:* kullanıcı cevabı ve ekipten gelen yorum.
+
+- **Kaynaklar:**
+  - STAR'dan alınan hafif ve ağır nafta: miktar ve fiyat STAR Financial Model'den (Petkim'e satış satırları).
+  - Dışarıdan alınan hafif ve ağır nafta: miktar ve fiyat Hammadde Alım Planı'nın "dışarıdan alım" bölümünden.
+  - Nafta fiyatı bu dört kalemin miktar ağırlıklı ortalaması.
+- **Daily Prices:** nafta alım fiyatının Daily Prices kotasyonundan alınması CFO yönlendirmesiyle yapılan bir müdahaledir; ana kural değildir. Daily Prices girdi listesine girmez.
+- **Aralık 0+31 v2 koşusu:** ana versiyon kuralıyla yapılır. Manuel v2 ile nafta fiyatındaki fark "CFO müdahalesi" diye beklenen fark olarak işaretlenir.
+- Bu kural, ara dosyanın "dışarıdan miktar = toplam − STAR" hesabının yerine geçer. Ana kuralda toplam nafta miktarının (Model Alt'ın okuduğu alım miktarı) da değişip değişmediği açık soru.
