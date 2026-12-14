@@ -579,3 +579,23 @@ Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe:* kulla
 - **Nafta alım miktarı (#127):** ekibe sorulacak. Cevaba kadar Alım Planı'ndaki toplam satırı kullanılır (manuel modeldeki gibi).
 - Kod: değişiklik isteği 16 (`model-alt-tuketim-kurallari`), kullanıcı onayı bekliyor.
 - **Birleştirme (15.12.2026):** kullanıcı sohbette "onaylıyorum" dedi; değişiklik isteği 16 (tüketim ve büten kuralları) main'e birleştirildi.
+
+## Aralık 0+31 v2: aylık kalıpla modelsiz koşu (15.12.2026)
+
+Kullanıcı isteği: "başla koşuya devam" (haftalık model ve Financial Results girdi değil; Model Alt RAW'lardan üretilir). Rakam yazılmaz; sonuçlar sohbette.
+
+- **Yol:** aylık 10+2 modeli formül kalıbı olarak alındı (değişiklik isteği 17, `aylik-kalip`; kullanıcı onayı bekliyor). Forecast başlangıcı koşu ayına alındı; açılış stoğu bağlantıları Kasım stok raporlarına çevrildi; Model Alt RAW'lardan üretildi.
+- **Stok bağlantısı çevirisi, manuel haftalık modelle aynı:** formül formül kıyaslandı. Fark yalnız ekip modelinin dört açılış stoğu birim maliyeti hücresinde var (#129). Orada çeviri rol kuralına göre yapıldı; ekibin formülü kopyalanmadı (İlke 4).
+- **Koşudan çıkan düzeltmeler (kod, değişiklik isteği 17):**
+  - .xlsb çevirisinde kaybolan adlar onarıldı.
+  - Sıfırlanan dış bağlantı önbellekleri özgün .xlsb'den alındı (Model Alt şablon değerleri dahil).
+  - Dizi formülü taraması takılmıyor.
+  - Karma formüllerin okuduğu başka sayfalar ve aralıklar girdiden okunuyor.
+  - Döngüde ilerleme çift başına izleniyor. Önceki kural, kapanmakta olan üretim maliyeti döngüsünü başka bir çiftin durması yüzünden kesiyordu; bu, #84 ve #101'deki güvenlik durağının uygulamasıdır, kullanıcı onayına bağlıdır.
+- **Manuel 0+31 v2 ile fark, dört kaleme ayrıştı** (duyarlılık koşularıyla; rakamlar sohbette):
+  1. nafta fiyatı: ana kural / CFO müdahalesi (beklenen fark);
+  2. STAR özkaynak payı: kaynak dosya pakette yok, aylık önbellekle kaldı (#128);
+  3. ekip modelindeki dört stok formülü (#129);
+  4. küçük kalan fark (polimerler).
+- Regresyon: manuel haftalık model + manuel Model Alt ile P&L satırları yuvarlama dışında aynı, EBITDA aynı.
+
