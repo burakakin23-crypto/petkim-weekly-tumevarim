@@ -13,3 +13,13 @@ hammadde§2026!AD9: "='RAW:hammadde:2026'!C17"
 hammadde§2026!AD16: "='RAW:hammadde:2026'!B18"
 hammadde§2026!AD18: "='RAW:star:M_PCase'!V91"
 hammadde§2026!AD19: "='RAW:hammadde:2026'!C18"
+#
+# Ağır nafta ve reformat tüketimi (KARAR_GUNLUGU 15.12.2026): ağır naftanın aylık tüketimi Hammadde Alım
+# Planı'ndaki ağır nafta miktarıdır; reformat, Üretim Planı'ndaki ağır nafta + reformat aylık toplamından
+# ağır nafta düşülerek bulunur. Ara dosyada elle yazılan günlük tüketimlerin yerine geçer.
+uretim§26-12!U24: "='RAW:hammadde:2026'!C5"
+uretim§26-12!U25: "=K19-'RAW:hammadde:2026'!C5"
+#
+# Büten alım miktarı (KARAR_GUNLUGU 15.12.2026): Hammadde Alım Planı'ndaki büten satırından okunur
+# (ara dosyada bu hücre boştur).
+hammadde§2026!M10: "='RAW:hammadde:2026'!C9"

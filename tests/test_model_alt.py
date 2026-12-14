@@ -67,7 +67,7 @@ def test_derleyici_ic_ve_dis():
     for c in ("V11", "V13", "V14"):
         d.kapanis("M-Op Inputs", c)
     assert d.ic[("M-Op Inputs", "V11")] == "=V10*2"
-    assert d.ic[("M-Op Inputs", "V10")] == "=SUM(L!A1:A2)"
+    assert d.ic[("M-Op Inputs", "V10")] == "=SUM('L'!A1:A2)"
     assert "sabit" in d.sorun[("M-Op Inputs", "V13")]                 # içeride elle değer → şablon
     assert any(x.startswith("diger_kitap") for x in d.sorun[("M-Op Inputs", "V14")])
     assert ("M-Op Inputs", "V11") not in d.sorun                       # yalnız ara dosya → raw
@@ -200,3 +200,15 @@ def test_kural_ara_formulun_yerine_gecer(tmp_path):
     d2 = Derleyici(S, dis, {"hammadde": ara_h})
     d2.kapanis("M-Purchases", "V9")
     assert any("Daily" in n for n in d2.sorun[("M-Purchases", "V9")])
+
+
+def test_l_basvurusu_tirnakli_cikarma_sonrasi():
+    # "=K19-<RAW>" kuralında L başvurusu önceki hücreyle birleşip sayfa adı sanılmamalı
+    S = {"M-Op Inputs": {"V9": ("='[2]26-12'!U25", 1.0)}}
+    dis = {2: ("Üretim Planı 10 2 11.2026 0 31 v2.xlsx", {})}
+    ara = ({"26-12": {"K19": ("='[10]26-12'!K19", 9.0), "U25": (None, 3.0)}},
+           {10: ("Üretim Planı 01.12.2026_RAW DATA.xlsx", {})})
+    d = Derleyici(S, dis, {"uretim": ara}, {("uretim§26-12", "U25"): "=K19-'RAW:hammadde:2026'!C5"})
+    d.kapanis("M-Op Inputs", "V9")
+    icler, ls = d.bagimlilar("M-Op Inputs", "V9")
+    assert ("uretim§26-12", "K19") in icler and len(ls) == 2

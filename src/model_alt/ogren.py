@@ -193,7 +193,8 @@ class Derleyici:
                 self.yaprak[f"{get_column_letter(c0 + j)}{i + 1}"] = yap(cell)
         a = f"{get_column_letter(c0)}1"
         b = f"{get_column_letter(c0 + w - 1)}{h}"
-        ref = f"L!{a}" if (h, w) == (1, 1) else f"L!{a}:{b}"
+        # tırnaklı: tırnaksız "K19-L!A1" yazımında sayfa adı "K19-L" diye okunabiliyor
+        ref = f"'L'!{a}" if (h, w) == (1, 1) else f"'L'!{a}:{b}"
         self._yaprak_no[anahtar] = ref
         return ref
 
