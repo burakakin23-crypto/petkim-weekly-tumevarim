@@ -134,3 +134,47 @@ def test_uret_baska_ayda_ve_eksik_etiket(tmp_path):
     tarif["yapraklar"]["B2"]["satir"] = ["P9"]
     out, bul = uret(tarif, {"forecast": raw}, 2027, 1)
     assert any(b.code == "model_alt_etiket_yok" and b.severity == "Blocker" for b in bul)
+
+
+def test_ara_dosyaya_inme_vlookup_ve_dogrudan():
+    S = {"M-Purchases": {"V9": ("='[2]Satış ve Ticari Bütçe'!DX7+'[3]2026'!M4", 5.0)}}
+    dis = {2: ("2026 10 2 Forecast 0 31 v2.xlsx", {}), 3: ("Hammadde Planı Forecast 10_2 2026 0 31 v2.xlsx", {})}
+    ara_f = ({"Satış ve Ticari Bütçe": {
+        "F7": (None, "KOSTİK"),
+        "DX7": ("=+IFERROR(VLOOKUP($F7,'[9]Total Aralık Düzenlenmiş'!$G:$Q,2,0),0)", 2.0)}},
+        {9: ("Aralık 2026 Cost Model 49. Hafta_RAW DATA.xlsx", {})})
+    ara_h = ({"2026": {"M4": ("='[2]2026'!C3", 3.0), "M5": (None, 0.0)}},
+             {2: ("Hammadde Alım Planı 01.12.2026_RAW DATA.xlsx", {("2026", "C3"): 3.0})})
+    d = Derleyici(S, dis, {"forecast": ara_f, "hammadde": ara_h})
+    d.kapanis("M-Purchases", "V9")
+    assert d.ic[("M-Purchases", "V9")] == "='forecast§Satış ve Ticari Bütçe'!DX7+'hammadde§2026'!M4"
+    turler = sorted(y[0] for y in d.yaprak.values())
+    assert turler == ["raw", "vlookup"]
+    vl = next(y for y in d.yaprak.values() if y[0] == "vlookup")
+    assert vl[1:] == ("forecast", "Total Aralık Düzenlenmiş", "KOSTİK", "G", "H", True)
+    assert ("M-Purchases", "V9") not in d.sorun
+    d.kapanis("hammadde§2026", "M5")
+    assert "ara_sabit" in d.sorun[("hammadde§2026", "M5")]
+
+
+def test_uret_vlookup(tmp_path):
+    raw = _xlsx(tmp_path, "c.xlsx", {"Total Ocak Düzenlenmiş": [
+        [None] * 6 + ["Ürün", "Fiyat"],
+        [None] * 6 + ["Kostik", 7.0],
+    ]})
+    tarif = {
+        "ay_kolonu": {"M-Purchases": "V"},
+        "hedefler": [{"sayfa": "M-Purchases", "hucre": "V9", "etiket": ["X"], "tur": "raw"},
+                     {"sayfa": "M-Purchases", "hucre": "V10", "etiket": ["Y"], "tur": "raw"}],
+        "ic": {"M-Purchases!V9": "=L!A1*2", "M-Purchases!V10": "=L!B1"},
+        "yapraklar": {
+            "A1": {"tur": "vlookup", "rol": "forecast", "sayfa": "Total {ay} Düzenlenmiş", "anahtar": "KOSTİK",
+                   "anahtar_kolon": "G", "deger_kolon": "H", "bulunmazsa_sifir": True},
+            "B1": {"tur": "vlookup", "rol": "forecast", "sayfa": "Total {ay} Düzenlenmiş", "anahtar": "YOK",
+                   "anahtar_kolon": "G", "deger_kolon": "H", "bulunmazsa_sifir": True},
+        },
+    }
+    out, bul = uret(tarif, {"forecast": raw}, 2027, 1)
+    assert out[("M-Purchases", 9)] == 14.0           # büyük/küçük harf duyarsız eşleşme
+    assert out[("M-Purchases", 10)] == 0.0           # IFERROR gibi sıfır, bilgi bulgusu
+    assert any(b.code == "model_alt_anahtar_bulunmadi" for b in bul)

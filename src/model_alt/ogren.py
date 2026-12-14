@@ -37,7 +37,10 @@ SAYFALAR = ("M-Purchases", "M-Op Inputs", "M-Traded G.Inputs")
 # listesinden okunur; koşuda dosyalar intake'in içerikten verdiği rollerle bulunur).
 ROL_KALIP = (("hammadde", r"Hammadde Plan"), ("uretim", r"Üretim Plan"), ("gaz", r"Gas Power"),
              ("forecast", r"\d+ \d+ Forecast(?! 2026_Model| Model)"))
-ROL_RAW = {"forecast": ("forecast",), "hammadde": ("hammadde", "forecast"), "uretim": ("uretim",), "gaz": ("gaz",)}
+# Ara dosyanın değerleri hangi RAW rollerinde aranır. "forecast_aylik": aylık n+m Forecast RAW (hammadde
+# fiyatlarının bir kısmı oradan); "star": STAR Financial Model (STAR nafta fiyatı). İkisi isteğe bağlıdır.
+ROL_RAW = {"forecast": ("forecast", "forecast_aylik"), "hammadde": ("hammadde", "forecast", "forecast_aylik", "star"),
+           "uretim": ("uretim",), "gaz": ("gaz",)}
 
 
 def ay_kolonu(S: dict, sayfa: str, yil: int, ay: int) -> str:
@@ -102,6 +105,22 @@ def dis_kitaplar(path) -> dict:
     return out
 
 
+RAW_KALIP = (("forecast", r"Cost Model .*RAW"), ("hammadde", r"Hammadde .*RAW"), ("uretim", r"Üretim Plan.*RAW"),
+             ("star", r"STAR .*Financial Model"), ("forecast_aylik", r"Forecast_RAW"))
+
+
+def raw_rolu(ad: str) -> str | None:
+    """Ara dosyanın bağlandığı kitabın RAW rolü (yalnız öğrenmede, ara dosyanın bağlantı listesinden)."""
+    for rol, kalip in RAW_KALIP:
+        if re.search(kalip, ad):
+            return rol
+    return None
+
+
+_VLOOKUP = re.compile(r"^=\+?(?:IFERROR\()?VLOOKUP\((\$?[A-Z]+\$?\d+),'?\[(\d+)\]([^'!]+)'?!\$?([A-Z]+)(?:\$?\d+)?:"
+                      r"\$?([A-Z]+)(?:\$?\d+)?,(\d+),(?:0|FALSE)\)(?:,0\))?$", re.I)
+
+
 def kitap_rolu(ad: str) -> str | None:
     if "Model Alt" in ad:
         return None
@@ -139,45 +158,75 @@ def _hucreler(a: str, b: str | None) -> list[list[str]]:
 
 
 class Derleyici:
-    """Hedeflerin kapanışını çıkarır; dış başvuruları sanal 'L' sayfasına taşır."""
+    """Hedeflerin kapanışını çıkarır; dış başvuruları sanal 'L' sayfasına taşır.
 
-    def __init__(self, S, dis):
-        self.S, self.dis = S, dis
+    `aralar` verilirse ({rol: (S, dis)}), Model Alt'tan ara dosyaya giden başvuru ara dosyanın içine
+    izlenir: ara dosyanın hücreleri "<rol>§<sayfa>" adlı iç sayfalar olur; RAW'a giden doğrudan bağlantı
+    ve ürün adıyla arama (VLOOKUP) yaprağı yapısal olarak (adres ve anahtar) kaydedilir.
+    """
+
+    def __init__(self, S, dis, aralar=None):
+        self.S, self.dis = dict(S), dis
+        self.aralar = aralar or {}
+        self.ara_dis = {}            # önekli sayfa -> o ara dosyanın dis'i
+        for rol, (aS, adis) in self.aralar.items():
+            for sh, cells in aS.items():
+                self.S[f"{rol}§{sh}"] = cells
+                self.ara_dis[f"{rol}§{sh}"] = adis
         self.ic = {}                 # (sayfa, hücre) -> yeniden yazılmış formül
-        self.yaprak = {}             # L hücresi -> (kitap no, sayfa, hücre)
+        self.yaprak = {}             # L hücresi -> ("onbellek", ext, sh, cell) | ("raw", rol, sh, cell, onb) | ("vlookup", ...)
         self._yaprak_no = {}
         self._kolon = 0
-        self.sorun = {}              # (sayfa, hücre) -> neden ("sabit", "diger_kitap:<ad>")
+        self.sorun = {}              # (sayfa, hücre) -> neden kümesi
 
-    def _l_blok(self, ext, sh, cells2d):
+    def _l_blok(self, anahtar_on, cells2d, yap):
         h, w = len(cells2d), len(cells2d[0])
-        anahtar = (ext, sh, cells2d[0][0], cells2d[-1][-1])
+        anahtar = anahtar_on + (cells2d[0][0], cells2d[-1][-1])
         if anahtar in self._yaprak_no:
             return self._yaprak_no[anahtar]
         c0 = self._kolon + 1
         self._kolon += w
         for i, row in enumerate(cells2d):
             for j, cell in enumerate(row):
-                self.yaprak[f"{get_column_letter(c0 + j)}{i + 1}"] = (ext, sh, cell)
+                self.yaprak[f"{get_column_letter(c0 + j)}{i + 1}"] = yap(cell)
         a = f"{get_column_letter(c0)}1"
         b = f"{get_column_letter(c0 + w - 1)}{h}"
         ref = f"L!{a}" if (h, w) == (1, 1) else f"L!{a}:{b}"
         self._yaprak_no[anahtar] = ref
         return ref
 
-    def kapanis(self, sayfa, hucre, kok=None):
-        """Hücreyi derler; kök hedefin sorunlarını self.sorun[kok]'a yazar."""
+    def _ekle(self, key, neden):
+        self.sorun.setdefault(key, set()).add(neden)
+
+    def kapanis(self, sayfa, hucre):
         key = (sayfa, hucre)
-        kok = key
         if key in self.ic:
             return
+        ara = "§" in sayfa
         f, v = self.S.get(sayfa, {}).get(hucre, (None, None))
         if f is None:
             if v not in (None, ""):
-                self.sorun.setdefault(kok, set()).add("sabit")
+                self._ekle(key, "ara_sabit" if ara else "sabit")
             self.ic[key] = None
             return
         self.ic[key] = "…"            # döngü koruması
+        dis = self.ara_dis.get(sayfa, self.dis)
+        if ara:
+            m = _VLOOKUP.match(f.strip())
+            if m:
+                kref, ext, rsh, c1, c2, k = m.group(1).replace("$", ""), int(m.group(2)), m.group(3), m.group(4), m.group(5), int(m.group(6))
+                anahtar = self.S.get(sayfa, {}).get(kref, (None, None))
+                if anahtar[0] is not None:          # anahtar da formül: desteklenmiyor
+                    self._ekle(key, "ara_formul_desteklenmiyor")
+                    self.ic[key] = None
+                    return
+                rol = raw_rolu(dis.get(ext, ("?",))[0])
+                if rol is None:
+                    self._ekle(key, "diger_kitap:" + dis.get(ext, ("?",))[0])
+                vc = get_column_letter(column_index_from_string(c1) + k - 1)
+                yap = ("vlookup", rol, rsh, str(anahtar[1]).strip(), c1, vc, "IFERROR" in f.upper())
+                self.ic[key] = "=" + self._l_blok(("vl",) + yap[1:], [["X"]], lambda _c: yap)
+                return
         parca = []
         for kind, tok in tokenize(f[1:]):
             if kind == "fn":
@@ -186,23 +235,42 @@ class Derleyici:
             if kind != "ref":
                 parca.append(tok)
                 continue
-            r = ref_coz(tok, sayfa)
+            r = ref_coz(tok, sayfa.split("§", 1)[-1])
             if r is None:
                 parca.append(tok)
                 continue
             ext, sh, a, b = r
             if ext is not None:
-                rol = kitap_rolu(self.dis.get(ext, ("?",))[0])
-                if rol is None:
-                    self.sorun.setdefault(kok, set()).add("diger_kitap:" + self.dis.get(ext, ("?",))[0])
-                parca.append(self._l_blok(ext, sh, _hucreler(a, b)))
+                ad, onb = dis.get(ext, ("?", {}))
+                if not ara:
+                    rol = kitap_rolu(ad)
+                    if rol is not None and rol in self.aralar:
+                        hedef = f"{rol}§{sh}"
+                        for row in _hucreler(a, b):
+                            for cell in row:
+                                self.kapanis(hedef, cell)
+                                for k2 in self.sorun.get((hedef, cell), ()):
+                                    self._ekle(key, k2)
+                        parca.append(f"'{hedef}'!" + (a if b is None else f"{a}:{b}"))
+                        continue
+                    if rol is None:
+                        self._ekle(key, "diger_kitap:" + ad)
+                    parca.append(self._l_blok(("on", ext, sh), _hucreler(a, b),
+                                              lambda c, ext=ext, sh=sh: ("onbellek", ext, sh, c)))
+                else:
+                    rol = raw_rolu(ad)
+                    if rol is None:
+                        self._ekle(key, "diger_kitap:" + ad)
+                    parca.append(self._l_blok(("raw", rol, sh, sayfa), _hucreler(a, b),
+                                              lambda c, rol=rol, sh=sh, onb=onb: ("raw", rol, sh, c, onb.get((sh, c)))))
             else:
+                hedef = f"{sayfa.split('§', 1)[0]}§{sh}" if ara else sh
                 for row in _hucreler(a, b):
                     for cell in row:
-                        self.kapanis(sh, cell)
-                        for k2 in self.sorun.get((sh, cell), ()):
-                            self.sorun.setdefault(kok, set()).add(k2)
-                q = f"'{sh}'!" if sh != sayfa else ""
+                        self.kapanis(hedef, cell)
+                        for k2 in self.sorun.get((hedef, cell), ()):
+                            self._ekle(key, k2)
+                q = f"'{hedef}'!" if hedef != sayfa else ""
                 parca.append(q + (a if b is None else f"{a}:{b}"))
         self.ic[key] = "=" + "".join(parca)
 
@@ -294,10 +362,11 @@ class Baglayici:
         return None, ("cok_aday" if ad else "bulunamadi")
 
 
-def ogren(model_alt, raw_yollari: dict, yil: int, ay: int) -> dict:
+def ogren(model_alt, raw_yollari: dict, yil: int, ay: int, ara_yollari: dict | None = None) -> dict:
     S, dis = model_alt_oku(model_alt)
-    raws = {rol: konum.oku(p) for rol, p in raw_yollari.items()}
-    der = Derleyici(S, dis)
+    raws = {rol: konum.oku(p) for rol, p in raw_yollari.items() if p}
+    aralar = {rol: model_alt_oku(p) for rol, p in (ara_yollari or {}).items() if p}
+    der = Derleyici(S, dis, aralar)
     hedefler = []
     for sayfa in SAYFALAR:
         col = ay_kolonu(S, sayfa, yil, ay)
@@ -309,12 +378,20 @@ def ogren(model_alt, raw_yollari: dict, yil: int, ay: int) -> dict:
                 continue
             der.kapanis(sayfa, cell)
             hedefler.append((sayfa, cell))
-    # ara dosya yaprakları
+    g = lambda x: konum.genellestir(x, yil, ay)
+
+    def etiket_loc(rr, s2, r2, c2, why, ek):
+        sp = raws[rr][s2]
+        se, ke = sp.etiket(r2, c2)
+        return {"rol": rr, "sayfa": g(s2), "satir": [g(x) for x in se], "kolon": [g(x) for x in ke],
+                "sira": sp.sira(r2, c2), "yol": why, **ek}
+
+    # 1) Model Alt önbelleğiyle bağlanacak yapraklar (ara dosya verilmediyse)
+    onb_yap = {lc: y for lc, y in der.yaprak.items() if y[0] == "onbellek"}
     yaprak_bilgi = {}
-    for lc, (ext, sh, cell) in der.yaprak.items():
+    for lc, (_t, ext, sh, cell) in onb_yap.items():
         ad, onb = dis.get(ext, ("?", {}))
-        rol = kitap_rolu(ad)
-        yaprak_bilgi[lc] = (rol, sh, cell, onb.get((sh, cell)))
+        yaprak_bilgi[lc] = (kitap_rolu(ad), sh, cell, onb.get((sh, cell)))
     bag = Baglayici(raws)
     kural = bag.kural_ogren([x for x in yaprak_bilgi.values() if x[0]])
     loc, neden = {}, collections.Counter()
@@ -326,13 +403,28 @@ def ogren(model_alt, raw_yollari: dict, yil: int, ay: int) -> dict:
         if hit is None:
             loc[lc] = {"cozulemedi": why, "ara": [rol, sh, cell]}
             continue
-        rr, s2, r2, c2 = hit
-        sp = raws[rr][s2]
-        se, ke = sp.etiket(r2, c2)
-        loc[lc] = {"rol": rr, "sayfa": konum.genellestir(s2, yil, ay),
-                   "satir": [konum.genellestir(x, yil, ay) for x in se],
-                   "kolon": [konum.genellestir(x, yil, ay) for x in ke],
-                   "sira": sp.sira(r2, c2), "yol": why, "ara": [rol, sh, cell]}
+        loc[lc] = etiket_loc(*hit, why, {"ara": [rol, sh, cell]})
+    # 2) Ara dosyanın RAW'a doğrudan bağlantısı: adres belli, etiketle yazılır
+    for lc, y in der.yaprak.items():
+        if y[0] == "raw":
+            _t, rol, sh, cell, onb = y
+            if rol not in raws or sh not in raws.get(rol, {}):
+                loc[lc] = {"cozulemedi": f"girdi_yok:{rol}", "ara": [rol, sh, cell]}
+                neden["girdi_yok"] += 1
+                continue
+            m = re.match(r"([A-Z]+)(\d+)", cell)
+            r2, c2 = int(m.group(2)), column_index_from_string(m.group(1))
+            hv = raws[rol][sh].h.get((r2, c2))
+            why = "adres" if (onb is None or _esit(hv, onb)) else "adres_deger_farkli"
+            neden[why] += 1
+            loc[lc] = etiket_loc(rol, sh, r2, c2, why, {"kaynak": [rol, sh, cell]})
+        elif y[0] == "vlookup":
+            _t, rol, sh, anahtar, kc, vc, iferror = y
+            neden["vlookup"] += 1
+            loc[lc] = {"tur": "vlookup", "rol": rol, "sayfa": g(sh), "anahtar": anahtar, "anahtar_kolon": kc,
+                       "deger_kolon": vc, "bulunmazsa_sifir": bool(iferror), "yol": "vlookup"}
+            if rol not in raws:
+                loc[lc] = {"cozulemedi": f"girdi_yok:{rol}", "ara": [rol, sh, anahtar]}
     # hedeflerin türü
     tarif_hedef, ic_gerekli, l_gerekli = [], set(), set()
     coz_hedef = collections.defaultdict(list)
@@ -375,7 +467,7 @@ def ogren(model_alt, raw_yollari: dict, yil: int, ay: int) -> dict:
         "ic": ic,
         "yapraklar": {k: loc[k] for k in sorted(l_gerekli, key=lambda x: (len(x), x)) if k in loc},
         "ozet": {"hedef_turu": dict(tur_say), "yaprak_baglama": dict(neden)},
-        "cozulemeyen": [{"ara": loc[x]["ara"], "neden": loc[x]["cozulemedi"], "hedefler": sorted(set(h))}
+        "cozulemeyen": [{"ara": loc[x].get("ara"), "neden": loc[x]["cozulemedi"], "hedefler": sorted(set(h))}
                         for x, h in sorted(coz_hedef.items())],
     }
 
@@ -387,12 +479,18 @@ def main(argv=None):
     ap.add_argument("--hammadde-raw", required=True)
     ap.add_argument("--uretim-raw", required=True)
     ap.add_argument("--gaz", required=True)
+    ap.add_argument("--forecast-aylik-raw", help="aylık n+m Forecast RAW (isteğe bağlı)")
+    ap.add_argument("--star-model", help="STAR Financial Model .xlsb (isteğe bağlı)")
+    ap.add_argument("--ara-forecast", help="Forecast ara dosyası (Satış ve Ticari Bütçe); öğrenmede zinciri izlemek için")
+    ap.add_argument("--ara-hammadde", help="Hammadde planı ara dosyası")
+    ap.add_argument("--ara-uretim", help="Üretim planı ara dosyası")
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--month", type=int, required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     t = ogren(a.model_alt, {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw,
-                            "gaz": a.gaz}, a.year, a.month)
+                            "gaz": a.gaz, "forecast_aylik": a.forecast_aylik_raw, "star": a.star_model},
+              a.year, a.month, {"forecast": a.ara_forecast, "hammadde": a.ara_hammadde, "uretim": a.ara_uretim})
     ozet = t.pop("ozet")                 # sayımlar tarife yazılmaz (tarif rakamsız durur)
     Path(a.out).write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
     print("hedef türü:", ozet["hedef_turu"])

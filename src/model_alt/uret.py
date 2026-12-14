@@ -22,18 +22,49 @@ def _hucre(t: dict) -> tuple[str, int]:
     return m.group(1), int(m.group(2))
 
 
+def _vlookup(sp, y):
+    """Excel VLOOKUP(...,0) gibi: anahtar kolonunda ilk eşleşen satırın değer kolonu (büyük/küçük harf duyarsız)."""
+    from openpyxl.utils import column_index_from_string as ci
+    kc, vc = ci(y["anahtar_kolon"]), ci(y["deger_kolon"])
+    def tr_ust(x):
+        return str(x).strip().replace("i", "İ").replace("ı", "I").upper()
+    hedef = tr_ust(y["anahtar"])
+    for r in range(1, sp.max_satir + 1):
+        a = sp.h.get((r, kc))
+        if a is not None and tr_ust(a) == hedef:
+            v = sp.h.get((r, vc))
+            return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
+    return None
+
+
 def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
-    raws = {rol: konum.oku(p) for rol, p in raw_yollari.items()}
+    raws = {rol: konum.oku(p) for rol, p in raw_yollari.items() if p}
     bulgular = []
+    vlookup_eksik = []
     L = {}
     for lc, y in tarif["yapraklar"].items():
         if "cozulemedi" in y:
             continue
         sayfa = konum.doldur(y["sayfa"], yil, ay)
         kitap = raws.get(y["rol"])
-        sp = kitap.get(sayfa) if kitap else None
+        if kitap is None:
+            bulgular.append(Issue(BLOCKER, "model_alt_girdi_yok", f"tarifin istediği girdi verilmedi: {y['rol']}"))
+            continue
+        sp = kitap.get(sayfa)
         if sp is None:
             bulgular.append(Issue(BLOCKER, "model_alt_sayfa_yok", f"{y['rol']}: sayfa bulunamadı", sayfa))
+            continue
+        if y.get("tur") == "vlookup":
+            v = _vlookup(sp, y)
+            if v is None:
+                if y.get("bulunmazsa_sifir"):
+                    vlookup_eksik.append(y["anahtar"])
+                    v = 0.0
+                else:
+                    bulgular.append(Issue(BLOCKER, "model_alt_anahtar_yok", f"{y['rol']}: anahtar bulunamadı",
+                                          f"{sayfa} | {y['anahtar']}"))
+                    continue
+            L[lc] = (None, v)
             continue
         se = tuple(konum.doldur(x, yil, ay) for x in y["satir"])
         ke = tuple(konum.doldur(x, yil, ay) for x in y["kolon"])
@@ -44,6 +75,9 @@ def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
             continue
         v = sp.h.get(rc)
         L[lc] = (None, v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0)
+    if vlookup_eksik:
+        bulgular.append(Issue(INFO, "model_alt_anahtar_bulunmadi",
+                              f"{len(set(vlookup_eksik))} ürün adı RAW'da yok; ara dosyadaki gibi sıfır alındı"))
     S = {"L": L}
     for k, f in tarif["ic"].items():
         sh, cell = k.split("!", 1)
@@ -174,6 +208,8 @@ def main(argv=None):
     ap.add_argument("--hammadde-raw", required=True)
     ap.add_argument("--uretim-raw", required=True)
     ap.add_argument("--gaz", required=True)
+    ap.add_argument("--forecast-aylik-raw", help="aylık n+m Forecast RAW (tarif isterse)")
+    ap.add_argument("--star-model", help="STAR Financial Model .xlsb (tarif isterse)")
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--month", type=int, required=True)
     ap.add_argument("--karsilastir", help="örnek Model Alt (.xlsx): üretilen değerler bununla kıyaslanır")
@@ -182,7 +218,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     tarif = json.load(open(a.tarif, encoding="utf-8"))
     out, bul = uret(tarif, {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw,
-                            "gaz": a.gaz}, a.year, a.month)
+                            "gaz": a.gaz, "forecast_aylik": a.forecast_aylik_raw, "star": a.star_model},
+                    a.year, a.month)
     print(f"üretilen hedef: {len(out)}; bulgular: " + ", ".join(f"{k} {v}" for k, v in
           collections.Counter(b.severity for b in bul).items()))
     for b in bul[:20]:

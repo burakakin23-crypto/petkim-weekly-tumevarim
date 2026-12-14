@@ -18,6 +18,19 @@ AY3 = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 _KOD = re.compile(r"^[A-Z]?\d+$")
 BASLIK_SATIR = 8          # kolon etiketi en çok bu kadar üst satırdan okunur
+_YIL_PAYI = 50            # başlıktaki sayı, bugünden en çok bu kadar yıl uzak bir tarihse tarih sayılır
+
+
+def _seri_tarih(v):
+    """xlsb başlığındaki tarih seri numarası → datetime; tarih değilse None."""
+    if not (isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer() and v > 0):
+        return None
+    from openpyxl.utils.datetime import from_excel
+    try:
+        d = from_excel(v)
+    except (ValueError, OverflowError):
+        return None
+    return d if abs(d.year - dt.date.today().year) <= _YIL_PAYI else None
 
 
 def _metin(v) -> str | None:
@@ -27,8 +40,18 @@ def _metin(v) -> str | None:
         return v.strftime("%Y-%m")
     if isinstance(v, str):
         s = " ".join(v.replace("\xa0", " ").split())
+        if re.fullmatch(r"0x[0-9a-fA-F]+|#[A-Z/0!?]+", s):      # Excel hata değeri metin olarak gelmiş
+            return None
         return s or None
     return None
+
+
+def _baslik_metni(v) -> str | None:
+    """Başlık hücresi: metin, tarih ya da tarih seri numarası (xlsb tarihleri sayı olarak gelir)."""
+    d = _seri_tarih(v)
+    if d is not None:
+        return d.strftime("%Y-%m")
+    return _metin(v)
 
 
 def belirtecler(yil: int, ay: int) -> list[tuple[str, str]]:
@@ -106,7 +129,13 @@ class Sayfa:
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     say[r] = say.get(r, 0) + 1
             ilk = min((r for r, n in say.items() if n >= 3), default=BASLIK_SATIR + 1)
-            self._bs = min(ilk - 1, BASLIK_SATIR)
+            # model biçimli sayfalarda (dönem başı/sonu tarih satırları) başlık tarih satırına kadar uzar
+            tarih = {}
+            for (r, _c), v in self.h.items():
+                if r <= BASLIK_SATIR and (isinstance(v, dt.datetime) or _seri_tarih(v) is not None):
+                    tarih[r] = tarih.get(r, 0) + 1
+            son_tarih = max((r for r, n in tarih.items() if n >= 3), default=0)
+            self._bs = min(max(ilk - 1, son_tarih), BASLIK_SATIR)
         return self._bs
 
     def kolon_etiketi(self, r: int, c: int) -> tuple:
@@ -116,12 +145,12 @@ class Sayfa:
             out = []
             for rr in range(1, son + 1):
                 v0 = self.h.get((rr, c))
-                t = _metin(v0)
+                t = _baslik_metni(v0)
                 if v0 is None:                      # birleştirilmiş başlık: soldaki son dolu hücre
                     for j in range(c - 1, 0, -1):
                         v = self.h.get((rr, j))
                         if v is not None:
-                            t = _metin(v)
+                            t = _baslik_metni(v)
                             break
                 if t is not None:
                     out.append(t)
@@ -175,8 +204,23 @@ class Sayfa:
         return aday.index((r, c)) if (r, c) in aday else 0
 
 
-def oku(path, data_only: bool = True) -> dict:
-    """Çalışma kitabını {sayfa: Sayfa} olarak okur (değerler)."""
+def oku(path, data_only: bool = True, sayfalar=None) -> dict:
+    """Çalışma kitabını {sayfa: Sayfa} olarak okur (değerler). .xlsb de okunur (pyxlsb)."""
+    if str(path).lower().endswith(".xlsb"):
+        from pyxlsb import open_workbook
+        out = {}
+        with open_workbook(str(path)) as wb:
+            for sname in wb.sheets:
+                if sayfalar is not None and sname not in sayfalar:
+                    continue
+                h = {}
+                with wb.get_sheet(sname) as sh:
+                    for row in sh.rows(sparse=True):
+                        for c in row:
+                            if c.v is not None and c.v != "":
+                                h[(c.r + 1, c.c + 1)] = c.v
+                out[sname] = Sayfa(h)
+        return out
     import openpyxl
     wb = openpyxl.load_workbook(path, data_only=data_only, read_only=True)
     out = {}
