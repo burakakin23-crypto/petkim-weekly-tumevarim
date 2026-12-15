@@ -85,3 +85,12 @@ def test_star_pay_net_kardan(monkeypatch):
     s["M-TDP"]["V50"] = ("=[26]2026B_2026F!$AX$32*1000000*0.12", 0.0)
     assert star_pay.uygula(s, "m.xlsx", "V", 2030, 3, star)[0].code == "star_pay_birim"
     assert star_pay.uygula(s, "m.xlsx", "V", 2030, 3, None)[0].code == "star_pay_girdi_yok"
+
+
+def test_pl_xlsx_ve_paket(tmp_path):
+    import zipfile
+    from src.kalip import kos
+    kos.pl_xlsx([{"row": 5, "label": "EBITDA", "value": 1.0}], tmp_path / "PL.xlsx", 2030, 3)
+    (tmp_path / "pano.html").write_text("<html></html>")
+    zp = kos.paketle(tmp_path)
+    assert sorted(zipfile.ZipFile(zp).namelist()) == ["PL.xlsx", "pano.html"]

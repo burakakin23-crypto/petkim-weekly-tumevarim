@@ -18,7 +18,7 @@ from . import ay_cevir, model_hazirla, star_pay
 
 
 def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: list, ek_girdiler: list, klasor,
-             log=print, hazir_xlsx=None, star_sonuc=None):
+             log=print, hazir_xlsx=None, star_sonuc=None, surum=None):
     klasor = Path(klasor)
     klasor.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
@@ -50,11 +50,56 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
                               + ay_cevir.uygula(s, aylik_model, yil, ay, raporlar)
                               + (star_pay.uygula(s, aylik_model, ay_kol, yil, ay, star_s) if ay_kol else []))
     sonuc["issues"] = bul + sonuc.get("issues", [])
+    if sonuc.get("hesapci") is not None:                 # pano: STAR iskeleti, modelin kendi başlıklarıyla
+        from ..outputs import pano_motor
+        girdiler = [{"ad": Path(p).name} for p in [*filter(None, raw.values()), *stok_raporlari, *ek_girdiler,
+                                                   *([star_sonuc] if star_sonuc else [])]]
+        yol, hata = pano_motor.uret(sonuc, yil, ay, surum or klasor.name, klasor, issues=sonuc["issues"],
+                                    girdiler=girdiler)
+        if yol is None:
+            from ..common import WARNING, Issue
+            sonuc["issues"].append(Issue(WARNING, "pano_uretilmedi", f"Pano üretilmedi: {hata}"))
+        else:
+            log(f"yazıldı: {yol}")
+    pl_xlsx(sonuc.get("lines", []), klasor / "PL.xlsx", yil, ay)
     (klasor / "pl.json").write_text(json.dumps(sonuc.get("lines", []), ensure_ascii=False, default=str), encoding="utf-8")
     (klasor / "bulgular.json").write_text(json.dumps([vars(i) for i in sonuc["issues"]], ensure_ascii=False,
                                                      default=str, indent=1), encoding="utf-8")
+    paket = paketle(klasor)
+    log(f"yazıldı: {paket}")
     log(f"bitti: {time.time() - t0:.0f} sn")
     return sonuc
+
+
+def pl_xlsx(lines: list, yol, yil, ay):
+    """Koşu ayının P&L satırları (modelin kendi etiketleriyle, USD)."""
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "P&L"
+    ws.append(["Satır", "Kalem", f"{yil}-{ay:02d} (USD)"])
+    for l in lines:
+        ws.append([l.get("row"), l.get("label"), l.get("value")])
+    ws.column_dimensions["B"].width = 48
+    ws.column_dimensions["C"].width = 18
+    for c in ws["C"][1:]:
+        c.number_format = "#,##0;(#,##0)"
+    wb.save(yol)
+
+
+PAKET_DOSYALARI = ("pano.html", "PL.xlsx", "Model Alt (uretilen).xlsx", "bulgular.json", "ozet.json")
+
+
+def paketle(klasor) -> Path:
+    """Koşu çıktılarını tek zip'e koyar (_runs/ altında kalır, repoya girmez)."""
+    import zipfile
+    klasor = Path(klasor)
+    zp = klasor / f"{klasor.name}.zip"
+    with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
+        for ad in PAKET_DOSYALARI:
+            if (klasor / ad).exists():
+                z.write(klasor / ad, ad)
+    return zp
 
 
 def main(argv=None):
@@ -70,11 +115,12 @@ def main(argv=None):
     ap.add_argument("--stok-raporu", action="append", default=[])
     ap.add_argument("--girdi", action="append", default=[], help="motora verilecek ek girdi dosyası")
     ap.add_argument("--klasor", required=True)
+    ap.add_argument("--version", help="periyot ve versiyon (pano etiketi)")
     a = ap.parse_args(argv)
     raw = {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw, "gaz": a.gaz,
            "forecast_aylik": a.forecast_aylik_raw, "star": a.star_model}
     s = calistir(a.aylik_model, a.year, a.month, a.tarif, raw, a.stok_raporu, a.girdi, a.klasor,
-                 log=lambda m: print(m, flush=True), hazir_xlsx=a.hazir_xlsx, star_sonuc=a.star_sonuc)
+                 log=lambda m: print(m, flush=True), hazir_xlsx=a.hazir_xlsx, star_sonuc=a.star_sonuc, surum=a.version)
     for i in s["issues"]:
         print(f"{i.severity:8} {i.code}: {i.message}" + (f" [{i.location[:300]}]" if getattr(i, 'location', None) else ""))
     print("P&L satırı:", len(s.get("lines", [])))

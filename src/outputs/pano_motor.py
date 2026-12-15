@@ -360,6 +360,20 @@ def render(veri: dict, kosular: list[dict]) -> str:
         "/*VERI*/null", json.dumps(paket, ensure_ascii=False, default=lambda o: None).replace("</", "<\\/"))
 
 
+def _etiket_onbellegi_yenile(h, sayfalar: dict, kolonlar: str = "ABCDE") -> None:
+    """Etiket kolonlarındaki formül hücrelerinin önbelleğini hesaplanan değerle yeniler.
+    (.xlsb çevirisinden gelen kopyada etiket önbellekleri bozuk olabiliyor; pano etiketleri önbellekten okur.)"""
+    for sh, cells in sayfalar.items():
+        for ref, (f, v) in list(cells.items()):
+            if isinstance(f, str) and f.startswith("=") and ref[0] in kolonlar and not ref[1].isalpha():
+                try:
+                    yeni = h.cell(sh, ref)
+                except Exception:
+                    continue
+                if isinstance(yeni, str) and yeni != v:
+                    cells[ref] = (f, yeni)
+
+
 def uret(ma: dict, year: int, month: int, version: str, klasor, issues=None, kopru: dict | None = None,
          girdiler: list[dict] | None = None, birim: float = 1e6,
          onceki_panolar: list | None = None) -> tuple[Path | None, str | None]:
@@ -371,6 +385,7 @@ def uret(ma: dict, year: int, month: int, version: str, klasor, issues=None, kop
         return None, "Motor A hesap sonucu yok"
     cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
     tum = ma.get("issues", []) if issues is None else issues
+    _etiket_onbellegi_yenile(ma["hesapci"], ma["sayfalar"])
     data, hata = py_motor.buyuk_yiginda(
         lambda: build_data(ma["hesapci"], ma["sayfalar"], ma["kolon"], year, month, tum, cfg))
     if hata is not None or data is None:
