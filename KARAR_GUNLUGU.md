@@ -605,3 +605,13 @@ Kullanıcı isteği: "başla koşuya devam" (haftalık model ve Financial Result
 - **Ekip görüşü, özkaynak payı (15.12.2026):** ekip (bütçe) STAR konsolide dosyasının girdi olmaması gerektiğini, özkaynak payının oradan alınmaması gerektiğini söyledi; doğru kaynağı toplantıda söyleyecek. Sistem değişiklik isteği 18'de zaten konsolide dosyayı kullanmıyor (STAR Financial Results net kârı × modeldeki pay, manuel Financial Results formülündeki gibi). Bu kaynak ekip teyidine bağlandı; #128 teyit sorusu olarak yeniden açıldı. Teyit gelene kadar değişiklik isteği 18 birleştirilmez (kullanıcı ayrıca onaylamadıkça).
 - **STAR özkaynak payı kuralı (#128 kapandı, 15.12.2026):** kullanıcı teyidi. Özkaynak payı = koşu periyodunun en güncel haftalık STAR Financial Results dosyasındaki koşu ayı net kârı × 0,12. Periyot koşuyla aynı olur: ör. 4+27 koşusunda STAR'ın 4+27 Financial Results'ı, Aralık 0+31 v2'de STAR 0+31 v2 Financial Results'ı. STAR konsolide dosyası girdi değildir. *Gerekçe:* kullanıcı cevabı; ekip görüşüyle uyumlu. Kod: değişiklik isteği 18 (kullanıcı onayı bekliyor).
 
+
+## Aralık 4+27 koşusu (15.12.2026)
+
+Kullanıcı isteği: "koşuyu başlat; manuel sonuçları sonra paylaşacağım." Girdiler: haftalık Cost Model RAW (50. hafta), Hammadde Alım Planı ve Üretim Planı RAW'ları, Gas Power Prices 10+2, Kasım IFRS stok raporları, STAR Financial Model ve Financial Results (4+27), 10+2 Upside Downside, aylık 10+2 model ve Financial Results; kıyas için önceki haftanın panosu (0+31 v2). Rakam yazılmaz; sonuçlar sohbette.
+
+- **Yol:** aylık kalıpla modelsiz koşu (değişiklik isteği 17 yolu); STAR özkaynak payı 4+27 STAR Financial Results'tan (değişiklik isteği 18 kodu; birleşmedi). Upside Downside ve aylık Financial Results bu koşuda kullanılmadı (result köprüsü kurulmadı).
+- **Intake:** zorunlu rol listesi eski (Forecast Planned ve Model Alt istiyor); 12 ve 14 Aralık kararlarıyla bu ikisi artık girdi değil. Liste güncellenmedi; kullanıcıya bildirildi.
+- **RAW başlıkları değişti:** yeni haftanın Üretim Planı, Hammadde Alım Planı ve Gas Power dosyalarında başlıklar ve bazı ürün adları değişmiş; Model Alt okuyucusu durdu. Okuyucuya kayıtlı adres yedeği eklendi (değişiklik isteği 19, kullanıcı onayı bekliyor). Ürün adı değişen on üç hedef öneri olarak okundu; eşleme kullanıcı onayı bekliyor.
+- **Dosya adı:** yüklemede stok raporlarının adındaki kesme işareti kaybolmuştu; raporlar özgün ad kalıbıyla kopyalandı (içerik değişmedi).
+- **Periyot adı:** dosya adları 4+27 diyor; dönem kuralına göre 4+27 haftası Planned'ın yerine geçer. Koşu "4+27" etiketiyle yapıldı; adlandırma kullanıcıya soruldu.
