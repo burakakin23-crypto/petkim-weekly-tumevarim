@@ -101,13 +101,18 @@ def test_ithal_etilen_katsayisi_kurali():
     s = {"M-Op Inputs": {
             "D10": (None, "LDPE"), "F10": (None, "Products"), "V10": ("='[5]M-Op Inputs'!V10", None),
             "D20": (None, "Ethylene"), "F20": (None, "Products"), "V20": ("='[5]M-Op Inputs'!V20", None),
-            "D21": (None, "Imported Ethylene"), "F21": (None, "Raw Materials"), "V21": ("=1-V20", None)},
+            "D21": (None, "Imported Ethylene"), "F21": (None, "Raw Materials"), "V21": ("=1-V20", None),
+            # başka tesis: ithal etilen satırı var ama ana ürün farklı – dokunulmaz
+            "D30": (None, "LDPE-T"), "F30": (None, "Products"),
+            "D40": (None, "Ethylene"), "F40": (None, "Products"), "V40": ("='[5]M-Op Inputs'!V40", None),
+            "D41": (None, "Imported Ethylene"), "F41": (None, "Raw Materials"), "V41": ("=1-V40", None)},
          "M-Purchases": {"D7": (None, "Imported Ethylene"), "V7": ("='[5]M-Purchases'!V7", None),
                          "D9": ("=D7", "Imported Ethylene")}}
     b = ay_cevir.ithal_etilen_katsayisi(s, "V")
     assert [i.code for i in b] == ["kalip_ithal_etilen"] and b[0].severity == "Info"
     assert s["M-Op Inputs"]["V21"][0] == "=IFERROR('M-Purchases'!V7/V10,0)"
     assert s["M-Op Inputs"]["V20"][0] == "='[5]M-Op Inputs'!V20-V21"
+    assert s["M-Op Inputs"]["V41"][0] == "=1-V40"
     ay_cevir.ithal_etilen_katsayisi(s, "V")                      # ikinci kez uygulanınca yinelenmez
     assert s["M-Op Inputs"]["V20"][0] == "='[5]M-Op Inputs'!V20-V21"
 

@@ -231,7 +231,7 @@ def stok_baglantilari(sayfalar: dict, model_xlsx, raporlar: dict) -> list[Issue]
 
 
 ITHAL_ETILEN = {"sayfa": "M-Op Inputs", "alim_sayfasi": "M-Purchases", "ithal": "Imported Ethylene",
-                "kendi": "Ethylene", "grup": "Raw Materials", "urun_grubu": "Products"}
+                "kendi": "Ethylene", "grup": "Raw Materials", "urun_grubu": "Products", "ana_urun": "LDPE"}
 
 
 def _satir(ref: str) -> int:
@@ -241,23 +241,26 @@ def _satir(ref: str) -> int:
 def ithal_etilen_katsayisi(sayfalar: dict, kolon: str | None, c: dict = ITHAL_ETILEN) -> list[Issue]:
     """İthal etilen tüketim katsayısı (kullanıcı kararı 15.12.2026; açık soru #122'yi kapatır).
 
-    İthal etilen üretime gönderilmek için alınır: katsayı = koşu ayının ithal etilen alım miktarı / o tesisin ana
-    ürün üretimi. Tesisin kendi etilen katsayısı = Model Alt'ın toplam etilen katsayısı − ithal katsayı (manuel
+    İthal etilen üretime gönderilmek için alınır ve AYPE (LDPE) tesisinde tüketilir: katsayı = koşu ayının ithal
+    etilen alım miktarı / tesisin ana ürün üretimi. Tesisin kendi etilen katsayısı = Model Alt'ın toplam etilen katsayısı − ithal katsayı (manuel
     modeldeki formül). Satırlar adresle değil modelin kendi etiketleriyle bulunur."""
     if not kolon:
         return [Issue(WARNING, "kalip_ithal_etilen", "koşu ayı kolonu bilinmiyor; ithal etilen katsayısı kuralı uygulanmadı")]
     op, al = sayfalar.get(c["sayfa"], {}), sayfalar.get(c["alim_sayfasi"], {})
     etiket = lambda cells, col, r: cells.get(f"{col}{r}", (None, None))[1]
-    ithal = sorted(_satir(ref) for ref, (_f, v) in op.items() if ref.startswith("D") and ref[1:].isdigit()
-                   and v == c["ithal"] and etiket(op, "F", _satir(ref)) == c["grup"])
+    urun_satiri = lambda r: next((x for x in range(r - 2, max(r - 80, 0), -1) if etiket(op, "F", x) == c["urun_grubu"]), None)
+    # ithal etilen satırı birkaç tesiste vardır; kural, ana ürünü `ana_urun` olan tesise uygulanır
+    ithal = sorted(r for r in (_satir(ref) for ref, (_f, v) in op.items() if ref.startswith("D") and ref[1:].isdigit()
+                               and v == c["ithal"] and etiket(op, "F", _satir(ref)) == c["grup"])
+                   if urun_satiri(r) is not None and etiket(op, "D", urun_satiri(r)) == c["ana_urun"])
     alim = sorted(_satir(ref) for ref, (_f, v) in al.items() if ref.startswith("D") and ref[1:].isdigit() and v == c["ithal"])
     if len(ithal) != 1 or not alim:
         return [Issue(WARNING, "kalip_ithal_etilen", "ithal etilen satırı modelde tek değil ya da alım satırı yok; kural uygulanmadı")]
     r = ithal[0]
     kendi = r - 1
-    uretim = next((x for x in range(kendi - 1, max(r - 80, 0), -1) if etiket(op, "F", x) == c["urun_grubu"]), None)
+    uretim = urun_satiri(r)
     f_kendi = op.get(f"{kolon}{kendi}", (None, None))[0]
-    if etiket(op, "D", kendi) != c["kendi"] or uretim is None or not (isinstance(f_kendi, str) and "[" in f_kendi):
+    if etiket(op, "D", kendi) != c["kendi"] or not (isinstance(f_kendi, str) and "[" in f_kendi):
         return [Issue(WARNING, "kalip_ithal_etilen", "ithal etilen satırının çevresi beklenen yapıda değil; kural uygulanmadı",
                       f"{c['sayfa']}!{kolon}{r}")]
     eski = f_kendi if f"{kolon}{r}" not in f_kendi else f_kendi.rsplit("-", 1)[0]     # önceden uygulanmışsa yinelenmez
