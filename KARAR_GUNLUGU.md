@@ -623,3 +623,18 @@ Kullanıcı isteği: "koşuyu başlat; manuel sonuçları sonra paylaşacağım.
   5. açılış stoğu (Inv Inputs): #129 formülleri ve iki yeni elle ekleme (#132);
   6. tesislere yayılmış küçük bir kalan; kaynağı henüz bulunamadı.
   Manuel model kendi girdileriyle yeniden hesaplandığında kayıtlı P&L'ini veriyor (iç tutarlı). Nafta fiyatları bu hafta ana kuralla hemen hemen aynı (fark ihmal edilebilir). Üretim Planı RAW'ında ağır nafta + reformat günlük toplamını veren iki terimli formül artık ay sayfasında değil "Plan" sayfasında.
+
+## Kıyas düzeyi, ara dosyalar ve stok kontrolü (15.12.2026)
+
+Kullanıcı talimatları (bu projenin sohbeti). *Gerekçe (hepsi için):* kullanıcı talimatı.
+
+- **Kıyas Financial Results düzeyinde yapılır.** Manuel ekiple P&L kıyası model satırlarıyla değil Financial Results satırlarıyla verilir; Upside/Downside ve personel dağıtımı düzeltmeleri result'ta olduğu için. Bizim result satırlarımız: kendi model satırlarımız + manuel Financial Results'ın satır formüllerindeki öteki terimler (Upside Downside girdi dosyası, personel dağıtımı, STAR Financial Results). Bu terimlerin hepsi gönderilen girdilerdeki değerlerle aynı çıktı.
+- **Ara dosyalar çıktıdır.** Forecast, Hammadde Planı ve Üretim Planı ara çalışmaları ile Model Alt girdi olarak verilmez; Claude üretir ve her koşunun sonunda çıktı olarak verir. Manuel ekibin dosyalarıyla fark çıkarsa kimde hata olduğuna bakılır ve mutlaka sorulur. Üç ara dosya bugün dosya olarak üretilmiyor; biçimi soruldu (#135).
+- **Stok kontrolü.** M-Inv sayfasında forecast döneminde kapanış stoğu eksiye dönmemeli; dönen kalem her koşuda bildirilir (açılış stoğu, üretim ve satış planı birlikte). Kod: değişiklik isteği 20 (`stok-kontrolu`), kullanıcı onayı bekliyor. Eksi çıkınca ne yapılacağı ve kapsam (yalnız koşu ayı mı) soruldu (#133).
+
+Yapılanlar (rakamsız; rakamlar sohbette):
+- **Manuel 4+27 ile tam mutabakat.** Manuel modelle bütün farklar bulundu; hepsi bizim koşuya yazıldığında P&L satırları manuel modelle aynı çıkıyor (STAR özkaynak payının model içi kaynağı dışında; result düzeyinde o da aynı). Result düzeyinde fark yalnız satış maliyetinde. Kalemler: aromatik tesisinde ağır nafta ve reformat tüketimi (#130); AYPE'de ithal etilen katsayısı (#122); açılış stoğu formülleri (#129) ve elle eklemeler (#132); elle fuel gas alımı (#131); kostik alım fiyatı (#134); nafta fiyatında çok küçük bir fark (dışarıdan alım miktarının kaynağı, #127).
+- **Bizim hatamız bulundu ve düzeltildi:** modelde "Model Alt bağlantısı + sabit" biçimindeki hücrede (demineralize su üretimi) üretilen Model Alt'ın değeri boş kalıyordu; model yalnız sabiti okuyordu. Eksi stok kontrolü bu kalemi yakaladı. Düzeltme değişiklik isteği 19'a eklendi (kullanıcı onayı bekliyor); koşu düzeltmeyle yeniden yapıldı (run2). Önceki haftanın "küçük kalan fark" kalemi de büyük olasılıkla buydu.
+- **Ara dosyaların kontrolü:** manuel ara dosyaların RAW bağlantı önbellekleri gönderilen RAW'larla birebir aynı (ekip aynı RAW'larla çalışmış). Üretilen Model Alt, manuel Model Alt'la koşu ayı kolonunda dört hücre dışında aynı: ağır nafta ve reformat tüketim katsayıları (Üretim ara dosyasında elle yazılmış iki günlük değer × ayın gün sayısı; RAW'ın "Plan" sayfasındaki formülün terimleri) ve hafif ile ağır nafta fiyatı. Forecast ara dosyasında koşu ayı kolonlarında elle değer yok.
+- **Inv Inputs kıyası:** sayısal hücrelerin altısı dışında hepsi aynı. Farklar: üç elle değer (VCM ve C5 karışımına ekleme, kostik miktarı) ve üç birim maliyet formülü (#129: AYPE ve PP'de yarımamul satırlarında miktar × miktar; LPG'de birim maliyet yerine miktar).
+- **Eksi stok bulgusu (run2):** bizim koşuda üç kalemin kapanış stoğu eksi; üçü de manuel ekibin elle müdahale ettiği kalemler. Manuel modelde eksi kalem yok.
