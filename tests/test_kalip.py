@@ -68,3 +68,20 @@ def test_karma_formul_rolle_cevrilir(monkeypatch):
     ay_cevir.stok_baglantilari({"Inv Inputs": inv}, "m.xlsx", {"Mamul Stok Envanter Raporu Kasım'26.xlsx": rapor})
     assert inv["F5"][0] == "=SUM('[2]Özet - Ürün Kırılımı'!$S$4:$S$6)"
     assert inv["G5"][0] == "=('[2]Özet - Ürün Kırılımı'!$S$4*'[2]Özet - Ürün Kırılımı'!$U$4)/F5"
+
+
+def test_star_pay_net_kardan(monkeypatch):
+    import datetime as dt
+    from src.kalip import star_pay
+    monkeypatch.setattr(girdi, "dis_kitaplar", lambda _m: {26: {"hedef": "10 2 STAR Consolidated EBITDA%26Net Income.xlsx"}})
+    s = {"M-TDP": {"V50": ("=[26]2026B_2026F!$AX$32*1000000*0.12", 0.0), "U50": ("=[26]2026B_2026F!$AT$32*1000000*0.12", 0.0)}}
+    star = {"PL": {"O2": (None, dt.datetime(2030, 3, 1)), "N2": (None, dt.datetime(2030, 2, 1)),
+                   "B21": (None, "Net Profit"), "C21": (None, "USD mn"), "O21": (None, 2.5), "N21": (None, 9.0)}}
+    bul = star_pay.uygula(s, "m.xlsx", "V", 2030, 3, star)
+    assert s["M-TDP"]["V50"][0] == "=2.5*1000000*0.12" and s["M-TDP"]["U50"][0].startswith("=[26]")
+    assert bul[0].code == "star_pay"
+    # birim farklıysa Blocker; dosya yoksa uyarı
+    star["PL"]["C21"] = (None, "USD")
+    s["M-TDP"]["V50"] = ("=[26]2026B_2026F!$AX$32*1000000*0.12", 0.0)
+    assert star_pay.uygula(s, "m.xlsx", "V", 2030, 3, star)[0].code == "star_pay_birim"
+    assert star_pay.uygula(s, "m.xlsx", "V", 2030, 3, None)[0].code == "star_pay_girdi_yok"
