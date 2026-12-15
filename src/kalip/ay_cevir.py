@@ -230,5 +230,56 @@ def stok_baglantilari(sayfalar: dict, model_xlsx, raporlar: dict) -> list[Issue]
     return bul
 
 
-def uygula(sayfalar: dict, model_xlsx, yil: int, ay: int, raporlar: dict) -> list[Issue]:
-    return forecast_baslangici(sayfalar, yil, ay) + stok_baglantilari(sayfalar, model_xlsx, raporlar)
+ITHAL_ETILEN = {"sayfa": "M-Op Inputs", "alim_sayfasi": "M-Purchases", "ithal": "Imported Ethylene",
+                "kendi": "Ethylene", "grup": "Raw Materials", "urun_grubu": "Products"}
+
+
+def _satir(ref: str) -> int:
+    return int(re.sub(r"\D", "", ref))
+
+
+def ithal_etilen_katsayisi(sayfalar: dict, kolon: str | None, c: dict = ITHAL_ETILEN) -> list[Issue]:
+    """İthal etilen tüketim katsayısı (kullanıcı kararı 15.12.2026; açık soru #122'yi kapatır).
+
+    İthal etilen üretime gönderilmek için alınır: katsayı = koşu ayının ithal etilen alım miktarı / o tesisin ana
+    ürün üretimi. Tesisin kendi etilen katsayısı = Model Alt'ın toplam etilen katsayısı − ithal katsayı (manuel
+    modeldeki formül). Satırlar adresle değil modelin kendi etiketleriyle bulunur."""
+    if not kolon:
+        return [Issue(WARNING, "kalip_ithal_etilen", "koşu ayı kolonu bilinmiyor; ithal etilen katsayısı kuralı uygulanmadı")]
+    op, al = sayfalar.get(c["sayfa"], {}), sayfalar.get(c["alim_sayfasi"], {})
+    etiket = lambda cells, col, r: cells.get(f"{col}{r}", (None, None))[1]
+    ithal = sorted(_satir(ref) for ref, (_f, v) in op.items() if ref.startswith("D") and ref[1:].isdigit()
+                   and v == c["ithal"] and etiket(op, "F", _satir(ref)) == c["grup"])
+    alim = sorted(_satir(ref) for ref, (_f, v) in al.items() if ref.startswith("D") and ref[1:].isdigit() and v == c["ithal"])
+    if len(ithal) != 1 or not alim:
+        return [Issue(WARNING, "kalip_ithal_etilen", "ithal etilen satırı modelde tek değil ya da alım satırı yok; kural uygulanmadı")]
+    r = ithal[0]
+    kendi = r - 1
+    uretim = next((x for x in range(kendi - 1, max(r - 80, 0), -1) if etiket(op, "F", x) == c["urun_grubu"]), None)
+    f_kendi = op.get(f"{kolon}{kendi}", (None, None))[0]
+    if etiket(op, "D", kendi) != c["kendi"] or uretim is None or not (isinstance(f_kendi, str) and "[" in f_kendi):
+        return [Issue(WARNING, "kalip_ithal_etilen", "ithal etilen satırının çevresi beklenen yapıda değil; kural uygulanmadı",
+                      f"{c['sayfa']}!{kolon}{r}")]
+    eski = f_kendi if f"{kolon}{r}" not in f_kendi else f_kendi.rsplit("-", 1)[0]     # önceden uygulanmışsa yinelenmez
+    op[f"{kolon}{r}"] = (f"=IFERROR('{c['alim_sayfasi']}'!{kolon}{alim[0]}/{kolon}{uretim},0)", None)
+    op[f"{kolon}{kendi}"] = (f"{eski}-{kolon}{r}", None)
+    return [Issue(INFO, "kalip_ithal_etilen", "ithal etilen katsayısı = alım miktarı / ana ürün üretimi; kendi etilen = toplam − ithal",
+                  f"{c['sayfa']}!{kolon}{kendi}, {kolon}{r} ← {c['alim_sayfasi']}!{kolon}{alim[0]} / {kolon}{uretim}")]
+
+
+def stok_ekle(sayfalar: dict, ekler: dict) -> list[Issue]:
+    """Açılış stoğuna miktar ekler (eksi stoğu kapatmak için; kullanıcı kararı 15.12.2026).
+    ekler: {'F72': miktar, ...} – stok sayfasındaki açılış miktarı hücreleri. Formül varsa korunur, üstüne eklenir."""
+    inv = sayfalar.get(STOK_SAYFASI, {})
+    for ref, x in ekler.items():
+        f, v = inv.get(ref, (None, None))
+        if isinstance(f, str) and f.startswith("="):
+            inv[ref] = (f"=({f[1:]})+{x!r}", None)
+        else:
+            inv[ref] = (None, (v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0) + x)
+    return []
+
+
+def uygula(sayfalar: dict, model_xlsx, yil: int, ay: int, raporlar: dict, kolon: str | None = None) -> list[Issue]:
+    return (forecast_baslangici(sayfalar, yil, ay) + stok_baglantilari(sayfalar, model_xlsx, raporlar)
+            + ithal_etilen_katsayisi(sayfalar, kolon))

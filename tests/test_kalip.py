@@ -94,3 +94,66 @@ def test_pl_xlsx_ve_paket(tmp_path):
     (tmp_path / "pano.html").write_text("<html></html>")
     zp = kos.paketle(tmp_path)
     assert sorted(zipfile.ZipFile(zp).namelist()) == ["PL.xlsx", "pano.html"]
+
+
+def test_ithal_etilen_katsayisi_kurali():
+    from src.kalip import ay_cevir
+    s = {"M-Op Inputs": {
+            "D10": (None, "LDPE"), "F10": (None, "Products"), "V10": ("='[5]M-Op Inputs'!V10", None),
+            "D20": (None, "Ethylene"), "F20": (None, "Products"), "V20": ("='[5]M-Op Inputs'!V20", None),
+            "D21": (None, "Imported Ethylene"), "F21": (None, "Raw Materials"), "V21": ("=1-V20", None)},
+         "M-Purchases": {"D7": (None, "Imported Ethylene"), "V7": ("='[5]M-Purchases'!V7", None),
+                         "D9": ("=D7", "Imported Ethylene")}}
+    b = ay_cevir.ithal_etilen_katsayisi(s, "V")
+    assert [i.code for i in b] == ["kalip_ithal_etilen"] and b[0].severity == "Info"
+    assert s["M-Op Inputs"]["V21"][0] == "=IFERROR('M-Purchases'!V7/V10,0)"
+    assert s["M-Op Inputs"]["V20"][0] == "='[5]M-Op Inputs'!V20-V21"
+    ay_cevir.ithal_etilen_katsayisi(s, "V")                      # ikinci kez uygulanınca yinelenmez
+    assert s["M-Op Inputs"]["V20"][0] == "='[5]M-Op Inputs'!V20-V21"
+
+
+def test_ithal_etilen_yapi_tutmazsa_uygulanmaz():
+    from src.kalip import ay_cevir
+    s = {"M-Op Inputs": {"D21": (None, "Imported Ethylene"), "F21": (None, "Raw Materials"), "V21": ("=1-V20", None),
+                         "D20": (None, "Başka")}, "M-Purchases": {"D7": (None, "Imported Ethylene")}}
+    b = ay_cevir.ithal_etilen_katsayisi(s, "V")
+    assert b[0].severity == "Warning" and s["M-Op Inputs"]["V21"][0] == "=1-V20"
+    assert ay_cevir.ithal_etilen_katsayisi(s, None)[0].severity == "Warning"
+
+
+def test_stok_ekle_formulu_korur():
+    from src.kalip import ay_cevir
+    s = {ay_cevir.STOK_SAYFASI: {"F5": ("=[1]Özet!$C$10", None), "F6": (None, 2.0)}}
+    ay_cevir.stok_ekle(s, {"F5": 1.5, "F6": 3.0, "F7": 4.0})
+    inv = s[ay_cevir.STOK_SAYFASI]
+    assert inv["F5"][0] == "=([1]Özet!$C$10)+1.5" and inv["F6"] == (None, 5.0) and inv["F7"] == (None, 4.0)
+
+
+def test_eksi_stok_kapat_dongusu():
+    from src.common import WARNING, Issue
+    from src.kalip import ay_cevir, kos
+    ekler, cagri = {}, []
+
+    def kos_bir():
+        cagri.append(dict(ekler))
+        acik = 7.0 - ekler.get("F5", 0.0)                         # ekleme kapanışı aynı miktarda yükseltir
+        iss = [Issue(WARNING, "stok_eksi", "x", "M-Inv!V4", {"kalem": "Ürün", "kapanis": -acik, "hareket": {},
+                     "acilis_sayfa": ay_cevir.STOK_SAYFASI, "acilis_hucre": "F5",
+                     "acilis_birim_maliyeti_var": False})] if acik > 0 else []
+        iss.append(Issue(WARNING, "stok_eksi", "y", "M-Inv!V9", {"kalem": "Bağsız", "kapanis": -1.0}))   # açılış hücresi yok
+        return {"lines": [{"row": 1, "value": len(cagri)}], "issues": iss}
+
+    s = kos.eksi_stok_kapat(kos_bir, ekler, log=lambda m: None)
+    assert cagri == [{}, {"F5": 7.0}] and ekler == {"F5": 7.0}
+    kod = [i.code for i in s["issues"]]
+    assert kod == ["stok_eksi", "stok_eksi_kapatildi"]            # bağsız kalem bildirilmeye devam eder
+    k = s["issues"][-1]
+    assert k.data["kalemler"][0]["eklenen"] == 7.0 and k.data["ekleme_oncesi_pl"] == [{"row": 1, "value": 1}]
+    assert "maliyetsiz" in k.message and "7" not in k.message
+
+
+def test_eksi_yoksa_tek_kosu():
+    from src.kalip import kos
+    n = []
+    s = kos.eksi_stok_kapat(lambda: n.append(1) or {"lines": [], "issues": []}, {}, log=lambda m: None)
+    assert len(n) == 1 and s["issues"] == []

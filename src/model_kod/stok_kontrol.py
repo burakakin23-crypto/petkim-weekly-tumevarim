@@ -25,6 +25,19 @@ def _sayi(v):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+def _acilis_hucresi(cells: dict, kolon: str, kapanis_satiri: int, c: dict):
+    """Bloktaki açılış satırının okuduğu açılış miktarı hücresi: (sayfa, hücre) ya da None.
+    Açılış satırı blok başlığındaki miktar hücresini ($F<n>), o da stok giriş sayfasındaki hücreyi okur."""
+    for rr in range(kapanis_satiri, max(kapanis_satiri - BLOK_GERI, 0), -1):
+        f = cells.get(f"{kolon}{rr}", (None, None))[0]
+        m = re.search(r"(?<!!)\$F\$?(\d+)", f) if isinstance(f, str) else None
+        if m:
+            f2 = cells.get(f"F{m.group(1)}", (None, None))[0]
+            m2 = re.fullmatch(r"=\+?'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+)", f2.strip()) if isinstance(f2, str) else None
+            return (m2.group(1), m2.group(2) + m2.group(3)) if m2 else None
+    return None
+
+
 def negatif_stoklar(h, sayfalar: dict, kolon: str, cfg: dict | None = None) -> list[Issue]:
     """h: hesapçı (`h.cell(sayfa, hücre)`), sayfalar: {sayfa: {hücre: (formül, önbellek)}}, kolon: koşu ayı kolonu."""
     c = dict(VARSAYILAN, **{k: v for k, v in (cfg or {}).items() if k in VARSAYILAN})
@@ -83,6 +96,14 @@ def negatif_stoklar(h, sayfalar: dict, kolon: str, cfg: dict | None = None) -> l
                     hareket[e2] = _sayi(deger(f"{kolon}{rr}"))
                     if e2.endswith(" " + c["stok_acilis_eki"]):
                         break
-        out.append(Issue(WARNING, "stok_eksi", f"koşu ayı kapanış stoğu eksiye dönüyor: {ad}", f"{sh}!{kolon}{r}",
-                         {"kalem": ad, "kapanis": v, "hareket": dict(reversed(list(hareket.items())))}))
+        acilis = _acilis_hucresi(cells, kolon, kr, c) if m else None
+        veri = {"kalem": ad, "kapanis": v, "hareket": dict(reversed(list(hareket.items())))}
+        if acilis:
+            g = None
+            try:
+                g = _sayi(h.cell(acilis[0], "G" + acilis[1][1:]))
+            except Exception:
+                pass
+            veri.update({"acilis_sayfa": acilis[0], "acilis_hucre": acilis[1], "acilis_birim_maliyeti_var": bool(g)})
+        out.append(Issue(WARNING, "stok_eksi", f"koşu ayı kapanış stoğu eksiye dönüyor: {ad}", f"{sh}!{kolon}{r}", veri))
     return out

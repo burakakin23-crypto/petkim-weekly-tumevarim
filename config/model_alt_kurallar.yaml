@@ -14,11 +14,11 @@ hammadde§2026!AD16: "='RAW:hammadde:2026'!B18"
 hammadde§2026!AD18: "='RAW:star:M_PCase'!V91"
 hammadde§2026!AD19: "='RAW:hammadde:2026'!C18"
 #
-# Ağır nafta ve reformat tüketimi (KARAR_GUNLUGU 15.12.2026): ağır naftanın aylık tüketimi Hammadde Alım
-# Planı'ndaki ağır nafta miktarıdır; reformat, Üretim Planı'ndaki ağır nafta + reformat aylık toplamından
-# ağır nafta düşülerek bulunur. Ara dosyada elle yazılan günlük tüketimlerin yerine geçer.
-uretim§26-12!U24: "='RAW:hammadde:2026'!C5"
-uretim§26-12!U25: "=K19-'RAW:hammadde:2026'!C5"
+# Ağır nafta ve reformat tüketimi (KARAR_GUNLUGU 15.12.2026, ikinci karar; aynı günkü ilk kuralın yerine geçer):
+# aylık toplam, Üretim Planı'nın ay sayfasındaki ağır nafta + reformat toplamıdır (gerçekleşen + plan); toplam,
+# üretim planlamanın RAW'da iki terimli formül olarak verdiği günlük tüketim oranıyla ağır nafta ve reformata
+# bölünür. Formül terimi bu dosyanın sözdizimiyle yazılamadığı için kural config/model_alt_tarif_ek.json'dadır
+# (tarifin üstüne yazılır; öğrenme yeniden çalışsa da kalır).
 #
 # Büten alım miktarı (KARAR_GUNLUGU 15.12.2026): Hammadde Alım Planı'ndaki büten satırından okunur
 # (ara dosyada bu hücre boştur).

@@ -56,3 +56,20 @@ def test_sayfa_ya_da_bolum_yoksa_sessiz_gecmez():
     assert stok_kontrol.negatif_stoklar(_H({}), {}, "V")[0].code == "stok_kontrol_yapilamadi"
     s = {"M-Inv": {"D4": (None, "Ürün A EoP"), "V4": (None, 1.0)}}
     assert stok_kontrol.negatif_stoklar(_H(s), s, "V")[0].code == "stok_kontrol_yapilamadi"
+
+
+def test_acilis_hucresi_bulunur():
+    s = _model(3.0, -2.0)
+    c = s["M-Inv"]
+    c["V20"] = ("=IF(V$5='Controls'!$F$27,$F18,U24)", 1.0)
+    c["F18"] = ("='Inv Inputs'!F72", 1.0)
+    s["Inv Inputs"] = {"F72": (None, 1.0), "G72": (None, 0.0)}
+
+    class H(_H):
+        def cell(self, sh, ref):
+            if sh == "M-Inv" and ref == "V20":
+                return 1.0
+            return super().cell(sh, ref)
+    b = stok_kontrol.negatif_stoklar(H(s), s, "V")
+    d = b[0].data
+    assert (d["acilis_sayfa"], d["acilis_hucre"], d["acilis_birim_maliyeti_var"]) == ("Inv Inputs", "F72", False)
