@@ -86,7 +86,8 @@ def acik_sorular(md_metni: str) -> dict:
             sahipler.append("Kullanıcı")
         if "Petkim ekibine" in etiket_h:
             ekip = re.search(r"\(([^)]+)\)", etiket_h)
-            sahipler.append("Petkim ekibi" + (f" – {ekip.group(1).strip()}" if ekip else ""))
+            adlar = [a.strip() for a in ekip.group(1).split(",") if a.strip()] if ekip else []
+            sahipler += [f"Petkim ekibi – {a}" for a in adlar] or ["Petkim ekibi"]     # iki ekipli soru ikisinde de sayılır
         tarih = _TARIH.search(hucreler[-1])
         anahtar = tarih and (tarih.group(3), tarih.group(2), tarih.group(1))
         for s in sahipler or ["Etiketsiz"]:

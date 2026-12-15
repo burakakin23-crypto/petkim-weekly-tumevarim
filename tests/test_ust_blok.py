@@ -65,3 +65,9 @@ def test_gercek_acik_sorular_dosyasi_okunur():
     from pathlib import Path
     k = ub.acik_sorular(Path("ACIK_SORULAR.md").read_text(encoding="utf-8"))
     assert k["toplam"] > 0 and all(x["acik"] == len(x["numaralar"]) for x in k["sahipler"])
+
+
+def test_iki_ekipli_soru_iki_ekipte_de_sayilir():
+    md = "| 3 | Sentetik | [Petkim ekibine sorulacak] (bütçe, planlama) | X | 02.02.2031 |\n| 4 | Sentetik | [Petkim ekibine sorulacak] (planlama, bütçe) | X | 03.02.2031 |\n"
+    k = ub.acik_sorular(md)
+    assert k["toplam"] == 2 and {x["sahip"]: x["acik"] for x in k["sahipler"]} == {"Petkim ekibi – bütçe": 2, "Petkim ekibi – planlama": 2}
