@@ -222,3 +222,83 @@ def test_sablon_duzelt_cagrilir(tmp_path, monkeypatch):
     monkeypatch.setattr("src.model_kod.girdi.dis_kitaplar", lambda p: {})
     d, e, bul = uret.sablon_degerleri("m.xlsx", duzelt=lambda s: cagri.append(s) or [])
     assert cagri == [{}] and any(b.code == "model_alt_baglantisi" for b in bul)
+
+
+def _tek_hedef_tarif(yaprak):
+    return {"ay_kolonu": {"M-Op Inputs": "V"},
+            "hedefler": [{"sayfa": "M-Op Inputs", "hucre": "V9", "etiket": ["X"], "tur": "raw"}],
+            "ic": {"M-Op Inputs!V9": "=L!A1"}, "yapraklar": {"A1": yaprak}}
+
+
+def test_adres_yedegi_baslik_degisince(tmp_path):
+    # başlık metni değişti, satır ve adres aynı: kayıtlı adresten okunur + Warning
+    raw = _xlsx(tmp_path, "u.xlsx", {"26-12": [
+        [None, "Yeni başlık", None],
+        ["GRP", "Ürün", "Miktar"],
+        ["G1", "P1", 7.0],
+    ]})
+    y = {"rol": "uretim", "sayfa": "{yy}-{mm}", "satir": ["G1", "P1"], "kolon": ["Eski başlık", "Miktar"], "sira": 0,
+         "yol": "adres", "kaynak": ["uretim", "26-12", "C3"]}
+    out, bul = uret(_tek_hedef_tarif(y), {"uretim": raw}, 2026, 12)
+    assert out[("M-Op Inputs", 9)] == pytest.approx(7.0)
+    assert [b.code for b in bul] == ["model_alt_adres_yedegi"] and bul[0].severity == "Warning"
+
+
+def test_adres_yedegi_satir_kaymissa_blocker(tmp_path):
+    raw = _xlsx(tmp_path, "u.xlsx", {"26-12": [
+        [None, "Yeni başlık", None],
+        ["GRP", "Ürün", "Miktar"],
+        ["G2", "P5", 7.0],
+    ]})
+    y = {"rol": "uretim", "sayfa": "{yy}-{mm}", "satir": ["G1", "P1"], "kolon": ["Eski başlık", "Miktar"], "sira": 0,
+         "yol": "adres", "kaynak": ["uretim", "26-12", "C3"]}
+    out, bul = uret(_tek_hedef_tarif(y), {"uretim": raw}, 2026, 12)
+    assert any(b.code == "model_alt_etiket_yok" and b.severity == "Blocker" for b in bul)
+
+
+def test_ad_degisimi_onerisi(tmp_path):
+    # aynı grup, aynı adres, ürün adı farklı: öneri olarak okunur, ayrı Warning
+    raw = _xlsx(tmp_path, "u.xlsx", {"26-12": [
+        [None, "Yeni başlık", None],
+        ["GRP", "Ürün", "Miktar"],
+        ["G1", "P1-yeni", 7.0],
+    ]})
+    y = {"rol": "uretim", "sayfa": "{yy}-{mm}", "satir": ["G1", "P1"], "kolon": ["Eski başlık", "Miktar"], "sira": 0,
+         "yol": "adres", "kaynak": ["uretim", "26-12", "C3"]}
+    out, bul = uret(_tek_hedef_tarif(y), {"uretim": raw}, 2026, 12)
+    assert out[("M-Op Inputs", 9)] == pytest.approx(7.0)
+    assert [b.code for b in bul] == ["model_alt_ad_degisimi_onerisi"]
+
+
+def test_sayfa_yoksa_ay_kolonunda_tek_etiket(tmp_path):
+    raw = _xlsx(tmp_path, "g.xlsx", {"Fiyatlar": [
+        [None, None, dt.datetime(2026, 11, 1), dt.datetime(2026, 12, 1)],
+        ["Fiyat A", "USD", 1.0, 2.0],
+        ["Fiyat B", "USD", 3.0, 4.0],
+    ]})
+    y = {"rol": "gaz", "sayfa": "Output", "satir": ["Fiyat B", "USD"], "kolon": ["{yyyy}-{mm}"], "sira": 0,
+         "yol": "kural", "ara": ["gaz", "Fiyatlar", "Z99"]}
+    out, bul = uret(_tek_hedef_tarif(y), {"gaz": raw}, 2026, 12)
+    assert out[("M-Op Inputs", 9)] == pytest.approx(4.0)
+    assert [b.code for b in bul] == ["model_alt_adres_yedegi"]
+
+
+def test_sablon_karma_formul_dis_onbellekten(monkeypatch):
+    # bağlantı + sabit biçimindeki hücrede Model Alt değeri hücre önbelleğinden değil dış bağlantı önbelleğinden gelir
+    from src.model_alt import uret as u
+    from src.model_alt.ogren import SAYFALAR
+    a, b, c = SAYFALAR
+
+    class RF:
+        sheets = {a: {"V5": (f"='[5]{a}'!V5", 2.0)},
+                  b: {"V7": (f"='[5]{b}'!V7+100", 107.0), "V8": (f"='[5]{b}'!V8*2", 0.0), "B7": (None, "Kalem")},
+                  c: {}}
+        ext_values = {(5, b, "V7"): 7.0}
+    monkeypatch.setattr("src.readers.result_file.read", lambda p, s: RF())
+    monkeypatch.setattr("src.model_kod.girdi.dis_kitaplar", lambda p: {5: {"sayfalar": list(SAYFALAR)}})
+    deger, _e, bul = u.sablon_degerleri("m.xlsx")
+    assert deger[(a, "V5")] == 2.0
+    assert deger[(b, "V7")] == 7.0                       # 107 değil: sabit eklenmiş hücre değeri alınmaz
+    assert (b, "V8") not in deger
+    kod = {x.code: x.severity for x in bul}
+    assert kod == {"model_alt_karma_sablon": "Info", "model_alt_karma_sablon_yok": "Warning"}
