@@ -17,6 +17,9 @@ from ..model_kod.hesapci import Hesapci, XErr
 from . import konum
 
 
+_IC_BASVURU = re.compile(r"'?\[(?P<n>\d+)\](?P<sh>(?:[^'!\[\]]|'')+)'?!\$?(?P<c>[A-Z]+)\$?(?P<r>\d+)")
+
+
 def _hucre(t: dict) -> tuple[str, int]:
     m = re.fullmatch(r"([A-Z]+)(\d+)", t["hucre"])
     return m.group(1), int(m.group(2))
@@ -241,6 +244,31 @@ def sablon_degerleri(model_xlsx, duzelt=None) -> tuple[dict, dict, list]:
                 if x not in (None, ""):
                     lab.append(str(x).strip())
             etiket[(kaynak_sh, int(m.group("r")))] = lab
+    # Karma formül (Model Alt bağlantısı + başka işlem, ör. bağlantı + sabit): kaynak hücrenin değeri hücrenin
+    # kendi önbelleğinde değildir; modelin dış bağlantı önbelleğinden alınır. Bulunamazsa sessiz 0 olmaz, uyarılır.
+    karma, eksik = [], []
+    for sh in SAYFALAR:
+        for ref, (f, _v) in rf.sheets.get(sh, {}).items():
+            if not isinstance(f, str) or girdi._TEK.match(f):
+                continue
+            for m in _IC_BASVURU.finditer(f):
+                if int(m.group("n")) != n:
+                    continue
+                key = (m.group("sh").replace("''", "'"), m.group("c") + m.group("r"))
+                if key in deger:
+                    continue
+                ev = getattr(rf, "ext_values", {}).get((n,) + key)
+                if isinstance(ev, (int, float)) and not isinstance(ev, bool):
+                    deger[key] = float(ev)
+                    karma.append(f"{sh}!{ref}")
+                else:
+                    eksik.append(f"{sh}!{ref}")
+    if karma:
+        bul.append(Issue(INFO, "model_alt_karma_sablon", f"{len(karma)} karma formülün okuduğu Model Alt hücresi modelin "
+                         "dış bağlantı önbelleğinden alındı", "; ".join(sorted(karma))))
+    if eksik:
+        bul.append(Issue(WARNING, "model_alt_karma_sablon_yok", f"{len(eksik)} karma formülün okuduğu Model Alt hücresi "
+                         "modelin dış bağlantı önbelleğinde yok; değer boş kaldı", "; ".join(sorted(eksik))))
     return deger, etiket, bul
 
 

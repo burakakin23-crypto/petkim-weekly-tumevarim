@@ -281,3 +281,24 @@ def test_sayfa_yoksa_ay_kolonunda_tek_etiket(tmp_path):
     out, bul = uret(_tek_hedef_tarif(y), {"gaz": raw}, 2026, 12)
     assert out[("M-Op Inputs", 9)] == pytest.approx(4.0)
     assert [b.code for b in bul] == ["model_alt_adres_yedegi"]
+
+
+def test_sablon_karma_formul_dis_onbellekten(monkeypatch):
+    # bağlantı + sabit biçimindeki hücrede Model Alt değeri hücre önbelleğinden değil dış bağlantı önbelleğinden gelir
+    from src.model_alt import uret as u
+    from src.model_alt.ogren import SAYFALAR
+    a, b, c = SAYFALAR
+
+    class RF:
+        sheets = {a: {"V5": (f"='[5]{a}'!V5", 2.0)},
+                  b: {"V7": (f"='[5]{b}'!V7+100", 107.0), "V8": (f"='[5]{b}'!V8*2", 0.0), "B7": (None, "Kalem")},
+                  c: {}}
+        ext_values = {(5, b, "V7"): 7.0}
+    monkeypatch.setattr("src.readers.result_file.read", lambda p, s: RF())
+    monkeypatch.setattr("src.model_kod.girdi.dis_kitaplar", lambda p: {5: {"sayfalar": list(SAYFALAR)}})
+    deger, _e, bul = u.sablon_degerleri("m.xlsx")
+    assert deger[(a, "V5")] == 2.0
+    assert deger[(b, "V7")] == 7.0                       # 107 değil: sabit eklenmiş hücre değeri alınmaz
+    assert (b, "V8") not in deger
+    kod = {x.code: x.severity for x in bul}
+    assert kod == {"model_alt_karma_sablon": "Info", "model_alt_karma_sablon_yok": "Warning"}
