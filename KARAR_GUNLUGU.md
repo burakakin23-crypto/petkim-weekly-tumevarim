@@ -598,4 +598,5 @@ Kullanıcı isteği: "başla koşuya devam" (haftalık model ve Financial Result
   3. ekip modelindeki dört stok formülü (#129);
   4. küçük kalan fark (polimerler).
 - Regresyon: manuel haftalık model + manuel Model Alt ile P&L satırları yuvarlama dışında aynı, EBITDA aynı.
-
+- **Birleştirme (15.12.2026):** kullanıcı sohbette "onaylıyorum" dedi; değişiklik isteği 17 (aylık kalıpla modelsiz koşu, döngüde çift başına ilerleme dahil) main'e birleştirildi.
+- **Birleşmiş eski dallar:** kullanıcı kararıyla GitHub'da kalır; silinmez (çalışmayı etkilemez).
