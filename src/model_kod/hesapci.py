@@ -44,6 +44,7 @@ def n2col(n: int) -> str:
 
 _TOK = re.compile(r"""\s*(?:
  (?P<str>"(?:[^"]|"")*")
+|(?P<err>(?:(?:'(?:[^']|'')+'|\[\d+\][\w .\-]*|[A-Za-z_][\w .\-]*)!)?\#REF!|\#N/A|\#DIV/0!|\#VALUE!|\#NAME\?|\#NUM!|\#NULL!)
 |(?P<ref>(?:(?:'(?:[^']|'')+'|\[\d+\][\w .\-]*|[A-Za-z_][\w .\-]*)!)?(?:\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?[A-Z]{1,3}:\$?[A-Z]{1,3}(?![\w(])))
 |(?P<num>\d+(?:\.\d*)?(?:[Ee][+-]?\d+)?|\.\d+)
 |(?P<fn>(?:_xlfn\.)?[A-Z][A-Z0-9.]*)\(
@@ -61,7 +62,7 @@ def tokenize(f: str):
             if f[i:].strip() == "":
                 break
             raise ValueError(f"çözülemeyen formül parçası: {f[i:i+30]!r}")
-        for k in ("str", "ref", "num", "fn", "name", "op"):
+        for k in ("str", "err", "ref", "num", "fn", "name", "op"):
             if m.group(k) is not None:
                 out.append((k, m.group(k)))
                 break
@@ -488,6 +489,8 @@ class Hesapci:
             return float(t)
         if k == "str":
             return t[1:-1].replace('""', '"')
+        if k == "err":                       # formüle yazılmış hata sabiti (ör. silinmiş başvuru): Excel'deki gibi hata
+            raise XErr("#REF!" if t.endswith("#REF!") else t.strip())
         if k == "ref":
             return self.ref(t)
         if k == "op" and t == "(":
@@ -937,7 +940,41 @@ class Hesapci:
             r, c = r or 1, c or 1
             if not (1 <= r <= h and 1 <= c <= w):
                 raise XErr("#REF!")
+            if isinstance(rng, DisRange):        # bağlanmış girdi kitabındaki aralık: değer girdiden
+                v = rng.ev.dis_deger(rng.n, rng.dsheet, f"{n2col(rng.c1 + c - 1)}{rng.r1 + r - 1}")
+                return 0.0 if v is None or v is _YOK else v
             return rng.ev.cell(rng.sheet, f"{n2col(rng.c1 + c - 1)}{rng.r1 + r - 1}")
+        if fn in ("VLOOKUP", "HLOOKUP"):
+            look = _scalar(a[0])
+            if isinstance(look, XErr):
+                raise look
+            tablo = a[1].rows() if isinstance(a[1], Range) else a[1].rows
+            if fn == "HLOOKUP":
+                tablo = [list(x) for x in zip(*tablo)]
+            k = int(_num(_scalar(a[2])))
+            yak = True if len(a) < 4 or a[3] is None else bool(_scalar(a[3]))
+            bulunan = None
+            for satir in tablo:
+                v = satir[0]
+                if isinstance(v, XErr) or v is None:
+                    continue
+                if not yak:
+                    if _eq(v, look):
+                        bulunan = satir
+                        break
+                elif isinstance(v, str) == isinstance(look, str):      # yaklaşık: sıralı ilk kolonda <= olan son satır
+                    kucuk = (v.lower() <= look.lower()) if isinstance(v, str) else (v <= look)
+                    if not kucuk:
+                        break
+                    bulunan = satir
+            if bulunan is None:
+                raise XErr("#N/A")
+            if not 1 <= k <= len(bulunan):
+                raise XErr("#REF!")
+            v = bulunan[k - 1]
+            if isinstance(v, XErr):
+                raise v
+            return 0.0 if v is None else v
         if fn == "AVERAGEIF":
             cr, crit = a[0], a[1]
             sr = a[2] if len(a) > 2 and a[2] is not None else a[0]

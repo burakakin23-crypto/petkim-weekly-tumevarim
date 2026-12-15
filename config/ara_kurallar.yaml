@@ -1,0 +1,12 @@
+# Ara dosya üretiminde kalıptaki hücrenin yerine geçen, kullanıcı kararıyla konmuş kurallar
+# (config/model_alt_kurallar.yaml'a ek; aynı anahtar biçimi: "<rol>§<sayfa>!<hücre>", sayfada ay belirteci olabilir).
+# Değer: formül metni ya da RAW'daki iki terimli formülün terimi ({formul_terimi: sıra, sayfalar, komsu_etiket}).
+# Rakam yazılmaz.
+#
+# Ağır nafta ve reformat tüketimi (KARAR_GUNLUGU 15.12.2026): aylık toplam Üretim Planı RAW'ının ay sayfasındaki
+# toplamdır (gerçekleşen + plan); üretim planlamanın RAW'da iki terimli formülle verdiği günlük oranla bölünür.
+# Kalıpta günlük iki değer elle yazılır ve ayın gün sayısıyla çarpılır; kural bunun yerine geçer.
+"uretim§{yy}-{mm}!T24": {formul_terimi: 0, sayfalar: ["{yy}-{mm}", "Plan"], komsu_etiket: ["t/g", "REFORMAT", "HSRN", "FRN"]}
+"uretim§{yy}-{mm}!T25": {formul_terimi: 1, sayfalar: ["{yy}-{mm}", "Plan"], komsu_etiket: ["t/g", "REFORMAT", "HSRN", "FRN"]}
+"uretim§{yy}-{mm}!U24": "=K19*T24/(T24+T25)"
+"uretim§{yy}-{mm}!U25": "=K19*T25/(T24+T25)"
