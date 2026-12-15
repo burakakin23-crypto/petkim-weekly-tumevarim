@@ -270,16 +270,16 @@ def ithal_etilen_katsayisi(sayfalar: dict, kolon: str | None, c: dict = ITHAL_ET
                   f"{c['sayfa']}!{kolon}{kendi}, {kolon}{r} ← {c['alim_sayfasi']}!{kolon}{alim[0]} / {kolon}{uretim}")]
 
 
-def stok_ekle(sayfalar: dict, ekler: dict) -> list[Issue]:
-    """Açılış stoğuna miktar ekler (eksi stoğu kapatmak için; kullanıcı kararı 15.12.2026).
-    ekler: {'F72': miktar, ...} – stok sayfasındaki açılış miktarı hücreleri. Formül varsa korunur, üstüne eklenir."""
-    inv = sayfalar.get(STOK_SAYFASI, {})
-    for ref, x in ekler.items():
-        f, v = inv.get(ref, (None, None))
+def miktar_ekle(sayfalar: dict, ekler: dict) -> list[Issue]:
+    """Giriş hücrelerine miktar ekler (eksi stoğu kapatmak için; kullanıcı kararı 15.12.2026).
+    ekler: {(sayfa, hücre): miktar} – açılış stoğu ya da alım miktarı hücreleri. Formül varsa korunur, üstüne eklenir."""
+    for (sayfa, ref), x in ekler.items():
+        cells = sayfalar.setdefault(sayfa, {})
+        f, v = cells.get(ref, (None, None))
         if isinstance(f, str) and f.startswith("="):
-            inv[ref] = (f"=({f[1:]})+{x!r}", None)
+            cells[ref] = (f"=({f[1:]})+{x!r}", None)
         else:
-            inv[ref] = (None, (v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0) + x)
+            cells[ref] = (None, (v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0) + x)
     return []
 
 
