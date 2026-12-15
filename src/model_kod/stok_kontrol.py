@@ -15,7 +15,8 @@ import re
 from ..common import INFO, WARNING, Issue
 
 VARSAYILAN = {"stok_sheet": "M-Inv", "stok_ozet_baslik": "Inventory EoP - Volume",
-              "stok_ozet_son": "Inventory EoP - Monetary Value", "stok_kapanis_eki": "EoP", "stok_acilis_eki": "BoP"}
+              "stok_ozet_son": "Inventory EoP - Monetary Value", "stok_kapanis_eki": "EoP", "stok_acilis_eki": "BoP",
+              "stok_alim_eki": "Purchase", "stok_alim_fiyat_eki": "Purchase Cost per Unit"}
 ETIKET_KOLONLARI = "ABCDE"
 EPS = 1e-6                  # kayan nokta artığı; iş eşiği değildir
 BLOK_GERI = 12              # kapanış satırından yukarı, açılış satırını ararken bakılan en çok satır
@@ -35,6 +36,29 @@ def _acilis_hucresi(cells: dict, kolon: str, kapanis_satiri: int, c: dict):
             f2 = cells.get(f"F{m.group(1)}", (None, None))[0]
             m2 = re.fullmatch(r"=\+?'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+)", f2.strip()) if isinstance(f2, str) else None
             return (m2.group(1), m2.group(2) + m2.group(3)) if m2 else None
+    return None
+
+
+_ALIM = re.compile(r"INDEX\('?([^'!]+)'?!\$?[A-Z]+\$?(\d+):\$?[A-Z]+\$?(\d+),\s*MATCH\(\$?([A-Z]+)\$?(\d+),\s*'?[^'!]+'?!\$?([A-Z]+)\$?\d+:", re.I)
+
+
+def _alim_hucresi(h, sh: str, cells: dict, kolon: str, kapanis_satiri: int, etiket, c: dict):
+    """Bloktaki alım miktarı satırının okuduğu alım sayfası hücresi: (sayfa, hücre) ya da None.
+    Alım satırı, alım sayfasındaki bir aralıkta kalemin kodunu arar (INDEX/MATCH); eşleşen satır bulunur."""
+    for rr in range(kapanis_satiri, max(kapanis_satiri - BLOK_GERI, 0), -1):
+        e = etiket(rr)
+        if not e or not e.endswith(" " + c["stok_alim_eki"]):
+            continue
+        m = _ALIM.search(cells.get(f"{kolon}{rr}", (None, None))[0] or "")
+        if not m:
+            return None
+        sayfa, r1, r2, kcol, krow, acol = m.group(1), int(m.group(2)), int(m.group(3)), m.group(4), m.group(5), m.group(6)
+        try:
+            kod = h.cell(sh, f"{kcol}{krow}")
+            es = [r for r in range(r1, r2 + 1) if kod not in (None, "", 0) and h.cell(sayfa, f"{acol}{r}") == kod]
+        except Exception:
+            return None
+        return (sayfa, f"{kolon}{es[0]}") if len(es) == 1 else None
     return None
 
 
@@ -96,6 +120,12 @@ def negatif_stoklar(h, sayfalar: dict, kolon: str, cfg: dict | None = None) -> l
                     hareket[e2] = _sayi(deger(f"{kolon}{rr}"))
                     if e2.endswith(" " + c["stok_acilis_eki"]):
                         break
+        hareket_fiyat = {}
+        if m:                                   # kapanışın altındaki birim maliyet satırları (alım birim fiyatı için)
+            for rr in range(kr + 1, kr + BLOK_GERI):
+                e2 = etiket(rr)
+                if e2:
+                    hareket_fiyat[e2] = _sayi(deger(f"{kolon}{rr}"))
         acilis = _acilis_hucresi(cells, kolon, kr, c) if m else None
         veri = {"kalem": ad, "kapanis": v, "hareket": dict(reversed(list(hareket.items())))}
         if acilis:
@@ -105,5 +135,9 @@ def negatif_stoklar(h, sayfalar: dict, kolon: str, cfg: dict | None = None) -> l
             except Exception:
                 pass
             veri.update({"acilis_sayfa": acilis[0], "acilis_hucre": acilis[1], "acilis_birim_maliyeti_var": bool(g)})
+        alim = _alim_hucresi(h, sh, cells, kolon, kr, etiket, c) if m else None
+        if alim:
+            fiyat = next((val for ad2, val in hareket_fiyat.items() if ad2.endswith(c["stok_alim_fiyat_eki"])), None)
+            veri.update({"alim_sayfa": alim[0], "alim_hucre": alim[1], "alim_fiyati_var": bool(fiyat)})
         out.append(Issue(WARNING, "stok_eksi", f"koşu ayı kapanış stoğu eksiye dönüyor: {ad}", f"{sh}!{kolon}{r}", veri))
     return out
