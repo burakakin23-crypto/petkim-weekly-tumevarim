@@ -10,6 +10,7 @@ import argparse
 import collections
 import json
 import re
+from pathlib import Path
 import sys
 
 from ..common import BLOCKER, INFO, WARNING, Issue
@@ -100,6 +101,54 @@ def _etiketle_ara(kitap: dict, y: dict, yil: int, ay: int):
     return sp, (r, c), f"{ad}!{gl(c)}{r}"
 
 
+_TERIMLI = re.compile(r"=\s*\+?\s*(\d+(?:[.,]\d+)?)\s*\+\s*(\d+(?:[.,]\d+)?)\s*")
+
+
+def formul_terimleri(yol, sayfalar: list, komsu_etiket: list):
+    """RAW kitabında "=a+b" biçimindeki (iki sayılı) formülün terimleri.
+
+    Aranan hücre: sağ komşusundaki metin `komsu_etiket` parçalarından ilkini ve kalanlardan en az birini içerir.
+    Sayfalar verilen sırayla denenir; eşleşme olan ilk sayfa geçerlidir ve o sayfada eşleşme tek olmalıdır.
+    Döner: ((a, b), 'sayfa!hücre') ya da (None, neden).
+    """
+    import openpyxl
+    wb = openpyxl.load_workbook(yol)                 # formüller (değer değil)
+    ilk, kalan = komsu_etiket[0].lower(), [x.lower() for x in komsu_etiket[1:]]
+    for ad in sayfalar:
+        if ad not in wb.sheetnames:
+            continue
+        ws, bulunan = wb[ad], []
+        for row in ws.iter_rows():
+            for c in row:
+                m = _TERIMLI.fullmatch(c.value) if isinstance(c.value, str) else None
+                if not m:
+                    continue
+                komsu = ws.cell(c.row, c.column + 1).value
+                k = komsu.lower() if isinstance(komsu, str) else ""
+                if ilk in k and (not kalan or any(x in k for x in kalan)):
+                    bulunan.append((c.coordinate, tuple(float(x.replace(",", ".")) for x in m.groups())))
+        if len(bulunan) == 1:
+            return bulunan[0][1], f"{ad}!{bulunan[0][0]}"
+        if len(bulunan) > 1:
+            return None, f"{ad}: birden çok eşleşme"
+    return None, "eşleşme yok"
+
+
+def tarif_oku(yol) -> dict:
+    """Tarifi okur; yanında `<ad>_ek.json` varsa onun `ic` ve `yapraklar` kayıtlarını üstüne yazar.
+
+    Ek dosya kullanıcı kararıyla konan ve öğrenmenin (ogren) üretemediği kuralları taşır; tarif yeniden
+    öğrenildiğinde kaybolmaz."""
+    yol = Path(yol)
+    tarif = json.load(open(yol, encoding="utf-8"))
+    ek = yol.with_name(yol.stem + "_ek.json")
+    if ek.exists():
+        e = json.load(open(ek, encoding="utf-8"))
+        tarif["ic"].update(e.get("ic", {}))
+        tarif["yapraklar"].update(e.get("yapraklar", {}))
+    return tarif
+
+
 def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
     raws = {rol: konum.oku(p) for rol, p in raw_yollari.items() if p}
     bulgular = []
@@ -107,8 +156,28 @@ def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
     yedek = []
     ad_degisen = []
     L = {}
+    terim_onbellek = {}
     for lc, y in tarif["yapraklar"].items():
         if "cozulemedi" in y:
+            continue
+        if y.get("yol") == "formul_terimi":          # RAW hücresindeki "=a+b" formülünün bir terimi (kullanıcı kuralı)
+            yol = raw_yollari.get(y["rol"])
+            if not yol:
+                bulgular.append(Issue(BLOCKER, "model_alt_girdi_yok", f"tarifin istediği girdi verilmedi: {y['rol']}"))
+                continue
+            anahtar = (y["rol"], tuple(y["sayfalar"]), tuple(y["komsu_etiket"]))
+            if anahtar not in terim_onbellek:
+                terim_onbellek[anahtar] = formul_terimleri(
+                    yol, [konum.doldur(x, yil, ay) for x in y["sayfalar"]], y["komsu_etiket"])
+            terimler, yer = terim_onbellek[anahtar]
+            if terimler is None or y["terim"] >= len(terimler):
+                bulgular.append(Issue(BLOCKER, "model_alt_formul_terimi_yok",
+                                      f"{y['rol']}: iki terimli formül bulunamadı ya da tek değil ({yer})",
+                                      " | ".join(y["sayfalar"]) + " | " + " / ".join(y["komsu_etiket"])))
+                continue
+            L[lc] = (None, terimler[y["terim"]])
+            if y["terim"] == 0:
+                bulgular.append(Issue(INFO, "model_alt_formul_terimi", f"{y['rol']}: oran terimleri okundu", yer))
             continue
         sayfa = konum.doldur(y["sayfa"], yil, ay)
         kitap = raws.get(y["rol"])
@@ -341,7 +410,7 @@ def main(argv=None):
     ap.add_argument("--sablon-model", help="aylık n+m modeli (.xlsx): şablon değerleri ve etiket denetimi")
     ap.add_argument("--yaz", help="üretilmiş Model Alt dosyasının yolu (_staging/ ya da _runs/ altında)")
     a = ap.parse_args(argv)
-    tarif = json.load(open(a.tarif, encoding="utf-8"))
+    tarif = tarif_oku(a.tarif)
     out, bul = uret(tarif, {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw,
                             "gaz": a.gaz, "forecast_aylik": a.forecast_aylik_raw, "star": a.star_model},
                     a.year, a.month)

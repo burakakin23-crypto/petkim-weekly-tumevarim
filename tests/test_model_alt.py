@@ -302,3 +302,32 @@ def test_sablon_karma_formul_dis_onbellekten(monkeypatch):
     assert (b, "V8") not in deger
     kod = {x.code: x.severity for x in bul}
     assert kod == {"model_alt_karma_sablon": "Info", "model_alt_karma_sablon_yok": "Warning"}
+
+
+def test_formul_terimleri_ve_oran_kurali(tmp_path):
+    from src.model_alt.uret import formul_terimleri, tarif_oku
+    raw = _xlsx(tmp_path, "u.xlsx", {
+        "30-03": [["GRP", "Toplam", 60.0], [None, None, None]],                  # ay sayfasında formül yok
+        "Plan": [["=3+4", "başka etiket"], ["=20+10", " t/g FRN/REFORMAT"], [30, " t/g FRN/REFORMAT"]]})
+    t, yer = formul_terimleri(raw, ["30-03", "Plan"], ["t/g", "REFORMAT", "HSRN"])
+    assert t == (20.0, 10.0) and yer == "Plan!A2"
+    assert formul_terimleri(raw, ["30-03"], ["t/g", "REFORMAT"])[0] is None
+    y = {"rol": "uretim", "yol": "formul_terimi", "sayfalar": ["{yy}-{mm}", "Plan"], "komsu_etiket": ["t/g", "REFORMAT"]}
+    tarif = {"ay_kolonu": {"M-Op Inputs": "V"},
+             "hedefler": [{"sayfa": "M-Op Inputs", "hucre": "V9", "etiket": ["X"], "tur": "raw"},
+                          {"sayfa": "M-Op Inputs", "hucre": "V10", "etiket": ["Y"], "tur": "raw"}],
+             "ic": {"M-Op Inputs!V9": "=60*L!A2/(L!A2+L!B2)", "M-Op Inputs!V10": "=60*L!B2/(L!A2+L!B2)"},
+             "yapraklar": {"A2": dict(y, terim=0), "B2": dict(y, terim=1)}}
+    out, bul = uret(tarif, {"uretim": raw}, 2030, 3)
+    assert out[("M-Op Inputs", 9)] == pytest.approx(40.0) and out[("M-Op Inputs", 10)] == pytest.approx(20.0)
+    assert [b.code for b in bul] == ["model_alt_formul_terimi"]
+    # formül yoksa sessiz geçilmez
+    bos = _xlsx(tmp_path, "b.xlsx", {"Plan": [[5, " t/g FRN/REFORMAT"]]})
+    _o, bul = uret(tarif, {"uretim": bos}, 2030, 3)
+    assert any(b.code == "model_alt_formul_terimi_yok" and b.severity == "Blocker" for b in bul)
+    # ek tarif asıl tarifin üstüne yazılır
+    import json
+    (tmp_path / "t.json").write_text(json.dumps({"ic": {"a": "=1"}, "yapraklar": {"A1": {"x": 1}}}), encoding="utf-8")
+    (tmp_path / "t_ek.json").write_text(json.dumps({"ic": {"a": "=2"}, "yapraklar": {"B2": {"y": 2}}}), encoding="utf-8")
+    t2 = tarif_oku(tmp_path / "t.json")
+    assert t2["ic"]["a"] == "=2" and set(t2["yapraklar"]) == {"A1", "B2"}

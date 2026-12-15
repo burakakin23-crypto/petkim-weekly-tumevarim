@@ -17,6 +17,45 @@ from ..readers import result_file
 from . import ay_cevir, model_hazirla, star_pay
 
 
+EKSI_STOK_TUR = 3            # ekleme + yeniden koşu en çok bu kadar yinelenir (iş eşiği değil, döngü sınırı)
+
+
+def eksi_stok_kapat(kos_bir, ekler: dict, log=print) -> dict:
+    """Koşar; eksiye dönen kalem varsa açılış stoğuna kapanışı sıfıra getiren miktarı ekleyip yeniden koşar.
+
+    Kullanıcı kararı (15.12.2026): eksi stok bildirilir ve açılış stoğuna, stok eksiye dönmeyecek kadar miktar
+    eklenir; ekip ayrı karar vermedikçe böyle ilerlenir. `kos_bir()` motoru `ekler` sözlüğündeki eklemelerle
+    çalıştırır ({açılış hücresi: miktar}); bu işlev `ekler`i doldurur. Açılış hücresi stok giriş sayfasında
+    olmayan kalem kapatılmaz, bulgusu (stok_eksi) kalır. Ekleme öncesi P&L bulgunun verisinde saklanır."""
+    from ..common import WARNING, Issue
+    kapatilan, ilk_pl = [], None
+    sonuc = kos_bir()
+    for _tur in range(EKSI_STOK_TUR):
+        yeni = [i for i in sonuc.get("issues", []) if i.code == "stok_eksi"
+                and (i.data or {}).get("acilis_sayfa") == ay_cevir.STOK_SAYFASI]
+        if not yeni:
+            break
+        if ilk_pl is None:
+            ilk_pl = sonuc.get("lines", [])
+        for i in yeni:
+            d = i.data
+            ekler[d["acilis_hucre"]] = ekler.get(d["acilis_hucre"], 0.0) + (-d["kapanis"])
+            kapatilan.append({"kalem": d["kalem"], "eklenen": -d["kapanis"], "hucre": d["acilis_hucre"],
+                              "birim_maliyet_var": d.get("acilis_birim_maliyeti_var"), "hareket": d.get("hareket")})
+        log(f"eksi stok: {len(yeni)} kalemin açılış stoğuna ekleme yapıldı, yeniden koşuluyor")
+        sonuc = kos_bir()
+    if kapatilan:
+        maliyetsiz = sorted({k["kalem"] for k in kapatilan if not k["birim_maliyet_var"]})
+        sonuc.setdefault("issues", []).append(Issue(
+            WARNING, "stok_eksi_kapatildi",
+            "eksiye dönen kalemlerin açılış stoğuna, kapanışı sıfıra getiren miktar eklendi: "
+            + ", ".join(sorted({k["kalem"] for k in kapatilan}))
+            + (f". Açılışta birim maliyeti olmayan kalem (eklenen miktar maliyetsiz girer): {', '.join(maliyetsiz)}"
+               if maliyetsiz else ""),
+            ay_cevir.STOK_SAYFASI, {"kalemler": kapatilan, "ekleme_oncesi_pl": ilk_pl}))
+    return sonuc
+
+
 def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: list, ek_girdiler: list, klasor,
              log=print, hazir_xlsx=None, star_sonuc=None, surum=None):
     klasor = Path(klasor)
@@ -28,7 +67,7 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
     else:
         aylik_model, hbul = model_hazirla.hazirla(aylik_model_xlsb, klasor / "model")
         log(f"model hazırlandı: {time.time() - t0:.0f} sn")
-    tarif = json.load(open(tarif_yolu, encoding="utf-8"))
+    tarif = ma.tarif_oku(tarif_yolu)
     out, bul = ma.uret(tarif, raw, yil, ay)
     ma_yol = klasor / "Model Alt (uretilen).xlsx"
     bul = hbul + bul + ma.yaz(out, tarif, aylik_model, ma_yol,
@@ -44,11 +83,17 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
     cfg = load_config()
     cfg = dict(cfg)
     cfg["input_sheets"] = list(cfg.get("input_sheets", [])) + [ay_cevir.STOK_SAYFASI]
-    sonuc = py_motor.calistir(aylik_model, yil, ay, cfg, sources=[str(ma_yol)] + [str(p) for p in stok_raporlari]
-                              + [str(p) for p in ek_girdiler], log=log,
-                              degistir=lambda s: model_hazirla.onbellek_yaz(s, aylik_model_xlsb)
-                              + ay_cevir.uygula(s, aylik_model, yil, ay, raporlar)
-                              + (star_pay.uygula(s, aylik_model, ay_kol, yil, ay, star_s) if ay_kol else []))
+    ekler = {}
+
+    def kos_bir():
+        return py_motor.calistir(aylik_model, yil, ay, cfg, sources=[str(ma_yol)] + [str(p) for p in stok_raporlari]
+                                 + [str(p) for p in ek_girdiler], log=log,
+                                 degistir=lambda s: model_hazirla.onbellek_yaz(s, aylik_model_xlsb)
+                                 + ay_cevir.uygula(s, aylik_model, yil, ay, raporlar, ay_kol)
+                                 + (star_pay.uygula(s, aylik_model, ay_kol, yil, ay, star_s) if ay_kol else [])
+                                 + ay_cevir.stok_ekle(s, ekler))
+
+    sonuc = eksi_stok_kapat(kos_bir, ekler, log)
     sonuc["issues"] = bul + sonuc.get("issues", [])
     if sonuc.get("hesapci") is not None:                 # pano: STAR iskeleti, modelin kendi başlıklarıyla
         from ..outputs import pano_motor
