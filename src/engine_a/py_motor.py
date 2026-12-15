@@ -52,8 +52,15 @@ def dizi_hucreleri(xlsx) -> set[tuple[str, str]]:
                 hedef[i.group(1)] = g.group(1)
         for ad, rid in re.findall(r'<sheet\b[^>]*name="([^"]+)"[^>]*r:id="([^"]+)"', wb):
             x = z.read("xl/" + hedef[rid].lstrip("/").removeprefix("xl/")).decode("utf-8")
-            for ref in re.findall(r'<c r="([A-Z]+\d+)"[^>]*>(?:(?!</c>).)*?<f t="array"', x, re.S):
-                out.add((html.unescape(ad), ref))
+            # doğrusal tarama: her hücrenin kendi gövdesinde (ilk </c>'ye kadar) dizi formülü aranır
+            # (eski düzenli ifade büyük sayfalarda geri izlemeye düşüp takılıyordu)
+            for m in re.finditer(r'<c r="([A-Z]+\d+)"[^>]*?(/?)>', x):
+                if m.group(2):
+                    continue
+                son = x.find("</c>", m.end())
+                govde = x[m.end(): son if son >= 0 else len(x)]
+                if re.search(r'<f\b[^>]*\bt="array"', govde):
+                    out.add((html.unescape(ad), m.group(1)))
     return out
 
 
@@ -109,14 +116,16 @@ def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall
         for x in pc:
             v = sayfalar.get(ps, {}).get(x, (None, None))[1]
             yapis[(ps, x)] = v if _sayi(v) is not None else v
-    en_iyi, durgun, neden = None, 0, "kapandı"
+    # İlerleme çift başına izlenir: bir çiftin durması (ör. vergi döngüsü) kapanmakta olan başka çifti
+    # (ör. üretim maliyeti) erken kesmesin. Açık çiftlerin hepsi durunca döngü biter.
+    en_iyi, durgun, neden = {}, {}, "kapandı"
     kopya_hata = 0
     for tur in range(1, max_rounds + 1):
         t = time.time()
         h = hesapci_kur(sayfalar, dizi, adlar_metin, {**sabit, **yapis}, dis)
-        acik, toplam, yeni = {}, 0.0, {}
+        acik, toplamlar, yeni = {}, {}, {}
         for ad, (cs, cc), (ps, pc) in alanlar:
-            n = 0
+            n, toplam = 0, 0.0
             for a, b in zip(cc, pc):
                 v, eski = h.cell(cs, a), yapis[(ps, b)]
                 if eski is None:
@@ -137,20 +146,25 @@ def yakinsat(sayfalar, dizi, adlar_metin, ciftler, sabit, tol, max_rounds, stall
                     if isinstance(v, XErr):
                         kopya_hata += 1
             acik[ad] = n
+            toplamlar[ad] = toplam
         if log:
             log(f"tur {tur}: {time.time() - t:.1f} sn, açık {sum(acik.values())}")
         h.kopya_hata = kopya_hata
         kopya_hata = 0
         if not sum(acik.values()):
             return h, acik, tur, neden
-        if en_iyi is not None and toplam >= en_iyi:
-            durgun += 1
-            if durgun >= stall_rounds:
-                return h, acik, tur, "ilerlemiyor"
-        else:
-            en_iyi, durgun = toplam, 0
+        for ad, t in toplamlar.items():
+            if ad in en_iyi and t >= en_iyi[ad]:
+                durgun[ad] = durgun.get(ad, 0) + 1
+            else:
+                en_iyi[ad], durgun[ad] = t, 0
+        if all(durgun.get(ad, 0) >= stall_rounds for ad, n in acik.items() if n):
+            return h, acik, tur, "ilerlemiyor"
         yapis = yeni
     return h, acik, max_rounds, "tur sınırı"
+
+
+_KARMA_REF = re.compile(r"'?\[(\d+)\]((?:[^'!\[\]]|'')+)'?!")
 
 
 def kitap_adi(kit: dict, n) -> str:
@@ -175,17 +189,17 @@ def dis_kitap_bulgusu(kod: str, ad: str, sayi: int, ne: str, kabul, gecici: bool
 
 
 def run(model, year: int, month: int, config: dict | None = None, sources=(), log=None,
-        karma_girdiden: bool = True) -> dict:
+        karma_girdiden: bool = True, degistir=None) -> dict:
     """Her istisna Blocker olur; sonuç sözlüğü her durumda döner.
     karma_girdiden=False yalnız teşhis içindir: karma girdi formülleri LibreOffice yolu gibi önbellekte kalır."""
     try:
-        return _run(model, year, month, config, sources, log, karma_girdiden)
+        return _run(model, year, month, config, sources, log, karma_girdiden, degistir)
     except Exception as e:                           # sessiz yarıda kalma yok
         return {"lines": [], "issues": [Issue(BLOCKER, "py_istisna", f"{type(e).__name__}: {e}")]}
 
 
 def _run(model, year: int, month: int, config: dict | None = None, sources=(), log=None,
-         karma_girdiden: bool = True) -> dict:
+         karma_girdiden: bool = True, degistir=None) -> dict:
     cfg = config or load_config()
     issues: list[Issue] = []
     model = Path(model)
@@ -193,6 +207,10 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
         issues.append(Issue(BLOCKER, "py_motor_xlsx", "Python yolu yalnız .xlsx model okur."))
         return {"lines": [], "issues": issues}
     sayfalar = result_file.read(model, _sayfa_adlari(model)).sheets
+    if degistir is not None:                        # formül kalıbı (src/kalip): model okunduktan sonra değişiklik
+        issues.extend(degistir(sayfalar) or [])
+        if any(i.severity == BLOCKER for i in issues):
+            return {"lines": [], "issues": issues}
     dizi = dizi_hucreleri(model)
     adlar = loops.defined_names(model)
     ciftler = loops.loop_pairs(adlar, cfg.get("scope", "m"))
@@ -221,7 +239,29 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
             issues.append(Issue(INFO, "py_model_kopyasi", f"{Path(s).name}: model kopyası, girdi sayılmadı."))
             continue
         dosya_sayfa[s] = ss
-    es = girdi.esle(kit, dosya_sayfa, bag)
+    # girdi sayfalarındaki karma formüllerin (bağlantı + işlem) okuduğu kitap sayfaları: eşleme için bunlar da
+    # gerekir; yalnız karma formülle okunan kitap (tek hücre bağlantısı yok) de girdi dosyasına bağlanır.
+    karma_sayfa = {}
+    for sh, cells in sayfalar.items():
+        if sh not in giris:
+            continue
+        for ref, (f, _v) in cells.items():
+            if isinstance(f, str) and "[" in f and not girdi._TEK.match(f):
+                for m in _KARMA_REF.finditer(f):
+                    karma_sayfa.setdefault(int(m.group(1)), set()).add(m.group(2).replace("''", "'"))
+    esle_bag = {n: list(it) for n, it in bag.items()}
+    for n, sler in karma_sayfa.items():
+        esle_bag.setdefault(n, []).extend((None, None, s_, None) for s_ in sorted(sler))
+    ad_ile = []
+    es = girdi.esle(kit, dosya_sayfa, esle_bag, ad_ile=ad_ile)
+    # yalnız karma formülle okunan kitapta sayfa adları azdır ve genel olabilir: dosya adı kökü de tutmalı
+    for n in [n for n in es if n not in bag]:
+        if girdi.ad_koku((kit.get(n) or {}).get("hedef", "")) != girdi.ad_koku(es[n]):
+            del es[n]
+    ad_ile = [(n, d) for n, d in ad_ile if n in es]
+    for n, d in ad_ile:
+        issues.append(Issue(INFO, "py_girdi_ad_ile", f"{kitap_adi(kit, n)}: aynı sayfa adlı birden çok girdi; "
+                            f"dönemden bağımsız dosya adı köküyle {Path(d).name} seçildi."))
     for n, items in bag_rapor.items():
         items = [x for x in items if n not in es or x[0] not in giris]
         if not items:
@@ -229,15 +269,19 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
         kapsamda = [x for x in items if x[0] in giris]
         gerek = {x[2] for x in kapsamda}
         aday = [d for d, ss in dosya_sayfa.items() if gerek <= ss] if kapsamda else []
+        if len(aday) > 1:
+            kok = girdi.ad_koku((kit.get(n) or {}).get("hedef", ""))
+            aday = [d for d in aday if girdi.ad_koku(d) == kok] or aday
         ad = kitap_adi(kit, n)
         if len(aday) > 1:
             issues.append(Issue(BLOCKER, "py_girdi_iki_aday", f"{ad}: {len(aday)} girdi dosyası aynı sayfalara sahip."))
         else:
             issues.append(dis_kitap_bulgusu("py_bagsiz_dis_baglanti", ad, len(items), "bağlantı hücresi", kabul, gecici))
     for d in set(es.values()):
-        need = sorted({x[2] for n, f in es.items() if f == d for x in bag[n]})
+        need = {x[2] for n, f in es.items() if f == d for x in esle_bag[n]}
+        need = sorted(need)
         degerler[d] = {k: {c: v for c, (f, v) in cells.items()} for k, cells in result_file.read(d, need).sheets.items()}
-    sabit = girdi.sabitler(bag, es, degerler)
+    sabit = girdi.sabitler(bag, {n: d for n, d in es.items() if n in bag}, degerler)
     from ..model_kod.hesapci import _YOK
 
     def dis(n, sayfa, hucre):
@@ -285,6 +329,16 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
     maxc = max(col2n(re.sub(r"\d+", "", k)) for k in cells)
     rows = [[cells.get(f"{n2col(c)}{r}", (None, None))[1] for c in range(1, maxc + 1)] for r in range(1, maxr + 1)]
     yer = month_column(rows, cfg["period_label"], year, month)
+    if not yer:
+        # kayıtlı başlık değeri bozuk olabilir (çevrilmiş kopya): dönem satırı hesaplanmış değerle denenir
+        for r, row in enumerate(rows, 1):
+            if any(isinstance(c, str) and c.strip() == cfg["period_label"] for c in row):
+                for c in range(1, maxc + 1):
+                    ref = f"{n2col(c)}{r}"
+                    if cells.get(ref, (None,))[0]:
+                        v = h.cell(pl, ref)
+                        rows[r - 1][c - 1] = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+        yer = month_column(rows, cfg["period_label"], year, month)
     if not yer:
         issues.append(Issue(BLOCKER, "py_ay_kolonu", f"{pl}: {year}-{month:02d} kolonu bulunamadı."))
         return {"lines": [], "issues": issues}
@@ -349,10 +403,10 @@ def buyuk_yiginda(fn):
     return kutu.get("sonuc"), kutu.get("hata")
 
 
-def calistir(model, year: int, month: int, config: dict | None = None, sources=(), log=None) -> dict:
+def calistir(model, year: int, month: int, config: dict | None = None, sources=(), log=None, degistir=None) -> dict:
     """`run`'ı büyük yığınlı iş parçacığında çalıştırır.
     İş parçacığı sonuç vermeden biterse (yığın taşması gibi) Blocker döner; sessiz yarıda kalma yok."""
-    out, _hata = buyuk_yiginda(lambda: run(model, year, month, config, sources, log))
+    out, _hata = buyuk_yiginda(lambda: run(model, year, month, config, sources, log, degistir=degistir))
     if not out:
         return {"lines": [], "issues": [Issue(BLOCKER, "py_istisna", "koşu yarıda kaldı (iş parçacığı sonuç vermedi)")]}
     return out

@@ -102,17 +102,21 @@ def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
     return out, bulgular
 
 
-def sablon_degerleri(model_xlsx) -> tuple[dict, dict, list]:
+def sablon_degerleri(model_xlsx, duzelt=None) -> tuple[dict, dict, list]:
     """Aylık modelin Model Alt bağlantı hücreleri: {(sayfa, hücre): değer}, {(sayfa, satır): modeldeki etiket}.
 
     Model Alt kitabı dosya adından değil, bağlantının okuduğu sayfa adlarından tanınır (üç Model Alt sayfası).
     Değer, modelin o bağlantı hücresinde kayıtlı önbellek değeridir (= aylık Model Alt'ın değeri).
+    `duzelt(sayfalar)`: okunan sayfalara uygulanır (ör. .xlsb'den çevrilen kopyada sıfırlanmış dış bağlantı
+    önbelleklerini özgün .xlsb'den geri yazmak); döndürdüğü bulgular eklenir.
     """
     from ..model_kod import girdi
     from ..readers import result_file
     from .ogren import SAYFALAR
     bul = []
     rf = result_file.read(model_xlsx, list(SAYFALAR))
+    if duzelt is not None:
+        bul += list(duzelt(rf.sheets) or [])
     kitaplar = girdi.dis_kitaplar(model_xlsx)
     aday = [n for n, k in kitaplar.items() if set(SAYFALAR) <= set(k["sayfalar"])]
     # aynı sayfa adlarını taşıyan başka kitap (ör. eski yılın modeli) olabilir: Model Alt, bu sayfalardaki
@@ -147,14 +151,14 @@ def sablon_degerleri(model_xlsx) -> tuple[dict, dict, list]:
     return deger, etiket, bul
 
 
-def yaz(out: dict, tarif: dict, model_xlsx, hedef) -> list:
+def yaz(out: dict, tarif: dict, model_xlsx, hedef, duzelt=None) -> list:
     """Üretilmiş Model Alt: aylık modelin bağlantı değerleri + bu koşunun RAW'dan üretilen ay kolonu.
 
     Sayfa ve hücre adresleri Model Alt'ınkiyle aynıdır; Motor A bu dosyayı gerçek Model Alt gibi bağlar.
     Tarifin satır etiketi modeldeki etiketle tutmazsa Blocker (tarif yeniden öğrenilmeli).
     """
     import openpyxl
-    deger, etiket, bul = sablon_degerleri(model_xlsx)
+    deger, etiket, bul = sablon_degerleri(model_xlsx, duzelt)
     denetlenmeyen = 0
     for t in tarif["hedefler"]:
         if t["tur"] != "raw":

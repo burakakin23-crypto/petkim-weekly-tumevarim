@@ -1,0 +1,70 @@
+"""Aylık kalıp çevirisi – sentetik veriyle (uydurma değerler)."""
+from src.kalip import ay_cevir
+from src.model_kod import girdi
+
+
+def test_forecast_baslangici():
+    s = {"Controls": {"D27": (None, "Start of forecast periods"), "F27": (None, 1.0)}}
+    bul = ay_cevir.forecast_baslangici(s, 2026, 12)
+    assert s["Controls"]["F27"][1] == ay_cevir._seri(__import__("datetime").date(2026, 12, 1))
+    assert bul[0].severity == "Info"
+    assert ay_cevir.forecast_baslangici({"Controls": {}}, 2026, 12)[0].severity == "Blocker"
+
+
+def test_ad_koku_ve_esle_esitlik_bozucu():
+    assert girdi.ad_koku("file:///R:/a/Hammadde%20Stok%20Envanter%20Raporu%20Ekim'26%20-%20IFRS.xlsx") == \
+        girdi.ad_koku("_inputs/Hammadde Stok Envanter Raporu Kasım'26 - IFRS.xlsx")
+    kit = {1: {"hedef": "Hammadde Stok Envanter Raporu Ekim'26 - IFRS.xlsx"},
+           3: {"hedef": "Yarımamul Stok Envanter Raporu Ekim'26 - IFRS.xlsx"}}
+    dosyalar = {"H Kasım.xlsx": {"Özet"}, "Hammadde Stok Envanter Raporu Kasım'26 - IFRS.xlsx": {"Özet", "Ham"},
+                "Yarımamul Stok Envanter Raporu Kasım'26 - IFRS.xlsx": {"Özet", "Ham"}}
+    bag = {1: [("Inv Inputs", "F1", "Özet", "A1")], 3: [("Inv Inputs", "F2", "Özet", "A1")]}
+    kayit = []
+    es = girdi.esle(kit, dosyalar, bag, ad_ile=kayit)
+    assert es[1].startswith("Hammadde") and es[3].startswith("Yarımamul") and len(kayit) == 2
+
+
+def test_stok_kolonlari_rolle(monkeypatch):
+    inv = {"D7": (None, "Toluene"), "F7": ("=[3]Özet!$P$7", 0.0), "G7": ("=[3]Özet!$R$7", 0.0),
+           "D8": (None, "Benzene"), "F8": ("=[3]Özet!$P$8+[3]Özet!$P$9", 0.0),
+           "G8": ("=([3]Özet!$P$8*[3]Özet!$R$8)/SUM([3]Özet!$P$8:$P$9)", 0.0)}
+    monkeypatch.setattr(girdi, "dis_kitaplar", lambda _m: {3: {"hedef": "Yarımamul Stok Envanter Raporu Ekim'26.xlsx"}})
+    rapor = {"Özet": {"Q2": (None, "ÜRÜN ADI1"), "R2": (None, "ÜRÜN ADI2"), "S2": (None, " DS Stok Mk"),
+                      "T2": (None, " DS Stok Tut TL"), "U2": (None, "DS Stok Birim Maliyet"),
+                      "N2": (None, "DS Stok Mk"), "R7": (None, "TOLUEN"), "R8": (None, "BENZEN")}}
+    s = {"Inv Inputs": inv}
+    bul = ay_cevir.stok_baglantilari(s, "m.xlsx", {"Yarımamul Stok Envanter Raporu Kasım'26.xlsx": rapor})
+    assert inv["F7"][0] == "=[3]Özet!$S$7" and inv["G7"][0] == "=[3]Özet!$U$7"
+    assert inv["F8"][0] == "=[3]Özet!$S$8+[3]Özet!$S$9"
+    assert inv["G8"][0] == "=([3]Özet!$S$8*[3]Özet!$U$8)/SUM([3]Özet!$S$8:$S$9)"
+    assert not any(b.severity == "Blocker" for b in bul)
+    assert any(b.code == "kalip_stok_eslesme" for b in bul)
+    # rapor satırı boşsa uyarı
+    del rapor["Özet"]["R7"]
+    inv["F7"] = ("=[3]Özet!$P$7", 0.0)
+    bul = ay_cevir.stok_baglantilari({"Inv Inputs": inv}, "m.xlsx", {"Yarımamul Stok Envanter Raporu Kasım'26.xlsx": rapor})
+    assert any(b.code == "kalip_stok_ad" for b in bul)
+    # rol başlığı olmayan rapor: kolonlar korunur, uyarı
+    inv2 = {"D7": (None, "Naphtha"), "F7": ("=[3]Özet!$E$7", 0.0), "G7": ("=[3]Özet!$F$7", 0.0)}
+    bul = ay_cevir.stok_baglantilari({"Inv Inputs": inv2}, "m.xlsx",
+                                     {"Yarımamul Stok Envanter Raporu Kasım'26.xlsx": {"Özet": {"E2": (None, "Kapanış")}}})
+    assert inv2["F7"][0] == "=[3]Özet!$E$7" and any(b.code == "kalip_stok_duzen" for b in bul)
+
+
+def test_eski_roller_formul_yapisindan():
+    inv = {"F5": ("=SUM('[2]Özet - Ürün Kırılımı'!$R$4:$R$6)", 0.0),
+           "G5": ("=('[2]Özet - Ürün Kırılımı'!$R$4*'[2]Özet - Ürün Kırılımı'!$T$4)/F5", 0.0),
+           "G6": ("=+[1]Özet!$E$6/[1]Özet!$C$6", 0.0)}
+    r = ay_cevir.eski_rolleri(inv, {1, 2})
+    assert r[(2, "Özet - Ürün Kırılımı")] == {"R": "miktar", "T": "birim"}
+    assert r[(1, "Özet")] == {"C": "miktar", "E": "tutar"}
+
+
+def test_karma_formul_rolle_cevrilir(monkeypatch):
+    monkeypatch.setattr(girdi, "dis_kitaplar", lambda _m: {2: {"hedef": "Mamul Stok Envanter Raporu Ekim'26.xlsx"}})
+    inv = {"D5": (None, "LDPE"), "F5": ("=SUM('[2]Özet - Ürün Kırılımı'!$R$4:$R$6)", 0.0),
+           "G5": ("=('[2]Özet - Ürün Kırılımı'!$R$4*'[2]Özet - Ürün Kırılımı'!$T$4)/F5", 0.0)}
+    rapor = {"Özet - Ürün Kırılımı": {"S2": (None, " DS Stok Mk"), "T2": (None, "DS Stok Tut"), "U2": (None, "DS Stok Bir")}}
+    ay_cevir.stok_baglantilari({"Inv Inputs": inv}, "m.xlsx", {"Mamul Stok Envanter Raporu Kasım'26.xlsx": rapor})
+    assert inv["F5"][0] == "=SUM('[2]Özet - Ürün Kırılımı'!$S$4:$S$6)"
+    assert inv["G5"][0] == "=('[2]Özet - Ürün Kırılımı'!$S$4*'[2]Özet - Ürün Kırılımı'!$U$4)/F5"

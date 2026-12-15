@@ -46,9 +46,27 @@ def baglantilar(sayfalar: dict) -> dict[int, list[tuple[str, str, str, str]]]:
     return dict(out)
 
 
+_AYLAR = ("ocak", "şubat", "subat", "mart", "nisan", "mayıs", "mayis", "haziran", "temmuz", "ağustos", "agustos",
+          "eylül", "eylul", "ekim", "kasım", "kasim", "aralık", "aralik", "jan", "feb", "mar", "apr", "may", "jun",
+          "jul", "aug", "sep", "oct", "nov", "dec")
+
+
+def ad_koku(ad: str) -> str:
+    """Dosya adının dönemden bağımsız kökü: uzantı, ay adları, sayılar ve noktalama atılır (eşitlik bozucu için)."""
+    import urllib.parse
+    ad = urllib.parse.unquote(str(ad)).replace("\\", "/").split("/")[-1].replace("&apos;", "'")
+    ad = re.sub(r"\.[A-Za-z]+$", "", ad).lower()
+    kel = [k for k in re.split(r"[^0-9a-zçğıöşü]+", ad) if k and not k.isdigit() and k not in _AYLAR]
+    return " ".join(kel)
+
+
 def esle(kitaplar: dict[int, dict], dosya_sayfalari: dict[str, set[str]], bag: dict,
-         haric: set[str] = frozenset()) -> dict[int, str]:
+         haric: set[str] = frozenset(), ad_ile: list | None = None) -> dict[int, str]:
     """n → girdi dosyası: bağlantının okuduğu bütün sayfalar dosyada olmalı; tek aday şart.
+
+    Birden çok aday varsa (aynı sayfa adlarını taşıyan raporlar), modelin bağlantı kaydındaki dosya adının
+    dönemden bağımsız kökü (`ad_koku`) tek bir adayınkiyle aynıysa o seçilir; seçim `ad_ile` listesine
+    (n, dosya) olarak yazılır, çağıran bulgu olarak raporlar. Kök de ayırmıyorsa eşlenmez.
 
     `haric`: aday sayılmayacak dosyalar (koşulan modelin kendisi – model kendi eski sürümüne bağlıysa
     o bağlantı girdi değildir, eşlenmez ve önbellek değeriyle kalır).
@@ -59,6 +77,13 @@ def esle(kitaplar: dict[int, dict], dosya_sayfalari: dict[str, set[str]], bag: d
         aday = [d for d, ss in dosya_sayfalari.items() if gerek <= ss and d not in haric]
         if len(aday) == 1:
             out[n] = aday[0]
+        elif len(aday) > 1:
+            kok = ad_koku((kitaplar.get(n) or {}).get("hedef", ""))
+            secim = [d for d in aday if kok and ad_koku(d) == kok]
+            if len(secim) == 1:
+                out[n] = secim[0]
+                if ad_ile is not None:
+                    ad_ile.append((n, secim[0]))
     return out
 
 

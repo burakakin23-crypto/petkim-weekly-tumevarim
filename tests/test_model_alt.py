@@ -212,3 +212,13 @@ def test_l_basvurusu_tirnakli_cikarma_sonrasi():
     d.kapanis("M-Op Inputs", "V9")
     icler, ls = d.bagimlilar("M-Op Inputs", "V9")
     assert ("uretim§26-12", "K19") in icler and len(ls) == 2
+
+
+def test_sablon_duzelt_cagrilir(tmp_path, monkeypatch):
+    from src.model_alt import uret
+    cagri = []
+    class RF: sheets = {}
+    monkeypatch.setattr("src.readers.result_file.read", lambda p, s: RF())
+    monkeypatch.setattr("src.model_kod.girdi.dis_kitaplar", lambda p: {})
+    d, e, bul = uret.sablon_degerleri("m.xlsx", duzelt=lambda s: cagri.append(s) or [])
+    assert cagri == [{}] and any(b.code == "model_alt_baglantisi" for b in bul)

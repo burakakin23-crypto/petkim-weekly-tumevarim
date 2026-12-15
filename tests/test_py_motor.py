@@ -42,3 +42,13 @@ def test_main_cikis_kodu_blocker(tmp_path, capsys):
     p.write_bytes(b"zip degil")
     assert py_motor.main(["--model", str(p), "--year", "2030", "--month", "3"]) == 1
     assert "py_istisna" in capsys.readouterr().out
+
+
+def test_duran_cift_kapanan_cifti_kesmez():
+    # Y çifti salınır (hiç kapanmaz), X çifti yavaş kapanır: X'in kapanması beklenir, Y ilerlemiyor kalır.
+    s = {"X": {"A1": (None, 0.0), "B1": ("=A1*0.9+1", 0.0), "A2": (None, 0.0), "B2": ("=1-A2", 0.0)}}
+    adlar = {"x_copy_m": "'X'!$B$1:$B$1", "x_paste_m": "'X'!$A$1:$A$1",
+             "y_copy_m": "'X'!$B$2:$B$2", "y_paste_m": "'X'!$A$2:$A$2"}
+    h, acik, tur, neden = py_motor.yakinsat(s, set(), adlar, [("x_copy_m", "x_paste_m"), ("y_copy_m", "y_paste_m")],
+                                            {}, 1e-6, 500, 3)
+    assert acik["x_copy_m"] == 0 and acik["y_copy_m"] == 1 and neden == "ilerlemiyor"
