@@ -376,6 +376,11 @@ def _run(model, year: int, month: int, config: dict | None = None, sources=(), l
     kaynak = {(sh, ref.replace("$", "")): (Path(es[n]).name, s2, c2.replace("$", ""))
               for n, it in bag.items() if n in es for sh, ref, s2, c2 in it}
     kitap = {n: Path(d).name for n, d in es.items()}
+    # stok kontrolü: koşu ayında kapanış stoğu eksiye dönen kalem bilgi olarak bildirilir (kullanıcı, 15.12.2026)
+    from ..model_kod import stok_kontrol
+    stok_b, stok_hata = buyuk_yiginda(lambda: stok_kontrol.negatif_stoklar(h, sayfalar, n2col(c0 + 1), cfg))
+    issues += stok_b if stok_hata is None and stok_b is not None else [Issue(
+        WARNING, "stok_kontrol_yapilamadi", f"eksi stok kontrolü çalışmadı: {type(stok_hata).__name__}")]
     return {"lines": pl_lines(rows, c0, r0), "issues": issues, "rounds": tur, "open": acik,
             "hesapci": h, "sayfalar": sayfalar, "kolon": n2col(c0 + 1), "kaynak": kaynak, "kitap": kitap,
             "model_adi": model.name, "ciftler": ciftler, "adlar": adlar}

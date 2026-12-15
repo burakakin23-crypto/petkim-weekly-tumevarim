@@ -20,3 +20,11 @@ kabul_edilen_dis_kitaplar: []
 # Geçici çözüm (#111): ayrıntılı girdiler gelene kadar girdisi pakette olmayan bütün dış kitaplar Warning olur,
 # koşu durmaz; her koşuda kitap adı ve hücre sayısıyla listelenir. Ayrıntılı girdiler gelince false yapılır.
 gecici_dis_kitap_kabul: true
+
+# Stok kontrolü (kullanıcı, 15.12.2026): koşu ayında kapanış stoğu eksiye dönen kalem bildirilir (Warning).
+# Adlar modelin kendi sayfa ve başlık etiketleridir; rakam içermez.
+stok_sheet: M-Inv
+stok_ozet_baslik: "Inventory EoP - Volume"
+stok_ozet_son: "Inventory EoP - Monetary Value"
+stok_kapanis_eki: EoP
+stok_acilis_eki: BoP
