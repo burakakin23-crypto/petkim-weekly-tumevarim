@@ -205,7 +205,7 @@ def main(argv=None):
             print("onay yazılmadı: periyot ve versiyon gerekli, bütün dosyalar bulunmalı")
             return 1
         yol = ik.onay_yaz(list(dosyalar.values()), {p.name: rol for rol, p in dosyalar.items()}, a.year, a.month, a.version,
-                          ek={"yol": "kalip"})
+                          kok=ik.ONAY_KLASORU, ek={"yol": "kalip"})
         print(f"onay yazıldı: {yol}")
         return 0
     s = calistir(a.aylik_model, a.year, a.month, a.tarif, raw, a.stok_raporu, a.girdi, a.klasor,
