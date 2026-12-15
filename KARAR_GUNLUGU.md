@@ -615,3 +615,11 @@ Kullanıcı isteği: "koşuyu başlat; manuel sonuçları sonra paylaşacağım.
 - **RAW başlıkları değişti:** yeni haftanın Üretim Planı, Hammadde Alım Planı ve Gas Power dosyalarında başlıklar ve bazı ürün adları değişmiş; Model Alt okuyucusu durdu. Okuyucuya kayıtlı adres yedeği eklendi (değişiklik isteği 19, kullanıcı onayı bekliyor). Ürün adı değişen on üç hedef öneri olarak okundu; eşleme kullanıcı onayı bekliyor.
 - **Dosya adı:** yüklemede stok raporlarının adındaki kesme işareti kaybolmuştu; raporlar özgün ad kalıbıyla kopyalandı (içerik değişmedi).
 - **Periyot adı:** dosya adları 4+27 diyor; dönem kuralına göre 4+27 haftası Planned'ın yerine geçer. Koşu "4+27" etiketiyle yapıldı; adlandırma kullanıcıya soruldu.
+- **Manuel 4+27 ile kıyas (15.12.2026, rakamsız; rakamlar sohbette):** kullanıcı manuel modeli ve Financial Results'ı gönderdi (yalnız kıyas; motora girmedi). Satışlar aynı. Model EBITDA farkı kademeli duyarlılık koşularıyla kalemlere ayrıldı:
+  1. aromatik tesisinde ağır nafta ve reformat tüketim katsayıları (en büyük kalem; #130);
+  2. AYPE'de ithal etilen tüketim katsayısı: manuelde elle, kalıpta aylık formül (#122);
+  3. alımlar sayfasında elle yazılmış bir fuel gas değeri (#131);
+  4. STAR özkaynak payı: manuel model konsolide dosyayı okuyor, manuel Financial Results ise bizimle aynı kaynağı (STAR Financial Results net kârı × pay) kullanıyor; result düzeyinde fark yok;
+  5. açılış stoğu (Inv Inputs): #129 formülleri ve iki yeni elle ekleme (#132);
+  6. tesislere yayılmış küçük bir kalan; kaynağı henüz bulunamadı.
+  Manuel model kendi girdileriyle yeniden hesaplandığında kayıtlı P&L'ini veriyor (iç tutarlı). Nafta fiyatları bu hafta ana kuralla hemen hemen aynı (fark ihmal edilebilir). Üretim Planı RAW'ında ağır nafta + reformat günlük toplamını veren iki terimli formül artık ay sayfasında değil "Plan" sayfasında.
