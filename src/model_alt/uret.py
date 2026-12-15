@@ -37,10 +37,72 @@ def _vlookup(sp, y):
     return None
 
 
+def _adres_yedegi(kitap: dict, y: dict, yil: int, ay: int, ad_degisimi: bool = False):
+    """Başlık yolu tutmayan yaprak için öğrenmedeki kayıtlı adres (kaynak ya da ara).
+    Kabul şartları: sayfa var; o adresteki satır etiketi tarifteki satır etiketiyle birebir aynı; tarifin kolon
+    etiketinde ay belirteci varsa yeni kolon etiketi koşu ayını taşır, yoksa sayfa adı ay belirteci taşır.
+    Döner: (Sayfa, (r, c), 'sayfa!hücre') ya da None. Kolon başlığındaki öteki metinler aranmaz."""
+    adres = y.get("kaynak") or y.get("ara")
+    if not adres or len(adres) < 3:
+        return None
+    # kaynak: tarifin (ay belirteçli) sayfası; ara: öğrenmedeki ara sayfanın adı
+    sayfa = konum.doldur(y["sayfa"], yil, ay) if y.get("kaynak") else adres[1]
+    sp = kitap.get(sayfa)
+    m = re.fullmatch(r"([A-Z]+)(\d+)", adres[2])
+    if sp is None or not m:
+        return None
+    from openpyxl.utils import column_index_from_string as ci
+    rc = (int(m.group(2)), ci(m.group(1)))
+    v = sp.h.get(rc)
+    if isinstance(v, str) or (v is not None and not isinstance(v, (int, float))) or isinstance(v, bool):
+        return None
+    se = tuple(konum.doldur(x, yil, ay) for x in y["satir"])
+    dolgu = lambda t: tuple(x for x in t if not re.fullmatch(r"[-–—.]+", x))   # '--' gibi dolgu metinleri
+    yeni = sp.satir_etiketi(*rc)
+    if dolgu(yeni) == dolgu(se):
+        yeni = se
+    if yeni != se:
+        # ad değişimi önerisi: aynı adres, aynı grup (ilk etiket) ve aynı etiket sayısı; ürün adı farklı
+        if not (ad_degisimi and yeni and len(yeni) == len(se) and yeni[0] == se[0]):
+            return None
+    ay_bel = [x for x in y["kolon"] if "{" in x]
+    if ay_bel:
+        ke = sp.kolon_etiketi(*rc)
+        if not all(konum.doldur(x, yil, ay) in ke for x in ay_bel):
+            return None
+    elif "{" not in y["sayfa"]:
+        return None
+    return sp, rc, f"{sayfa}!{adres[2]}" + (f" ({' / '.join(yeni)})" if yeni != se else "")
+
+
+def _etiketle_ara(kitap: dict, y: dict, yil: int, ay: int):
+    """Sayfası olmayan yaprak için kitabın bütün sayfalarında aynı satır etiketi + koşu ayı kolonu; tek eşleşme şart."""
+    se = tuple(konum.doldur(x, yil, ay) for x in y["satir"])
+    ay_bel = [konum.doldur(x, yil, ay) for x in y["kolon"] if "{" in x]
+    if not ay_bel:
+        return None
+    bulunan = []
+    for ad, sp in kitap.items():
+        for r in range(1, sp.max_satir + 1):
+            for c in range(1, sp.max_kolon + 1):
+                v = sp.h.get((r, c))
+                if not isinstance(v, (int, float)) or isinstance(v, bool):
+                    continue
+                if sp.satir_etiketi(r, c) == se and all(a in sp.kolon_etiketi(r, c) for a in ay_bel):
+                    bulunan.append((sp, (r, c), ad))
+    if len(bulunan) != 1:
+        return None
+    from openpyxl.utils import get_column_letter as gl
+    sp, (r, c), ad = bulunan[0]
+    return sp, (r, c), f"{ad}!{gl(c)}{r}"
+
+
 def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
     raws = {rol: konum.oku(p) for rol, p in raw_yollari.items() if p}
     bulgular = []
     vlookup_eksik = []
+    yedek = []
+    ad_degisen = []
     L = {}
     for lc, y in tarif["yapraklar"].items():
         if "cozulemedi" in y:
@@ -51,6 +113,14 @@ def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
             bulgular.append(Issue(BLOCKER, "model_alt_girdi_yok", f"tarifin istediği girdi verilmedi: {y['rol']}"))
             continue
         sp = kitap.get(sayfa)
+        if sp is None and y.get("tur") != "vlookup":
+            rc = _adres_yedegi(kitap, y, yil, ay) or _etiketle_ara(kitap, y, yil, ay)
+            if rc is not None:
+                sp2, rc2, yer = rc
+                v = sp2.h.get(rc2)
+                L[lc] = (None, v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0)
+                yedek.append(f"{y['rol']}: {sayfa} → {yer}")
+                continue
         if sp is None:
             bulgular.append(Issue(BLOCKER, "model_alt_sayfa_yok", f"{y['rol']}: sayfa bulunamadı", sayfa))
             continue
@@ -70,11 +140,34 @@ def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
         ke = tuple(konum.doldur(x, yil, ay) for x in y["kolon"])
         rc = sp.bul(se, ke, y.get("sira", 0))
         if rc is None:
+            yd = _adres_yedegi(kitap, y, yil, ay)
+            if yd is None:
+                yd = _adres_yedegi(kitap, y, yil, ay, ad_degisimi=True)
+                if yd is not None:
+                    sp2, rc2, yer = yd
+                    v = sp2.h.get(rc2)
+                    L[lc] = (None, v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0)
+                    ad_degisen.append(f"{y['rol']}: {' / '.join(se)} → {yer}")
+                    continue
+            if yd is not None:
+                sp2, rc2, yer = yd
+                v = sp2.h.get(rc2)
+                L[lc] = (None, v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0)
+                yedek.append(f"{y['rol']}: {' / '.join(se)} → {yer}")
+                continue
             bulgular.append(Issue(BLOCKER, "model_alt_etiket_yok", f"{y['rol']}: etiket bulunamadı",
                                   f"{sayfa} | {' / '.join(se)} | {' / '.join(ke)}"))
             continue
         v = sp.h.get(rc)
         L[lc] = (None, v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0)
+    if yedek:
+        bulgular.append(Issue(WARNING, "model_alt_adres_yedegi",
+                              f"{len(yedek)} hedefte başlık yolu tutmadı; satır etiketi aynı olan kayıtlı adresten okundu "
+                              "(RAW başlığı değişmiş; gözden geçirilmeli)", "; ".join(yedek)))
+    if ad_degisen:
+        bulgular.append(Issue(WARNING, "model_alt_ad_degisimi_onerisi",
+                              f"{len(ad_degisen)} hedefte RAW'daki ürün adı değişmiş görünüyor; aynı adres ve aynı grup "
+                              "satırından okundu. Öneridir; eşleme kullanıcı/ekip onayı bekler", "; ".join(ad_degisen)))
     if vlookup_eksik:
         bulgular.append(Issue(INFO, "model_alt_anahtar_bulunmadi",
                               f"{len(set(vlookup_eksik))} ürün adı RAW'da yok; ara dosyadaki gibi sıfır alındı"))
