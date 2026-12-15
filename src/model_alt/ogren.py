@@ -94,7 +94,7 @@ def dis_kitaplar(path) -> dict:
         sheets = [html.unescape(s) for s in re.findall(r'<sheetName val="([^"]+)"', x)]
         cells = {}
         for sid, body in re.findall(r'<sheetData sheetId="(\d+)"(?:[^>/]*)(?:/>|>(.*?)</sheetData>)', x, re.S):
-            for ref, attrs, v in re.findall(r'<cell r="([A-Z]+\d+)"([^>]*)>\s*<v>([^<]*)</v>', body or ""):
+            for ref, attrs, v in re.findall(r'<cell r="([A-Z]+\d+)"([^>]*)>\s*<v[^>]*>([^<]*)</v>', body or ""):
                 tt = re.findall(r't="(\w+)"', attrs)
                 try:
                     val = html.unescape(v) if (tt and tt[0] in ("str", "s", "e")) else float(v)

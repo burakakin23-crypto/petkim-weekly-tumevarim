@@ -57,7 +57,7 @@ def eksi_stok_kapat(kos_bir, ekler: dict, log=print) -> dict:
 
 
 def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: list, ek_girdiler: list, klasor,
-             log=print, hazir_xlsx=None, star_sonuc=None, surum=None):
+             log=print, hazir_xlsx=None, star_sonuc=None, surum=None, ara_kaliplar=None, model_alt_adi=None):
     klasor = Path(klasor)
     klasor.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
@@ -75,6 +75,9 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
     log(f"Model Alt üretildi: {len(out)} hedef, {time.time() - t0:.0f} sn")
     if any(b.severity == BLOCKER for b in bul):
         return {"lines": [], "issues": bul}
+    if ara_kaliplar and any(ara_kaliplar.values()):      # ara dosyalar: ekibin son dosyası kalıp, yeni girdilerle (çıktı)
+        bul += ara_dosyalari(ara_kaliplar, raw, klasor, yil, ay, tarif, out, tarif_yolu, model_alt_adi, log)
+        log(f"ara dosyalar: {time.time() - t0:.0f} sn")
     raporlar = {}
     for p in stok_raporlari:
         raporlar[str(p)] = result_file.read(p, py_motor._sayfa_adlari(p)).sheets
@@ -110,10 +113,46 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
     (klasor / "pl.json").write_text(json.dumps(sonuc.get("lines", []), ensure_ascii=False, default=str), encoding="utf-8")
     (klasor / "bulgular.json").write_text(json.dumps([vars(i) for i in sonuc["issues"]], ensure_ascii=False,
                                                      default=str, indent=1), encoding="utf-8")
+    sorulari_yaz(klasor)
     paket = paketle(klasor)
     log(f"yazıldı: {paket}")
     log(f"bitti: {time.time() - t0:.0f} sn")
     return sonuc
+
+
+def ara_dosyalari(kaliplar: dict, raw: dict, klasor, yil, ay, tarif: dict, tarif_out: dict, tarif_yolu, model_alt_adi=None,
+                  log=print) -> list:
+    """Dört ara dosyayı koşu klasörünün `ara/` altına üretir; Model Alt'ın iki yolunu karşılaştırır. Bulgular döner.
+    Üretim hatası koşuyu durdurmaz (ara dosyalar çıktıdır; koşu tarif yolunu kullanır): Blocker'lar Warning'e iner."""
+    from ..ara import uret as ara
+    from ..common import INFO, WARNING, Issue
+    kur = [Path(tarif_yolu).with_name("model_alt_kurallar.yaml"), Path(tarif_yolu).with_name("ara_kurallar.yaml")]
+    try:
+        yollar, ozetler, bul, bellek = ara.uret(kaliplar, raw, Path(klasor) / "ara", yil, ay, kur,
+                                                {"model_alt": model_alt_adi} if model_alt_adi else None)
+    except Exception as e:                           # çıktı üretimi koşuyu düşürmez; sessiz de geçmez
+        return [Issue(WARNING, "ara_uretilemedi", f"ara dosyalar üretilemedi: {type(e).__name__}")]
+    for i in bul:
+        if i.severity == BLOCKER:
+            i.severity = WARNING
+    for rol, o in ozetler.items():
+        bul.append(Issue(INFO, "ara_uretildi", f"{rol}: {o['formul']} formül yeniden hesaplandı; kalıptaki değerle aynı {o['ayni']}, "
+                         f"değişen {len(o['degisen'])}, hesaplanamayan {o['hesaplanamayan']}, kural {o['kural']}",
+                         yollar[rol].name, {"degisen": [f"{s}!{c}" for s, c in o["degisen"]][:200]}))
+    if "model_alt" in bellek:
+        bul += ara.capraz(tarif, tarif_out, bellek["model_alt"].d)
+    return bul
+
+
+def sorulari_yaz(klasor) -> Path | None:
+    """Reponun açık sorularını koşu klasörüne Excel olarak yazar (paket için)."""
+    md = Path(__file__).resolve().parents[2] / "ACIK_SORULAR.md"
+    if not md.exists():
+        return None
+    from ..outputs import sorular
+    hedef = Path(klasor) / "Sorular.xlsx"
+    sorular.yaz(md, hedef)
+    return hedef
 
 
 def pl_xlsx(lines: list, yol, yil, ay):
@@ -132,7 +171,8 @@ def pl_xlsx(lines: list, yol, yil, ay):
     wb.save(yol)
 
 
-PAKET_DOSYALARI = ("pano.html", "PL.xlsx", "Model Alt (uretilen).xlsx", "bulgular.json", "ozet.json")
+PAKET_DOSYALARI = ("pano.html", "PL.xlsx", "Sorular.xlsx", "Model Alt (uretilen).xlsx", "bulgular.json", "ozet.json")
+PAKET_KLASORLERI = ("ara",)                 # üretilen ara dosyalar (Forecast, Hammadde Planı, Üretim Planı, Model Alt)
 
 
 def paketle(klasor) -> Path:
@@ -144,6 +184,9 @@ def paketle(klasor) -> Path:
         for ad in PAKET_DOSYALARI:
             if (klasor / ad).exists():
                 z.write(klasor / ad, ad)
+        for alt in PAKET_KLASORLERI:
+            for f in sorted((klasor / alt).glob("*.xlsx")) if (klasor / alt).is_dir() else []:
+                z.write(f, f"{alt}/{f.name}")
     return zp
 
 
@@ -161,11 +204,16 @@ def main(argv=None):
     ap.add_argument("--girdi", action="append", default=[], help="motora verilecek ek girdi dosyası")
     ap.add_argument("--klasor", required=True)
     ap.add_argument("--version", help="periyot ve versiyon (pano etiketi)")
+    for k in ("kalip-forecast", "kalip-hammadde", "kalip-uretim", "kalip-model-alt"):
+        ap.add_argument("--" + k, help="ara dosya kalıbı (ekibin son ara dosyası); verilirse ara dosyalar üretilir")
+    ap.add_argument("--model-alt-adi", help="üretilen Model Alt dosyasının adı (verilmezse kalıbın adı)")
     a = ap.parse_args(argv)
     raw = {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw, "gaz": a.gaz,
            "forecast_aylik": a.forecast_aylik_raw, "star": a.star_model}
     s = calistir(a.aylik_model, a.year, a.month, a.tarif, raw, a.stok_raporu, a.girdi, a.klasor,
-                 log=lambda m: print(m, flush=True), hazir_xlsx=a.hazir_xlsx, star_sonuc=a.star_sonuc, surum=a.version)
+                 log=lambda m: print(m, flush=True), hazir_xlsx=a.hazir_xlsx, star_sonuc=a.star_sonuc, surum=a.version,
+                 ara_kaliplar={"forecast": a.kalip_forecast, "hammadde": a.kalip_hammadde, "uretim": a.kalip_uretim,
+                               "model_alt": a.kalip_model_alt}, model_alt_adi=a.model_alt_adi)
     for i in s["issues"]:
         print(f"{i.severity:8} {i.code}: {i.message}" + (f" [{i.location[:300]}]" if getattr(i, 'location', None) else ""))
     print("P&L satırı:", len(s.get("lines", [])))
