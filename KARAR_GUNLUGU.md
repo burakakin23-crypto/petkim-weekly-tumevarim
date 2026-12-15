@@ -600,3 +600,5 @@ Kullanıcı isteği: "başla koşuya devam" (haftalık model ve Financial Result
 - Regresyon: manuel haftalık model + manuel Model Alt ile P&L satırları yuvarlama dışında aynı, EBITDA aynı.
 - **Birleştirme (15.12.2026):** kullanıcı sohbette "onaylıyorum" dedi; değişiklik isteği 17 (aylık kalıpla modelsiz koşu, döngüde çift başına ilerleme dahil) main'e birleştirildi.
 - **Birleşmiş eski dallar:** kullanıcı kararıyla GitHub'da kalır; silinmez (çalışmayı etkilemez).
+- **STAR özkaynak payı (#128), 15.12.2026:** kullanıcı v2 ve v3 dosyalarını gönderdi; ikisi de manuel modelin kullandığı değeri vermiyor. Kullanıcı kararı (seçenek a): manuel değerin'nin kaynağı ekibe sorulur, cevap gelince o kaynakla koşulur; o zamana kadar koşu sonucu kesin sayılmaz. #128 ve #129 soru paneline eklendi.
+
