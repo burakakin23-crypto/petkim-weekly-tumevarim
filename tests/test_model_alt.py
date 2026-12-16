@@ -331,3 +331,52 @@ def test_formul_terimleri_ve_oran_kurali(tmp_path):
     (tmp_path / "t_ek.json").write_text(json.dumps({"ic": {"a": "=2"}, "yapraklar": {"B2": {"y": 2}}}), encoding="utf-8")
     t2 = tarif_oku(tmp_path / "t.json")
     assert t2["ic"]["a"] == "=2" and set(t2["yapraklar"]) == {"A1", "B2"}
+
+
+# --- ay ve yıl geçişi: tarif öğrenildiği ayın dışında sessizce koşmaz ---------------------------------------------
+def _ayli_tarif(ogrenilen="2031-09"):
+    return {
+        "ogrenilen_ay": ogrenilen,
+        "ay_kolonu": {"M-Op Inputs": "V", "M-Purchases": "V"},
+        "hedefler": [{"sayfa": "M-Op Inputs", "hucre": "V9", "etiket": ["X"], "tur": "raw"}],
+        "ic": {"M-Op Inputs!V9": "=L!A1", "uretim§31-09!U4": "=L!A2", "hammadde§2031!AD6": "=L!A1"},
+        "kurallar": {"uretim§31-09!U4": "kural", "hammadde§2031!AD6": "kural"},
+        "yapraklar": {
+            "A1": {"rol": "forecast", "sayfa": "{yy}-{mm}", "satir": ["P1"], "kolon": ["{ay}", "Miktar"], "sira": 0},
+            "A2": {"rol": "forecast", "sayfa": "31-09", "satir": ["P2"], "kolon": ["Miktar"], "sira": 0},
+            "A3": {"rol": "forecast", "sayfa": "Plan", "satir": ["2031"], "kolon": ["Miktar"], "sira": 0},
+        },
+    }
+
+
+def test_aya_sabit_noktalar_sayimi():
+    from src.model_alt.uret import aya_sabit_noktalar
+    s = aya_sabit_noktalar(_ayli_tarif())
+    assert s == {"hedef_kolonu": 2, "sabit_ay_sayfasi": 1, "sabit_yil": 1, "ic_ay_anahtari": 2, "kural_ay_anahtari": 2}
+
+
+def test_tarif_baska_ayda_blocker(tmp_path):
+    raw = _xlsx(tmp_path, "f.xlsx", {"31-10": [[None, "Ekim"], ["Ürün", "Miktar"], ["P1", 2.0]]})
+    out, bul = uret(_ayli_tarif(), {"forecast": raw}, 2031, 10)         # aynı yıl, sonraki ay
+    assert out == {} and [b.code for b in bul] == ["tarif_baska_ay"] and bul[0].severity == "Blocker"
+    assert bul[0].data["hedef_kolonu"] == 2
+
+
+def test_tarif_yil_gecisinde_blocker(tmp_path):
+    raw = _xlsx(tmp_path, "f.xlsx", {"32-01": [[None, "Ocak"], ["Ürün", "Miktar"], ["P1", 2.0]]})
+    out, bul = uret(_ayli_tarif("2031-12"), {"forecast": raw}, 2032, 1)   # Aralık → Ocak
+    assert out == {} and bul[0].code == "tarif_baska_ay"
+
+
+def test_tarif_ogrenildigi_ayda_denetim_gecer():
+    from src.model_alt.uret import ay_uyumu
+    assert ay_uyumu(_ayli_tarif(), 2031, 9) == []
+    assert ay_uyumu({"ay_kolonu": {}}, 2031, 10) == []                  # öğrenilen ayı taşımayan tarif denetlenmez
+
+
+def test_gercek_tarifin_aya_sabit_yerleri_kayitli():
+    """Repodaki tarif tek ay için öğrenildi; aya sabit yerleri sıfır değil. Parametreli hale geldiğinde bu test değişir."""
+    from src.model_alt.uret import aya_sabit_noktalar, tarif_oku
+    t = tarif_oku("config/model_alt_tarif.json")
+    s = aya_sabit_noktalar(t)
+    assert t.get("ogrenilen_ay") and s["hedef_kolonu"] > 0 and s["ic_ay_anahtari"] > 0

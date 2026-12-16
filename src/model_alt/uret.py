@@ -149,7 +149,57 @@ def tarif_oku(yol) -> dict:
     return tarif
 
 
+_AY_SAYFASI = re.compile(r"^\d\d-\d\d$")
+_YIL_METNI = re.compile(r"^20\d\d$")
+
+
+def aya_sabit_noktalar(tarif: dict) -> dict:
+    """Tarifte öğrenildiği aya / yıla sabit kalan yerlerin sayımı (rakamsız; yalnız yapı).
+    - hedef_kolonu: hedef hücrelerin yazıldığı kolon sayfa başına sabit harftir (`ay_kolonu`);
+    - sabit_ay_sayfasi / sabit_yil: yaprak tanımında ay belirteci yerine yazılı kalmış sayfa adı ya da yıl;
+    - ic_ay_anahtari / kural_ay_anahtari: iç formül ve kural anahtarlarında ay ya da yıl adlı sayfa."""
+    def metinler(o):
+        if isinstance(o, str):
+            yield o
+        elif isinstance(o, dict):
+            for v in o.values():
+                yield from metinler(v)
+        elif isinstance(o, (list, tuple)):
+            for v in o:
+                yield from metinler(v)
+
+    def ay_anahtari(k):
+        sayfa = str(k).split("!")[0].split("§")[-1]
+        return bool(_AY_SAYFASI.match(sayfa) or _YIL_METNI.match(sayfa))
+
+    yapraklar = tarif.get("yapraklar", {})
+    kurallar = tarif.get("kurallar", {})
+    return {
+        "hedef_kolonu": len(tarif.get("ay_kolonu", {})),
+        "sabit_ay_sayfasi": sum(1 for y in yapraklar.values() if any(_AY_SAYFASI.match(m) for m in metinler(y))),
+        "sabit_yil": sum(1 for y in yapraklar.values() if any(_YIL_METNI.match(m) for m in metinler(y))),
+        "ic_ay_anahtari": sum(1 for k in tarif.get("ic", {}) if ay_anahtari(k)),
+        "kural_ay_anahtari": sum(1 for k in kurallar if ay_anahtari(k)),
+    }
+
+
+def ay_uyumu(tarif: dict, yil: int, ay: int) -> list[Issue]:
+    """Tarif tek bir ay için öğrenilir (`ogrenilen_ay`). Başka ayda koşulursa hedef kolonu ve aya sabit yerler
+    yanlış aya yazar; sessiz geçilmez. `ogrenilen_ay` taşımayan tarif (testler, parametreli tarif) denetlenmez."""
+    ogrenilen = tarif.get("ogrenilen_ay")
+    if not ogrenilen or ogrenilen == f"{yil}-{ay:02d}":
+        return []
+    sayim = aya_sabit_noktalar(tarif)
+    return [Issue(BLOCKER, "tarif_baska_ay",
+                  f"Model Alt tarifi {ogrenilen} için öğrenildi, koşu ayı {yil}-{ay:02d}. Tarif bu ay için yeniden öğrenilmeli "
+                  "ya da aya sabit yerleri parametreli hale getirilmeli; hedef kolonu sabit olduğu için değerler yanlış aya yazılır",
+                  "; ".join(f"{k}={v}" for k, v in sayim.items()), sayim)]
+
+
 def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
+    uyum = ay_uyumu(tarif, yil, ay)
+    if uyum:
+        return {}, uyum
     raws = {rol: konum.oku(p) for rol, p in raw_yollari.items() if p}
     bulgular = []
     vlookup_eksik = []
