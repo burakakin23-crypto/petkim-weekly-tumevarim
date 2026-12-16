@@ -162,3 +162,87 @@ def test_eksi_yoksa_tek_kosu():
     n = []
     s = kos.eksi_stok_kapat(lambda: n.append(1) or {"lines": [], "issues": []}, {}, log=lambda m: None)
     assert len(n) == 1 and s["issues"] == []
+
+
+# --- kalıp koşusunun onay kapısı ---------------------------------------------------------------------------------
+def _girdi_seti(tmp_path):
+    from pathlib import Path
+    d = {}
+    for ad in ("aylik.xlsb", "forecast.xlsx", "uretim.xlsx", "stok1.xlsx", "ek.xlsx"):
+        (tmp_path / ad).write_bytes(("sentetik " + ad).encode())
+        d[ad] = tmp_path / ad
+    return d
+
+
+def _kos(tmp_path, d, surum="2+28_v1", kok=None):
+    from src.kalip import kos
+    return kos.calistir(d["aylik.xlsb"], 2031, 9, "config/model_alt_tarif.json", {"forecast": d["forecast.xlsx"], "uretim": d["uretim.xlsx"],
+                        "gaz": None}, [d["stok1.xlsx"]], [d["ek.xlsx"]], tmp_path / "kosu", log=lambda m: None, surum=surum,
+                        onay_kok=kok or tmp_path / "onay")
+
+
+def test_girdi_dosyalari_roller(tmp_path):
+    from src.kalip import kos
+    d = _girdi_seti(tmp_path)
+    roller = kos.girdi_dosyalari(d["aylik.xlsb"], {"forecast": d["forecast.xlsx"], "gaz": None}, [d["stok1.xlsx"]], [d["ek.xlsx"]], d["uretim.xlsx"])
+    assert set(roller) == {"aylik_model", "forecast", "stok_raporu_1", "ek_girdi_1", "star_sonuc"}      # boş rol listeye girmez
+
+
+def test_kalip_onaysiz_paket_yazmaz(tmp_path):
+    d = _girdi_seti(tmp_path)
+    s = _kos(tmp_path, d)
+    assert [i.code for i in s["issues"]] == ["intake_onayi_yok"] and s["onaysiz"] and s["lines"] == []
+    assert not (tmp_path / "kosu").exists()                    # klasör, pano, paket yok
+
+
+def test_kalip_surum_yoksa_blocker(tmp_path):
+    d = _girdi_seti(tmp_path)
+    s = _kos(tmp_path, d, surum=None)
+    assert s["issues"][0].code == "intake_onayi_yok" and not (tmp_path / "kosu").exists()
+
+
+def test_kalip_onaydan_sonra_degisen_ya_da_eklenen_dosya(tmp_path):
+    from src import intake_kontrol as ik
+    from src.kalip import kos
+    d = _girdi_seti(tmp_path)
+    dosyalar = kos.girdi_dosyalari(d["aylik.xlsb"], {"forecast": d["forecast.xlsx"], "uretim": d["uretim.xlsx"]}, [d["stok1.xlsx"]], [d["ek.xlsx"]])
+    ik.onay_yaz(list(dosyalar.values()), {p.name: r for r, p in dosyalar.items()}, 2031, 9, "2+28_v1", tmp_path / "onay")
+    assert kos.onay_kapisi(dosyalar, 2031, 9, "2+28_v1", tmp_path / "onay")[0].code == "intake_onayi"     # onaylı set geçer
+    assert kos.onay_kapisi(dosyalar, 2031, 9, "9+21_v1", tmp_path / "onay")[0].code == "intake_onayi_yok"  # başka periyodun onayı geçmez
+    d["forecast.xlsx"].write_bytes(b"degisti")
+    s = _kos(tmp_path, d)
+    assert s["issues"][0].code == "intake_onayi_farkli" and not (tmp_path / "kosu").exists()
+
+
+def test_kalip_dosya_yoksa_blocker(tmp_path):
+    d = _girdi_seti(tmp_path)
+    d["uretim.xlsx"].unlink()
+    s = _kos(tmp_path, d)
+    assert s["issues"][0].code == "girdi_dosyasi_yok" and not (tmp_path / "kosu").exists()
+
+
+def test_kalip_onay_komutu_kosmaz(tmp_path, capsys):
+    from src.kalip import kos
+    d = _girdi_seti(tmp_path)
+    ortak = ["--aylik-model", str(d["aylik.xlsb"]), "--year", "2031", "--month", "9", "--forecast-raw", str(d["forecast.xlsx"]),
+             "--klasor", str(tmp_path / "kosu"), "--version", "2+28_v1"]
+    assert kos.main(ortak + ["--onay-tablosu"]) == 0
+    assert "ONAY TABLOSU" in capsys.readouterr().out and not (tmp_path / "kosu").exists()
+
+
+def test_kalip_onay_komutu_yazar_ve_kapi_gecer(tmp_path, monkeypatch, capsys):
+    """--approve onay kaydını yazar, koşu yapmaz; aynı girdilerle kapı geçer, başka dosya eklenince geçmez."""
+    from src import intake_kontrol as ik
+    from src.kalip import kos
+    monkeypatch.setattr(ik, "ONAY_KLASORU", tmp_path / "onay")
+    d = _girdi_seti(tmp_path)
+    ortak = ["--aylik-model", str(d["aylik.xlsb"]), "--year", "2031", "--month", "9", "--forecast-raw", str(d["forecast.xlsx"]),
+             "--stok-raporu", str(d["stok1.xlsx"]), "--klasor", str(tmp_path / "kosu")]
+    assert kos.main(ortak + ["--approve"]) == 1                       # periyot ve versiyon yoksa onay yazılmaz
+    assert not (tmp_path / "onay").exists()
+    assert kos.main(ortak + ["--version", "2+28_v1", "--approve"]) == 0
+    assert "onay yazıldı" in capsys.readouterr().out and not (tmp_path / "kosu").exists()
+    dosyalar = kos.girdi_dosyalari(d["aylik.xlsb"], {"forecast": d["forecast.xlsx"]}, [d["stok1.xlsx"]], [])
+    assert kos.onay_kapisi(dosyalar, 2031, 9, "2+28_v1")[0].code == "intake_onayi"
+    fazla = kos.girdi_dosyalari(d["aylik.xlsb"], {"forecast": d["forecast.xlsx"]}, [d["stok1.xlsx"]], [d["ek.xlsx"]])
+    assert kos.onay_kapisi(fazla, 2031, 9, "2+28_v1")[0].code == "intake_onayi_farkli"       # onaylanmamış ek dosya
