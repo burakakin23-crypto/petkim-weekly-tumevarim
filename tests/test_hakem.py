@@ -54,3 +54,36 @@ def test_tek_tarafli_kalemler_esleme_uydurulmaz():
     a, b = {"ÜRÜN A": 70.0, "ÜRÜN C": 5.0}, {"ÜRÜN A": 70.0, "MB 1": 4.0, "Ürün C (ham ad)": 5.0}
     assert h.tek_tarafli_kalemler(a, b) == {"yalniz_b": ["MB 1", "Ürün C (ham ad)"], "yalniz_a": ["ÜRÜN C"]}
     assert h.tek_tarafli_kalemler(a, b, {"Ürün C (ham ad)": "ÜRÜN C"}) == {"yalniz_b": ["MB 1"], "yalniz_a": []}
+
+
+def test_yanlis_sinifla_ama_aritmetik_kapanan_fark_hakemde_gorunmez_sinir():
+    """Sınıf dışarıdan verilir. Yanlış sınıflı ama tutarı farkı kapatan açıklama kapıyı açar; hakem sınıfın
+    doğruluğunu sınayamaz. Elindeki tek koruma kaynağı istemektir (kaynaksız açıklama uyarı olur)."""
+    a, b = {"Gelir": 100.0}, {"Gelir": 104.0}
+    dogru = h.yargila(a, b, [Aciklama("Gelir", h.F3, 4.0, "model hatası şüphesi", "sayfa!hücre")], tolerans=0.5)
+    yanlis = h.yargila(a, b, [Aciklama("Gelir", h.F1, 4.0, "yöntem denmiş", "sayfa!hücre")], tolerans=0.5)
+    assert dogru["kapi"] and yanlis["kapi"]                                  # ikisi de kapanır: sınır
+    assert "hakem_f3" in _kodlar(dogru) and "hakem_f3" not in _kodlar(yanlis)  # yanlış sınıf ekibe soru üretmez
+    kaynaksiz = h.yargila(a, b, [Aciklama("Gelir", h.F1, 4.0, "yöntem denmiş")], tolerans=0.5)
+    assert "hakem_aciklama_kaynaksiz" in _kodlar(kaynaksiz)
+
+
+def test_eksik_fiyat_geliri_dusurur_hakem_farki_aciklanmadan_kapatmaz():
+    """Uçtan uca (sentetik): ham dosyada hacmi olup fiyatı olmayan satır Motor B gelirine girmez; A o satışı
+    taşıyorsa fark açıklanamayan kalır ve kapı kapanır. Uyarı tek başına kapıyı etkilemez; fark etkiler."""
+    from src.engine_b import gelir as g
+    baslik = [
+        [None, None, None, "Sales-Production", None, None, None, "Sales-Trade", None, None, None],
+        [None, "Code", "Description", "Sales Price Domestic", "Sales QTY Domestic", "Sales Price Export", "Sales QTY Export",
+         "Sales Price Domestic", "Sales QTY Domestic", "Sales Price Export", "Sales QTY Export"],
+    ]
+    satirlar = baslik + [[None, "K1", "ÜRÜN A", 10.0, 3.0, None, None, None, None, None, None],
+                         [None, "K2", "ÜRÜN B", None, 2.0, None, None, None, None, None, None]]      # fiyat yok
+    satis, bul = g.satislar(satirlar, "S")
+    b_gelir = g.gelir(satis)["toplam"]
+    assert [x.code for x in bul] == ["motor_b_gelir_fiyatsiz_hacim"] and b_gelir == 30.0
+    s = h.yargila({"Gelir": 50.0}, {"Gelir": b_gelir}, [], tolerans=0.5)      # A eksik fiyatlı satışı da taşıyor
+    assert not s["kapi"] and "hakem_aciklanamayan" in _kodlar(s)
+    s = h.yargila({"Gelir": 50.0}, {"Gelir": b_gelir},
+                  [Aciklama("Gelir", h.F3, -20.0, "ham dosyada fiyat yok", "S!E4")], tolerans=0.5)
+    assert s["kapi"] and "hakem_f3" in _kodlar(s)                             # açıklanınca kapanır, ekibe soru olur

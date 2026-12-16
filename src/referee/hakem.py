@@ -39,6 +39,10 @@ def yargila(a: dict, b: dict, aciklamalar: list[Aciklama], tolerans: float | Non
     sahipsiz = sorted({x.satir for x in aciklamalar if x.satir not in a and x.satir not in b})
     if sahipsiz:
         issues.append(Issue(WARNING, "hakem_aciklama_satirsiz", "açıklamanın satırı iki hesapta da yok", "; ".join(sahipsiz)))
+    kaynaksiz = sorted({x.satir for x in aciklamalar if not str(x.kaynak).strip()})
+    if kaynaksiz:                                   # sınıf dışarıdan verilir; hakem doğruluğunu sınayamaz, kanıtı ister
+        issues.append(Issue(WARNING, "hakem_aciklama_kaynaksiz", "açıklamanın kaynağı (dosya / hücre / karar) yazılmamış",
+                            "; ".join(kaynaksiz)))
     for anahtar in list(dict.fromkeys(list(a) + list(b))):
         va, vb = a.get(anahtar), b.get(anahtar)
         ilgili = [x for x in aciklamalar if x.satir == anahtar and x.sinif in SINIFLAR]
