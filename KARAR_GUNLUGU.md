@@ -690,3 +690,4 @@ Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe (hepsi 
   - Açılış stokları: stok raporunun özet sayfasındaki ürün grubu satırları değil, özet sayfasındaki ürünler okunur ve grup kodda oluşturulur.
   - Duruş günleri: Üretim Planı'nın ay sayfasındaki duruş günü kolonundan (G) okunur; RAW'daki Duruşlar sayfası kullanılmaz. Etilen dahil (bugün Etilen duruş günü aylık kalıptan geliyordu).
   - Kod ayrı dalda, değişiklik isteğiyle gelir; bu koşu o kodla yapılır.
+- **Haftadan haftaya taşınan girdi paketi (17.12.2026, kullanıcı talimatı):** her hafta yalnız değişen dosyalar gönderilecek. Koşunun teslim zip'i bir sonraki haftanın koşusunun okuyabileceği biçimde, o haftanın girdilerini de taşır; haftalık değişmeyen bir dosya (ör. Upside Downside) gönderilmezse önceki haftanın zip'inden okunur. Ayrıntılar (hangi dosyaların taşınabileceği, onay tablosunda nasıl görüneceği) kullanıcıya soruldu; kod kural şeridinde ayrı değişiklik isteğiyle gelir.
