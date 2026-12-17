@@ -673,3 +673,12 @@ Dört ortam (STAR oturumu, iş arkadaşının Petkim oturumu, bu proje, ChatGPT)
 - **Kapanma adayı açık sorular (kapatılmadı):** gece sonunda kanıtla kapanabilen soru çıkmadı. 45 adaylıktan geri çekildi: aynı konu iki Petkim çözümü arasında farklı çıktı ve kullanıcı kararı bekliyor. 103, 119, 121 ekip teyidiyle kapanabilir (dayanak ekibin bu haftaki dosyalarında görülen yapı; teyit değil). 113 kısmen karşılandı (aylık model geldi; alan listesi gelmedi).
 - **Yeni açık soru adayları (listeye eklenmedi; kullanıcı onayıyla eklenir):** STAR canlıya geçince STAR girdilerinin kaynağı; Master Batch'in modelde başka adlı ticari bloğa eşlenmesi ve üretim satışının bağlanacağı yapı; yıl geçişinde iki kitap arası devrin ekipte nasıl yapıldığı ve Ocak'ta durma / devir; sunum sütunlarının kaynak dosyaları ve "nafta üstü marj" tanımı; ticari ürün listesinin sabit olup olmadığı; pano başlığında STAR katkısı; onaysız koşunun paketi; hakem toleransı ve tek taraflı satırın şiddeti; karma formüllerdeki elle sayılar için iki Petkim çözümünün listesinin birleştirilip ekibe tek soru olarak gitmesi.
 - **Soru paneli güncellendi (16.12.2026, kullanıcı talebi):** gece oturumundan çıkan yirmi soru panelin en üstüne üç bölüm olarak eklendi: Ocak geçişi (dört), iki Petkim çözümü arasındaki çelişkiler (sekiz), yeni sorular (sekiz). Eski bölümler altta aynen duruyor. Panel yalnız cevap toplar; cevap sohbette onaylanınca geçerlidir. `ACIK_SORULAR.md`'ye satır eklenmedi; cevaplar gelince işlenecek.
+
+## Aralık 11+20 koşusu (17.12.2026)
+
+Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe (hepsi için):* kullanıcı cevabı.
+
+- **Periyot adı:** 11+20 (dönem kuralı: önceki cuma + kalan gün). Cost Model RAW'ın gerçekleşen / forecast ayrımı farklı bir günden yapılmış; a+p ayrımı hesabı değiştirmediği için etiket dönem kuralından alınır.
+- **Gas Power:** bu hafta gelen 11+1 sürümü kullanılır (geçen haftaki 10+2'nin yerine). Intake dosyayı tanımadı; imza eski biçimden okunmuştu (imza genişletmesi kural şeridinde ayrı değişiklik isteğiyle gelir).
+- **Koşu kodu:** birleşmemiş değişiklik istekleri 22 (eksi stok – alıma ekleme) ve 23 (ara dosya üretimi) bu koşuda kullanılır; geçen haftanın run4'ü de bu kodla üretilmişti. Birleştirme ayrıca "onaylıyorum" ister.
+- Gelen dosyalardan "- Kopya" adlıların her biri asılıyla bayt bayt aynı; birer tanesi kullanıldı. Geçen haftanın 4+27 run4 paketi (pano, ara dosyalar) kıyas için geldi.
