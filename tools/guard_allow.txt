@@ -1,0 +1,2 @@
+# Guard izin listesi: gerçek veriden GELMEYEN, tesadüfen çakışan sentetik test rakamları. Her satır: rakam  # gerekçe
+107.0  # tests/test_model_alt.py: sentetik test değeri (7 + 100); 17.12.2026 girdi paketindeki bir değerle tesadüfen çakıştı

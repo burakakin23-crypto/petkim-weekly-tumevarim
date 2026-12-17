@@ -2,10 +2,69 @@
  "aciklama": "Kullanıcı kararıyla konan, öğrenmenin üretemediği Model Alt kuralları (tarifin üstüne yazılır). Rakam yazılmaz.",
  "ic": {
   "uretim§26-12!U24": "=K19*'L'!A2/('L'!A2+'L'!B2)",
-  "uretim§26-12!U25": "=K19*'L'!B2/('L'!A2+'L'!B2)"
+  "uretim§26-12!U25": "=K19*'L'!B2/('L'!A2+'L'!B2)",
+  "uretim§26-12!P65": "=D77/D78",
+  "M-Op Inputs!V18": "='L'!C2"
  },
  "yapraklar": {
-  "A2": {"rol": "uretim", "yol": "formul_terimi", "sayfalar": ["{yy}-{mm}", "Plan"], "komsu_etiket": ["t/g", "REFORMAT", "HSRN", "FRN"], "terim": 0},
-  "B2": {"rol": "uretim", "yol": "formul_terimi", "sayfalar": ["{yy}-{mm}", "Plan"], "komsu_etiket": ["t/g", "REFORMAT", "HSRN", "FRN"], "terim": 1}
+  "A2": {
+   "rol": "uretim",
+   "yol": "formul_terimi",
+   "sayfalar": [
+    "{yy}-{mm}",
+    "Plan"
+   ],
+   "komsu_etiket": [
+    "t/g",
+    "REFORMAT",
+    "HSRN",
+    "FRN"
+   ],
+   "terim": 0
+  },
+  "B2": {
+   "rol": "uretim",
+   "yol": "formul_terimi",
+   "sayfalar": [
+    "{yy}-{mm}",
+    "Plan"
+   ],
+   "komsu_etiket": [
+    "t/g",
+    "REFORMAT",
+    "HSRN",
+    "FRN"
+   ],
+   "terim": 1
+  },
+  "C2": {
+   "rol": "uretim",
+   "sayfa": "{yy}-{mm}",
+   "satir": [
+    "ETİLEN",
+    "ETİLEN"
+   ],
+   "kolon": [
+    "Duruş",
+    "gün"
+   ],
+   "sira": 0,
+   "yol": "etiket"
+  }
+ },
+ "hedefler": [
+  {
+   "sayfa": "M-Op Inputs",
+   "hucre": "V18",
+   "tur": "raw",
+   "etiket": [
+    "Idle Day",
+    "day"
+   ]
+  }
+ ],
+ "kurallar_aciklama": {
+  "uretim§26-12!P65": "Ataktik PP tüketim oranı = ataktik PP ÷ PP toplam üretimi (KARAR_GUNLUGU 17.12.2026); ara dosyanın 'ataktik ÷ MH418' formülünün yerine geçer.",
+  "M-Op Inputs!V18": "Etilen duruş günü Üretim Planı'nın ay sayfasındaki duruş günü kolonundan (KARAR_GUNLUGU 17.12.2026); önceden aylık kalıptan geliyordu."
  }
 }

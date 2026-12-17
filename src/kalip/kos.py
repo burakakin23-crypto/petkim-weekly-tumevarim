@@ -14,7 +14,7 @@ from ..common import BLOCKER
 from ..engine_a import load_config, py_motor
 from ..model_alt import uret as ma
 from ..readers import result_file
-from . import ay_cevir, model_hazirla, star_pay
+from . import ay_cevir, model_hazirla, star_pay, stok_grup
 
 
 EKSI_STOK_TUR = 3            # ekleme + yeniden koşu en çok bu kadar yinelenir (iş eşiği değil, döngü sınırı)
@@ -90,6 +90,7 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
                                  + [str(p) for p in ek_girdiler], log=log,
                                  degistir=lambda s: model_hazirla.onbellek_yaz(s, aylik_model_xlsb)
                                  + ay_cevir.uygula(s, aylik_model, yil, ay, raporlar, ay_kol)
+                                 + stok_grup.uygula(s, aylik_model, raporlar)
                                  + (star_pay.uygula(s, aylik_model, ay_kol, yil, ay, star_s) if ay_kol else [])
                                  + ay_cevir.stok_ekle(s, ekler))
 
