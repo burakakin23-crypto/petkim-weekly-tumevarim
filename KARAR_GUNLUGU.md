@@ -682,3 +682,11 @@ Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe (hepsi 
 - **Gas Power:** bu hafta gelen 11+1 sürümü kullanılır (geçen haftaki 10+2'nin yerine). Intake dosyayı tanımadı; imza eski biçimden okunmuştu (imza genişletmesi kural şeridinde ayrı değişiklik isteğiyle gelir).
 - **Koşu kodu:** birleşmemiş değişiklik istekleri 22 (eksi stok – alıma ekleme) ve 23 (ara dosya üretimi) bu koşuda kullanılır; geçen haftanın run4'ü de bu kodla üretilmişti. Birleştirme ayrıca "onaylıyorum" ister.
 - Gelen dosyalardan "- Kopya" adlıların her biri asılıyla bayt bayt aynı; birer tanesi kullanıldı. Geçen haftanın 4+27 run4 paketi (pano, ara dosyalar) kıyas için geldi.
+- **Onay (17.12.2026):** kullanıcı onay tablosunu "Onaylıyorum" diye onayladı. Girdiler: Cost Model 51. hafta (ikinci gönderilen), Hammadde Alım Planı ve Üretim Planı (15 Aralık tarihli), Gas Power 11+1, STAR Financial Model ve Financial Results 11+20, Kasım IFRS stok raporları, aylık 10+2 model v2 (kalıp), 10+2 Upside Downside, aylık 10+2 Financial Results. Intake'in eksik saydığı Forecast Planned ve Model Alt 12 ve 14 Aralık kararlarıyla girdi değil; Gas Power dosyası var, imzası eski.
+- **C4 ihracat miktarı:** ikinci Cost Model'de "Total Aralık Düzenlenmiş" sayfasındaki C4 ihracat miktarı formül yerine elle yazılmış; "Forecast" sayfasındaki karşılığı eski değerde. Kullanıcı: elle yazılan (yeni) değer kullanılır.
+- **Gas Power:** ikinci gönderilen dosya ilkiyle aynı; FP&A'nın elektrik fiyatı düzeltmesi görünmüyor. Kullanıcı: bu dosyayla koşulur.
+- **Üç kural (kullanıcı onayı, seçenekli soru; ekipten gelen yorum üzerine):**
+  - Ataktik PP tüketim oranı = ataktik PP ÷ PP toplam üretimi. Üretim ara dosyasındaki "ataktik ÷ MH418 üretimi" formülünün yerine geçer; o formül ataktik miktarını plandan yüksek veriyor.
+  - Açılış stokları: stok raporunun özet sayfasındaki ürün grubu satırları değil, özet sayfasındaki ürünler okunur ve grup kodda oluşturulur.
+  - Duruş günleri: Üretim Planı'nın ay sayfasındaki duruş günü kolonundan (G) okunur; RAW'daki Duruşlar sayfası kullanılmaz. Etilen dahil (bugün Etilen duruş günü aylık kalıptan geliyordu).
+  - Kod ayrı dalda, değişiklik isteğiyle gelir; bu koşu o kodla yapılır.
