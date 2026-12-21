@@ -20,6 +20,9 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 - Ekleri `_inputs/` altına kopyala; ham dosyalar değiştirilmez, commit edilmez. `python3 tools/guard.py index` çalıştır.
 - Forecast ayını ve periyodu mesajdan al; yoksa SOR (`CLAUDE.md` "Dönem tanımları").
 - Kıyas: sohbetler birbirini görmez. Önceki haftanın `pano.html`'i girdilerle birlikte yüklendiyse o da `_inputs/` altına girer; intake onu içeriğinden "önceki pano" diye tanır (zorunlu değil, motorlara girmez) ve pano onu varsayılan kıyas yapar. Yüklenmediyse ve bu oturumda önceki koşu yoksa kullanıcıya bir kez hatırlat: "Kıyas için geçen haftanın pano.html'ini ekleyebilirsin" (06.12.2026).
+- Taşıma paketi (17.12.2026): kullanıcı önceki haftanın teslim zip'ini verdiyse onu `_inputs/` dışına (`_staging/`) koy ve intake'i `--onceki-zip <zip>` ile çalıştır. Gelmeyen dosyalar zip'in `_girdiler/` klasöründen alınır ve tabloda "ÖNCEKİ HAFTADAN" diye işaretlenir; işaretli dosyaları kullanıcıya göster. Zip verilmediyse ve dosya eksikse zip'i iste.
+- Her hafta değişmesi gereken beş dosyadan biri gelmediyse (`haftalik_dosya_gelmedi`) DUR ve SOR. `--eski-kabul <rol>` yalnız kullanıcı o dosya için açıkça "eskisini kullan" derse.
+- Aylık kalıpla koşuda (`python -m src.kalip.kos`) `--girdi-klasoru _inputs` ver ki teslim zip'i gelecek haftanın girdilerini taşısın; önceki pano `--onceki-pano` ile verilir.
 
 ## 1. Intake ve onay
 - `python -m src.intake _inputs --year Y --month M` → rol tablosu, ONAY TABLOSU (koşu ayının modeldeki türü, n+m model ↔ dosya adları, dosya adlarından periyot ve versiyon ÖNERİSİ, koşu adı) ve bulgular. Koşu ayı kolonundaki Excel hata hücreleri burada Warning'dir; EBITDA zincirinde olup olmadıkları koşuda belirlenir.

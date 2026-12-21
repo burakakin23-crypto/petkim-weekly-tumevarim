@@ -100,7 +100,8 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
         girdiler = [{"ad": Path(p).name} for p in [*filter(None, raw.values()), *stok_raporlari, *ek_girdiler,
                                                    *([star_sonuc] if star_sonuc else [])]]
         yol, hata = pano_motor.uret(sonuc, yil, ay, surum or klasor.name, klasor, issues=sonuc["issues"],
-                                    girdiler=girdiler)
+                                    girdiler=girdiler,
+                                    onceki_panolar=sorted((klasor / "onceki").glob("*.html")))
         if yol is None:
             from ..common import WARNING, Issue
             sonuc["issues"].append(Issue(WARNING, "pano_uretilmedi", f"Pano üretilmedi: {hata}"))
@@ -154,6 +155,8 @@ def main(argv=None):
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--month", type=int, required=True)
     ap.add_argument("--tarif", default="config/model_alt_tarif.json")
+    ap.add_argument("--onceki-pano", action="append", default=[], help="önceki haftanın pano.html'i (yalnız kıyas)")
+    ap.add_argument("--girdi-klasoru", help="haftanın girdi klasörü; içindeki bütün Excel'ler teslim zip'ine girer")
     for k in ("forecast-raw", "hammadde-raw", "uretim-raw", "gaz", "forecast-aylik-raw", "star-model"):
         ap.add_argument("--" + k)
     ap.add_argument("--star-sonuc", help="koşu periyodunun STAR Financial Results dosyası (özkaynak payı)")
@@ -162,6 +165,10 @@ def main(argv=None):
     ap.add_argument("--klasor", required=True)
     ap.add_argument("--version", help="periyot ve versiyon (pano etiketi)")
     a = ap.parse_args(argv)
+    for n, p in enumerate(a.onceki_pano, 1):             # calistir() kıyas panolarını <koşu>/onceki/ altından okur
+        hedef = Path(a.klasor) / "onceki" / f"{n}.html"
+        hedef.parent.mkdir(parents=True, exist_ok=True)
+        hedef.write_bytes(Path(p).read_bytes())
     raw = {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw, "gaz": a.gaz,
            "forecast_aylik": a.forecast_aylik_raw, "star": a.star_model}
     s = calistir(a.aylik_model, a.year, a.month, a.tarif, raw, a.stok_raporu, a.girdi, a.klasor,
@@ -169,6 +176,11 @@ def main(argv=None):
     for i in s["issues"]:
         print(f"{i.severity:8} {i.code}: {i.message}" + (f" [{i.location[:300]}]" if getattr(i, 'location', None) else ""))
     print("P&L satırı:", len(s.get("lines", [])))
+    zp = Path(a.klasor) / f"{Path(a.klasor).name}.zip"
+    if s.get("lines") and zp.exists():                   # taşıma paketi: haftanın girdileri zip'te (17.12.2026)
+        from ..tasima import pakete_ekle
+        n = pakete_ekle(zp, [a.aylik_model, *raw.values(), *a.stok_raporu, *a.girdi, a.star_sonuc], a.girdi_klasoru)
+        print(f"teslim zip'ine {len(n)} girdi dosyası kondu")
     return 1 if any(i.severity == BLOCKER for i in s["issues"]) else 0
 
 
