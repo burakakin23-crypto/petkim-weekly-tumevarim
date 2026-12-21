@@ -702,3 +702,9 @@ Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe (hepsi 
   - **Bulunan hata (değişiklik isteği 23):** ara dosya üreticisi Üretim Planı ara dosyasını RAW'a adresle bağlıyor; bu hafta RAW'da satır kaydığı için Üretim ara dosyasının kayan bölümü yanlış satırları taşıyor. Bu dosya teslim paketine konmadı; P&L'i etkilemiyor (Model Alt ayrı ve etiketle üretiliyor). Düzeltme ayrı değişiklik isteğiyle gelecek. Ayrıca ara dosyaların adı kalıbın periyodunu taşıyor; pakette koşu periyoduyla adlandırıldı.
   - **Pano:** koşu komutu önceki haftanın panosunu almıyordu; kıyas panoya sonradan eklendi (taşıma paketi değişikliğiyle koda girecek).
   - **Taşıma paketi:** teslim zip'ine `_girdiler/` (bu haftanın bütün girdileri ve rol listesi) kondu. Intake'in önceki zip'ten okuması henüz kodda yok; ayrı değişiklik isteğiyle gelecek.
+
+## Çalışma yeri: Claude Code (21.12.2026)
+
+- **Çalışma yeri:** bundan sonra çalışma claude.ai projesinden değil, Claude Code'dan bu repo üzerinden yürür. claude.ai projesinin hafızası ve sohbet geçmişi oraya geçmez; aşağıdaki iki madde yalnız orada durduğu için buraya yazıldı. *Gerekçe:* kullanıcı talimatı.
+- **Canlı kullanım hedefi:** projeye (canlı kullanım) Nisan 2027'de başlanacak (15.12.2026). *Gerekçe:* kullanıcı cevabı.
+- **Sormadan önce dosyalara bakılır:** Claude bir soruyu kullanıcıya ya da ekibe sormadan önce cevabı eldeki dosyalardan (manuel ekibin modelleri, ara dosyalar, bağlantılar) kendisi analiz edip arar; yalnız dosyalardan çıkmayan kısım sorulur ya da panele yazılır (12–14.12.2026). Anayasa md. 1–2 aynen geçerlidir: dosyadan okunan yorum kural sayılmaz. *Gerekçe:* kullanıcı talimatı.
