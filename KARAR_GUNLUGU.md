@@ -708,3 +708,55 @@ Kullanıcı cevapları (seçenekli soru, bu projenin sohbeti). *Gerekçe (hepsi 
 - **Çalışma yeri:** bundan sonra çalışma claude.ai projesinden değil, Claude Code'dan bu repo üzerinden yürür. claude.ai projesinin hafızası ve sohbet geçmişi oraya geçmez; aşağıdaki iki madde yalnız orada durduğu için buraya yazıldı. *Gerekçe:* kullanıcı talimatı.
 - **Canlı kullanım hedefi:** projeye (canlı kullanım) Nisan 2027'de başlanacak (15.12.2026). *Gerekçe:* kullanıcı cevabı.
 - **Sormadan önce dosyalara bakılır:** Claude bir soruyu kullanıcıya ya da ekibe sormadan önce cevabı eldeki dosyalardan (manuel ekibin modelleri, ara dosyalar, bağlantılar) kendisi analiz edip arar; yalnız dosyalardan çıkmayan kısım sorulur ya da panele yazılır (12–14.12.2026). Anayasa md. 1–2 aynen geçerlidir: dosyadan okunan yorum kural sayılmaz. *Gerekçe:* kullanıcı talimatı.
+
+## Panel cevapları, üçüncü parti (24.12.2026)
+
+Kaynak: soru panelindeki cevaplar ve notlar; kullanıcı sohbette "sorular cevaplandı, ok ise repoya kaydet" dedi (24.12.2026). GO / GC / GY kodları 15–16.12 gecesi panelinde açılan sorulardır (açık soru listesinde numarası yoktu). Kod ve ayar değişikliği gerektirenler ayrı değişiklik isteğiyle gelir; bu kayıt yalnız kararı yazar.
+
+**Ocak geçişi**
+- **Ocak 2027'nin ilk koşusu (GO1):** Aralık'ın son haftasında yapılır; kayıtlı periyot kuralı geçerli.
+- **Yıl geçişinde stok devri (GO2):** doğrusu Aralık forecast'inin kapanış stoğunu almaktır; ancak ekip her koşuda neyin alınacağını söyler ve ilgili stok dosyasını girdi olarak verir.
+- **Ocak'ın ilk koşusu (GO3):** devir yöntemi bu hafta ekipten öğrenilir; ilk Ocak koşusu prova sayılır.
+- **Ocak dosyaları (GO4):** Ocak için ekip dosyası verilmeden Claude geçişi kendisi yapmaya çalışır. 2027'ye geçiş bu ay yapılıp doğrulanır, çünkü 2028'e geçerken manuel model olmayacak.
+
+**İki çözüm arasındaki çelişkiler**
+- **Ağır nafta + reformat tüketimi (GC1, #45, #126, #137):** günlük plandaki tüketim × ayın gün sayısı ile hesaplanır. Günlük plan ile ay toplamı aynı sonucu vermelidir; farklıysa ekip uyarılır (Warning). 15.12.2026'daki "ay toplamıyla ilerlenir" kararının (#137) yerine geçer.
+- **İthal etilen katsayısı (#126):** ithal etilen alım miktarı kadar tüketim yapılacak şekilde güncellenir.
+- **Bağlantı + elle sayı formüllerinde elle sayı (GC2):** o haftaya özel düzeltmedir; yeni haftada düşer. Karma formüllerin girdiden hesaplanmasıyla (#96) birlikte okunuşu teyit sorusunda (#140).
+- **EC 281 MB üretim satışı (GC3):** sonuç katmanına ayrı satır olarak girer.
+- **EC 281 MB'nin 'I457 UV' ticari bloğuna yazılması (GC4):** geçicidir; ürüne kendi bloğu açılmalı (ekibe bildirilir, İlke 4).
+- **STAR'dan alınan nafta miktarı (GC5):** çalışma oranıyla çarpılır (ekibin formülü).
+- **Eksi stokta açılış birim maliyeti olmayan kalem (GC6):** alıma alım fiyatıyla eklenir ve bildirilir (15.12 kararı aynen).
+- **Pano başlığı (GC7):** panoda STAR katkılı ve katkısız EBITDA yan yana; yönetim görünümünde sunumdaki düzen.
+- **Onaylanmamış girdiyle deneme koşusu (GC8):** paket yazar, etiketli olur; adı ve başlığı teslim paketinden ayrıdır.
+
+**Gece 16.12'nin yeni soruları**
+- **Waterfall kitabı (GY2):** bir kez örnek verilecek; sonra Claude üretir.
+- **Sunumun bütçe ve geçen yıl sütunları (GY3):** bütçe Petkim 2026 Budget Financial Results'tan; geçen yıl için ayrı dosya verilecek.
+- **Naphtha over-margin (GY4):** satış fiyatı − ilgili nafta grubunun (hafif ya da ağır) ağırlıklı alım fiyatı ortalaması. Ekip "Mark Up" dosyasını paylaşacak.
+- **Sunumun ticari ürün listesi (GY5):** modelin ticari satırları. (CLAUDE.md "Petkim yapısı" maddesiyle ilişkisi kullanıcıya soruldu.)
+- **Hakem ve Motor B sırası (GY6):** önce ekibin modeliyle kıyas koşuya bağlanır; Motor B'nin maliyet tarafı sonra.
+- **Hakemde yalnız bir hesapta olan satır (GY7):** uyarı olur (Warning). Teslimi durduracak fark tutarı #138'de.
+- **Hammadde Planı ara (Planned) dosyası (GY8, #121):** her hafta hazırlanır.
+
+**Ekip soruları**
+- **Üretim Planı RAW'dan okuma (G119):** RAW'dan yalnız ilgili (bağlı) alandaki girdiler alınır; bağlı olmayan alandaki hesaplamalar dikkate alınmaz.
+- **Planned'daki RAW'dan farklı değerler (G120):** RAW'daki değerler geçerli; Planned'daki farklar eskidir.
+- **Model Alt Aralık kolonu (G103b, #103):** Aralık koşusunda güncellenmemişti; Aralık koşusunda güncel değerler gelir.
+- **Ara dosyalardaki elle değerler (#124):** yalnız forecast ayı önemlidir; forecast dönemi dışındaki değerler sorgulanmaz. Forecast ayında sorun varsa yeniden sorulur.
+- **AYPE / AYPE-T Aralık fiyatı (#125):** aylık Model Alt'ta Kasım fiyat kolonundan okunması hatadır; Aralık fiyat kolonu okunmalı (ekibe bildirilir).
+- **Inv Inputs'taki dört açılış birim maliyeti formülü (#129):** sistemin çevirisi doğrudur; ekip modeli düzeltir.
+- **Nafta toplam alım miktarı (#127):** toplam = STAR + dışarıdan alım.
+
+**Teknik kararlar**
+- **SR2 ile #91 (#116):** SR2 (koşu durmaz, uyarı) yalnız stok ve ad eşleşmeleri içindir; #91'in Blocker'ları aynen kalır.
+- **Ticari ürünler ve Motor A (#117):** Motor A da stoksuz çalışır; ekip alım fiyat ve miktarlarını stoğu göz önünde bulundurarak verir.
+- **Tur üst sınırı ve "ilerlemiyor" tur sayısı (#101):** `config/engine_a.yaml`'daki bugünkü değerler (`max_rounds`, `stall_rounds`) kalır; kaynakları bu karardır.
+- **Pakette olmayan dış kitaplar (#94):** bu değerler yıllık modelin içinden alınır; Claude'a ayrıca verilmeyen bu girdiler haftalıkta güncellenmez, yıllıktaki değerle aynı alınır.
+- **Finans ve vergi döngüleri (#89):** durağan kanıt (gerçek pakette `kapanis`) gelince karar verilir.
+- **Paket dışı EBITDA satırları (#95):** dosyalar pakete eklenip bağlanır.
+- **Karma girdi formülleri (#96):** girdiden hesaplanır (Python yolu).
+- **Modelsiz Motor A'nın go-live kapısı (#100):** yapısal kapı + STAR tipi go-live. Hafta sayısı ve eşik açık soru olarak kalır.
+- **Modelsiz yolda alım miktarları ve yan ürün fiyatları (#102):** ekibe sorulur; cevaba kadar modeldeki gibi bütçe modelinden.
+- **Koşu akışı (#106):** STAR'daki dört adım eklenir: koşu öncesi regresyon, önceki koşu / hafta köprüsü, koşu sonrası doğrulama, bağımsız nota hazır özet.
+- **Yakınsama artığı (#86):** Motor A ile modelin kayıtlı değeri arasındaki fark 100 USD'nin altındaysa yakınsama artığı sayılır (bilgi).
