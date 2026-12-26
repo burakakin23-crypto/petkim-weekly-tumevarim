@@ -760,3 +760,35 @@ Kaynak: soru panelindeki cevaplar ve notlar; kullanıcı sohbette "sorular cevap
 - **Modelsiz yolda alım miktarları ve yan ürün fiyatları (#102):** ekibe sorulur; cevaba kadar modeldeki gibi bütçe modelinden.
 - **Koşu akışı (#106):** STAR'daki dört adım eklenir: koşu öncesi regresyon, önceki koşu / hafta köprüsü, koşu sonrası doğrulama, bağımsız nota hazır özet.
 - **Yakınsama artığı (#86):** Motor A ile modelin kayıtlı değeri arasındaki fark 100 USD'nin altındaysa yakınsama artığı sayılır (bilgi).
+
+## Yıl geçişi ve Ocak 2027 0+31 koşusu (24–26.12.2026)
+
+Kullanıcı talimatları ve seçenekli soru cevapları (bu projenin sohbeti). *Gerekçe (hepsi için):* kullanıcı talimatı / cevabı. Rakam yazılmaz; sonuçlar sohbette ve teslim paketinde.
+
+**Yıl geçişinin kurgusu (kullanıcı, 24.12.2026)**
+- **Yılda bir verilen dosyalar:** yeni yılın bütçe modeli, bütçe Financial Results'ı, yıllık Model Alt ve üç yıllık ara dosya (Forecast, Hammadde Planı, Üretim Planı). Bunlar yeni yılın kalıbıdır; bir önceki yılın aylık n+m modeli artık kullanılmaz. Aynı kurgu bir sonraki yıl geçişinde de kullanılacak; o zaman manuel model olmayacak.
+- **Haftalık mantık değişmez.** Yıllık dosyalar bütün ayları bütçe RAW'larına bağlar; haftalık koşuda yalnız koşu ayı haftanın RAW'larına bağlanır. Yıllık Model Alt yalnız geçiş için verilir; haftalık Model Alt'ı sistem üretir.
+- **Açılış stoğu:** yeni yılın ilk koşusunda açılış stoğu verilen son stok raporlarıdır (bu geçişte Kasım raporları); hangi stok dosyasının kullanılacağını ekip her koşuda söyler (panel GO2 ile aynı).
+- **Doğalgaz ve elektrik fiyatı:** yeni yılın ilk koşusunda bir önceki yılın Aralık fiyatları kullanılır (Gas Power dosyasındaki son ay).
+- **Önceki haftanın paketi:** her hafta verilir; yıl geçişinde yalnız kıyas ve bir önceki yılın haftalık bağlantı kalıbı için kullanılır.
+
+**Bu koşunun onayı ve kararları (26.12.2026)**
+- **Periyot:** Ocak 2027 0+31. Kullanıcı onay tablosunu "Onaylıyorum" diye onayladı.
+- **Cost Model sayfası:** bu haftanın Cost Model'inde "Total … Düzenlenmiş" sayfası yok; satış ve ticari veriler aynı kolon düzenindeki "Satış ve Ticari Bütçe" sayfasından okunur. Düzenlenmiş sayfa geldiği haftalarda yine o okunur.
+- **STAR net kârı:** STAR Financial Results'ta iki "Net Profit" satırı varsa özkaynak payı gelir tablosundaki (formüllü toplam) satırdan hesaplanır; altta elle yazılmış kıyas satırı kullanılmaz.
+- **Ticari etilen alım fiyatı:** yıllık Model Alt'ta bu hücrenin Ocak kolonu Forecast dosyasının Şubat kolonlarını okuyor (öteki Ocak hücreleri Ocak'ı okuyor). Karar: koşu ayının kolonlarından okunur (bir önceki yılın haftalık formülü). Ekibe bildirilecek (İlke 4).
+
+**Yıl geçişinin uygulanışı (kod: ayrı değişiklik isteği, kullanıcı onayı bekliyor)**
+- **Model:** bütçe modeli açılış stoğunu bir önceki yılın forecast modelinin kapanışına bağlar. Stok sayfasının miktar ve birim maliyet hücreleri, ürün adı aynı olan satırlarda, bir önceki yılın haftalık kalıbındaki stok raporu bağlantılarına çevrilir; kolon çevirisi ve gruplama her koşudaki gibi yapılır. Stok raporuna bağlı olmayan kalemlerin açılışı bütçe varsayımından alınmaz (bir önceki yılın haftalık kalıbında da bağlı değildi); kalemler koşu bulgusunda listelenir.
+- **Tarif her koşuda yıllık dosyalardan öğrenilir** (aya sabit tarif sorunu böyle kapanır): Forecast'in koşu ayı bloğu Cost Model RAW'ından ürün adıyla; Hammadde Planı'nın miktar satırları Hammadde Alım Planı'ndan satır adıyla; fiyat satırları Cost Model'in hammadde fiyatları sayfasından satır adıyla (yalnız değeri olan satır); Üretim Planı'nın ay sayfası haftalık RAW'ın aynı adlı sayfasından. Duruş günleri ve nafta / reformat katsayısı formülleri bir önceki yılın haftalık tarifinden alınır. Karşılığı olmayan satır bağlanmaz, yıllık dosyadaki (bütçe) değer kalır ve bulguda listelenir.
+- **Bütçe modelinde boş kalan hedef:** haftalık girdiden üretilen bir Model Alt hedefi bütçe modelinde boş hücreyse (bütçede o kalem öngörülmediği için bağlantı kurulmamış) ve satır etiketi tutuyorsa hücre Model Alt'a bağlanır ve bildirilir (bu koşuda ithal etilen alım miktarı). *Gerekçe:* RAW belirleyicidir; bir önceki yılın haftalık kalıbında bu hücre bağlıydı. Kullanıcıya koşu sonucunda bildirildi; teyidi bekleniyor.
+- **24.12 panel kararlarından bu koşuda uygulananlar:** ağır nafta + reformat tüketimi = günlük plan × ayın gün sayısı (GC1); nafta toplam alım miktarı = STAR'dan alınan + dışarıdan alınan (#127).
+- **Motor doğrulaması:** bütçe modeli kendi yıllık Model Alt'ıyla yeniden hesaplandığında koşu ayı P&L satırlarının tamamı modelin kayıtlı değerleriyle aynı.
+
+**Koşudan çıkan bulgular (rakamsız)**
+- Hammadde Alım Planı'nın sayfa adı eski yılın adını taşıyor; içindeki ay koşu ayı. Sayfa içerikten tanındı.
+- Yıllık Üretim Planı ara dosyasında iki AYPE-T tür satırı haftalık RAW'da başka türün satırına denk geliyor (RAW'da yeni bir tür var, ara dosyadaki bir tür yok); Arom Yağ satırı boş satıra bağlı. Grup toplamları ve Model Alt etkilenmiyor; ekibe bildirilecek.
+- Yıllık Model Alt'ta birkaç ticari ürün bloğunun modelde karşılığı yok; bu hafta hacimleri sıfır.
+- PSP, CGP ve amonyak alım fiyatlarının haftalık RAW'da değeri yok; bütçe değeri kaldı (bir önceki yıl ekipte elle yazılıyordu). Kaynağı ekibe sorulacak.
+- Üç ara dosya (Forecast, Hammadde Planı, Üretim Planı) bu koşuda yıllık kalıptan üretilmedi; Model Alt üretildi. Üretici yıllık kalıba ayrı değişiklik isteğiyle uyarlanacak.
+- Upside / Downside'ın yeni yıl dosyası gelmedi; sonuç model düzeyindedir.
