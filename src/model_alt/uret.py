@@ -79,6 +79,57 @@ def _adres_yedegi(kitap: dict, y: dict, yil: int, ay: int, ad_degisimi: bool = F
     return sp, rc, f"{sayfa}!{adres[2]}" + (f" ({' / '.join(yeni)})" if yeni != se else "")
 
 
+ESLEME_YOLU = Path(__file__).resolve().parents[2] / "config" / "model_alt_ad_esleme.yaml"
+URUN_DUZEYI = 2          # kolon etiketinin ürün düzeyi kısmı: son iki başlık (ör. "Duruş / gün")
+_DOLGU = re.compile(r"[-–—.]+")
+BELIRSIZ = object()
+
+
+def esleme_oku(yol=ESLEME_YOLU) -> dict:
+    """Kullanıcının onayladığı ad eşlemeleri: {rol: {tarifteki ad: RAW'daki yeni ad}} (KARAR_GUNLUGU 17.12.2026)."""
+    yol = Path(yol)
+    if not yol.exists():
+        return {}
+    import yaml
+    d = yaml.safe_load(open(yol, encoding="utf-8")) or {}
+    return {rol: {str(k): str(v) for k, v in (m or {}).items()} for rol, m in d.items() if rol != "aciklama"}
+
+
+def _esle(t: tuple, m: dict) -> tuple:
+    return tuple(m.get(x, x) for x in t)
+
+
+def _dolgusuz(t: tuple) -> tuple:
+    return tuple(x for x in t if not _DOLGU.fullmatch(x))
+
+
+def urun_duzeyi_bul(sp, se: tuple, ke: tuple, n: int, esleme: dict, ay_bel: list):
+    """Başlığın üst (başlık/dönem) satırları değiştiğinde hücreyi satır etiketi + kolon etiketinin ürün düzeyi
+    kısmıyla bulur (kullanıcı kararı 17.12.2026). En uzun son ekten başlar, en az URUN_DUZEYI başlık
+    (kolon etiketi daha kısaysa tamamı) aranır. Onaylı ad eşlemesi uygulanır; dolgu metinleri ('--')
+    sayılmaz. Tarifin ay belirteçli kolon parçaları bulunan kolonda da olmalıdır.
+    Döner: (r, c), None ya da BELIRSIZ (aynı en uzun son ekte birden çok hücre; sessiz seçilmez)."""
+    ke_e = _esle(ke, esleme)
+    harita = sp._harita()
+    alt = min(URUN_DUZEYI, len(ke_e))
+    tam = {_dolgusuz(se), _dolgusuz(_esle(se, esleme))}
+    # ikinci geçiş: RAW satırında grup etiketi hiç yoksa (ör. grup adı yalnız üstteki boş veri satırında kaldı)
+    # tarif etiketinin grup dışı kısmıyla birebir aynı satır; başka grubun aynı adlı satırı bununla eşleşmez
+    grupsuz = {t[1:] for t in tam if len(t) > 1}
+    for se_ad in (tam, grupsuz):
+        for kk in range(len(ke_e), max(alt, 1) - 1, -1):
+            suf = ke_e[-kk:]
+            aday = sorted(rc for (s2, k2), rcs in harita.items()
+                          if _dolgusuz(s2) in se_ad and tuple(k2[-kk:]) == suf
+                          and all(a in k2 for a in ay_bel) for rc in rcs)
+            if not aday:
+                continue
+            if len({c for _r, c in aday}) > 1 or (se_ad is grupsuz and len(aday) > 1):
+                return BELIRSIZ
+            return aday[n] if n < len(aday) else None
+    return None
+
+
 def _etiketle_ara(kitap: dict, y: dict, yil: int, ay: int):
     """Sayfası olmayan yaprak için kitabın bütün sayfalarında aynı satır etiketi + koşu ayı kolonu; tek eşleşme şart."""
     se = tuple(konum.doldur(x, yil, ay) for x in y["satir"])
@@ -146,11 +197,16 @@ def tarif_oku(yol) -> dict:
         e = json.load(open(ek, encoding="utf-8"))
         tarif["ic"].update(e.get("ic", {}))
         tarif["yapraklar"].update(e.get("yapraklar", {}))
+        ekh = {(h["sayfa"], h["hucre"]): h for h in e.get("hedefler", [])}
+        if ekh:                                    # kullanıcı kuralıyla türü değişen hedefler (ör. şablon → raw)
+            tarif["hedefler"] = [ekh.pop((h["sayfa"], h["hucre"]), h) for h in tarif["hedefler"]] + list(ekh.values())
     return tarif
 
 
 def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
     raws = {rol: konum.oku(p) for rol, p in raw_yollari.items() if p}
+    esleme = esleme_oku()
+    esli, urun_duzeyi = [], []
     bulgular = []
     vlookup_eksik = []
     yedek = []
@@ -211,16 +267,26 @@ def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
         se = tuple(konum.doldur(x, yil, ay) for x in y["satir"])
         ke = tuple(konum.doldur(x, yil, ay) for x in y["kolon"])
         rc = sp.bul(se, ke, y.get("sira", 0))
+        es = esleme.get(y["rol"], {})
+        if rc is None and es and (_esle(se, es) != se or _esle(ke, es) != ke):
+            rc = sp.bul(_esle(se, es), _esle(ke, es), y.get("sira", 0))
+            if rc is not None:
+                esli.append(f"{y['rol']}: {' / '.join(se)} → {' / '.join(_esle(se, es))}")
         if rc is None:
+            ay_bel = [konum.doldur(x, yil, ay) for x in y["kolon"] if "{" in x]
+            g = urun_duzeyi_bul(sp, se, ke, y.get("sira", 0), es, ay_bel)
+            if g is BELIRSIZ:
+                bulgular.append(Issue(BLOCKER, "model_alt_belirsiz", f"{y['rol']}: ürün düzeyi başlıkta birden çok kolon",
+                                      f"{sayfa} | {' / '.join(se)} | {' / '.join(ke)}"))
+                continue
+            if g is not None:
+                from openpyxl.utils import get_column_letter as _gl
+                urun_duzeyi.append(f"{y['rol']}: {' / '.join(se)} → {sayfa}!{_gl(g[1])}{g[0]}"
+                                   + (" (onaylı ad eşlemesi)" if _esle(se, es) != se or _esle(ke, es) != ke else ""))
+                rc = g
+        if rc is None:
+            # "aynı adres, farklı ad" yedeği kaldırıldı (kullanıcı kararı 17.12.2026): satır kaymışsa yanlış ürün okur
             yd = _adres_yedegi(kitap, y, yil, ay)
-            if yd is None:
-                yd = _adres_yedegi(kitap, y, yil, ay, ad_degisimi=True)
-                if yd is not None:
-                    sp2, rc2, yer = yd
-                    v = sp2.h.get(rc2)
-                    L[lc] = (None, v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0)
-                    ad_degisen.append(f"{y['rol']}: {' / '.join(se)} → {yer}")
-                    continue
             if yd is not None:
                 sp2, rc2, yer = yd
                 v = sp2.h.get(rc2)
@@ -236,13 +302,18 @@ def uret(tarif: dict, raw_yollari: dict, yil: int, ay: int):
         bulgular.append(Issue(WARNING, "model_alt_adres_yedegi",
                               f"{len(yedek)} hedefte başlık yolu tutmadı; satır etiketi aynı olan kayıtlı adresten okundu "
                               "(RAW başlığı değişmiş; gözden geçirilmeli)", "; ".join(yedek)))
-    if ad_degisen:
-        bulgular.append(Issue(WARNING, "model_alt_ad_degisimi_onerisi",
-                              f"{len(ad_degisen)} hedefte RAW'daki ürün adı değişmiş görünüyor; aynı adres ve aynı grup "
-                              "satırından okundu. Öneridir; eşleme kullanıcı/ekip onayı bekler", "; ".join(ad_degisen)))
+    if esli:
+        bulgular.append(Issue(INFO, "model_alt_ad_esleme",
+                              f"{len(esli)} hedef onaylı ad eşlemesiyle okundu (config/model_alt_ad_esleme.yaml)",
+                              "; ".join(esli)))
+    if urun_duzeyi:
+        bulgular.append(Issue(WARNING, "model_alt_urun_duzeyi",
+                              f"{len(urun_duzeyi)} hedefte başlığın üst satırları tutmadı; kolon ürün düzeyi başlıktan, "
+                              "satır etiketten bulundu (RAW başlığı ya da satır sırası değişmiş)", "; ".join(urun_duzeyi)))
     if vlookup_eksik:
         bulgular.append(Issue(INFO, "model_alt_anahtar_bulunmadi",
-                              f"{len(set(vlookup_eksik))} ürün adı RAW'da yok; ara dosyadaki gibi sıfır alındı"))
+                              f"{len(set(vlookup_eksik))} ürün adı RAW'da yok; ara dosyadaki gibi sıfır alındı",
+                              ", ".join(sorted(set(map(str, vlookup_eksik))))))
     S = {"L": L}
     for k, f in tarif["ic"].items():
         sh, cell = k.split("!", 1)

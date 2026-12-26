@@ -5,3 +5,4 @@
 101.0  # tests/test_ara.py: sentetik test değeri (100 + 1); 24.12.2026 paketiyle tesadüfen çakıştı
 500.0  # tests/test_hesapci_arama.py: sentetik yuvarlak test değeri; 24.12.2026 paketiyle tesadüfen çakıştı
 900.0  # tests/test_hesapci_arama.py: sentetik yuvarlak test değeri; 24.12.2026 paketiyle tesadüfen çakıştı
+11.2026  # tests/test_model_alt.py: dosya adındaki ay.yıl metni, rakam değil; 24.12.2026 paketindeki bir değerle tesadüfen çakıştı

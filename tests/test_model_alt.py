@@ -256,8 +256,8 @@ def test_adres_yedegi_satir_kaymissa_blocker(tmp_path):
     assert any(b.code == "model_alt_etiket_yok" and b.severity == "Blocker" for b in bul)
 
 
-def test_ad_degisimi_onerisi(tmp_path):
-    # aynı grup, aynı adres, ürün adı farklı: öneri olarak okunur, ayrı Warning
+def test_ayni_adres_farkli_ad_artik_blocker(tmp_path):
+    # kullanıcı kararı 17.12.2026: aynı grup, aynı adres, ürün adı farklı → okunmaz, Blocker (satır kaymış olabilir)
     raw = _xlsx(tmp_path, "u.xlsx", {"26-12": [
         [None, "Yeni başlık", None],
         ["GRP", "Ürün", "Miktar"],
@@ -266,8 +266,54 @@ def test_ad_degisimi_onerisi(tmp_path):
     y = {"rol": "uretim", "sayfa": "{yy}-{mm}", "satir": ["G1", "P1"], "kolon": ["Eski başlık", "Miktar"], "sira": 0,
          "yol": "adres", "kaynak": ["uretim", "26-12", "C3"]}
     out, bul = uret(_tek_hedef_tarif(y), {"uretim": raw}, 2026, 12)
-    assert out[("M-Op Inputs", 9)] == pytest.approx(7.0)
-    assert [b.code for b in bul] == ["model_alt_ad_degisimi_onerisi"]
+    assert any(b.code == "model_alt_etiket_yok" and b.severity == "Blocker" for b in bul)   # koşu Blocker'da durur
+
+
+def _uretim_sayfasi(baslik, satirlar):
+    return [[None, baslik, None, None], [None, "Plan", None, None], ["GRP", "Ürün", "ÜRETİM", "Duruş"],
+            [None, None, "Aylık", "gün"]] + satirlar
+
+
+def test_urun_duzeyi_baslik_ve_satir_kaymasi(tmp_path):
+    # üst başlık değişti ve araya satır girdi: satır etiketi + ürün düzeyi başlıkla bulunur, Warning
+    raw = _xlsx(tmp_path, "u.xlsx", {"26-12": _uretim_sayfasi("Yıllık", [
+        ["G1", "YENI", 1.0, 0.0], ["G1", "P1", 7.0, 3.0]])})
+    y = {"rol": "uretim", "sayfa": "{yy}-{mm}", "satir": ["G1", "P1"], "kolon": ["Aylık Plan", "Plan", "Duruş", "gün"],
+         "sira": 0, "yol": "adres", "kaynak": ["uretim", "26-12", "D5"]}
+    out, bul = uret(_tek_hedef_tarif(y), {"uretim": raw}, 2026, 12)
+    assert out[("M-Op Inputs", 9)] == pytest.approx(3.0)
+    assert [b.code for b in bul] == ["model_alt_urun_duzeyi"] and bul[0].severity == "Warning"
+
+
+def test_urun_duzeyi_onayli_ad_eslemesi(tmp_path, monkeypatch):
+    from src.model_alt import uret as ma
+    monkeypatch.setattr(ma, "esleme_oku", lambda: {"uretim": {"ESKİ AD": "YENİ AD"}})
+    raw = _xlsx(tmp_path, "u.xlsx", {"26-12": _uretim_sayfasi("Yıllık", [["G1", "YENİ AD", 5.0, 2.0]])})
+    y = {"rol": "uretim", "sayfa": "{yy}-{mm}", "satir": ["G1", "ESKİ AD"], "kolon": ["Aylık", "Plan", "ÜRETİM", "Aylık"],
+         "sira": 0, "yol": "adres", "kaynak": ["uretim", "26-12", "C5"]}
+    out, bul = uret(_tek_hedef_tarif(y), {"uretim": raw}, 2026, 12)
+    assert out[("M-Op Inputs", 9)] == pytest.approx(5.0)
+    assert "onaylı ad eşlemesi" in bul[0].location
+
+
+def test_urun_duzeyi_baska_grubun_ayni_adini_almaz(tmp_path):
+    # G1/P1 yok; G2/P1 var → grupsuz geçiş yalnız grup etiketi hiç olmayan satırı alır: Blocker
+    raw = _xlsx(tmp_path, "u.xlsx", {"26-12": _uretim_sayfasi("Yıllık", [["G2", "P1", 5.0, 2.0]])})
+    y = {"rol": "uretim", "sayfa": "{yy}-{mm}", "satir": ["G1", "P1"], "kolon": ["Aylık", "Plan", "ÜRETİM", "Aylık"],
+         "sira": 0, "yol": "adres"}
+    out, bul = uret(_tek_hedef_tarif(y), {"uretim": raw}, 2026, 12)
+    assert any(b.code == "model_alt_etiket_yok" and b.severity == "Blocker" for b in bul)
+
+
+def test_tarif_ek_hedef_turunu_degistirir(tmp_path):
+    import json
+    from src.model_alt.uret import tarif_oku
+    (tmp_path / "t.json").write_text(json.dumps({"ay_kolonu": {}, "ic": {}, "yapraklar": {},
+                                                 "hedefler": [{"sayfa": "S", "hucre": "V1", "tur": "sablon"}]}))
+    (tmp_path / "t_ek.json").write_text(json.dumps({"ic": {"S!V1": "=L!A1"}, "yapraklar": {},
+                                                    "hedefler": [{"sayfa": "S", "hucre": "V1", "tur": "raw"}]}))
+    t = tarif_oku(tmp_path / "t.json")
+    assert t["hedefler"] == [{"sayfa": "S", "hucre": "V1", "tur": "raw"}] and t["ic"]["S!V1"] == "=L!A1"
 
 
 def test_sayfa_yoksa_ay_kolonunda_tek_etiket(tmp_path):
