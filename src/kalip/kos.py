@@ -21,38 +21,47 @@ EKSI_STOK_TUR = 3            # ekleme + yeniden koşu en çok bu kadar yinelenir
 
 
 def eksi_stok_kapat(kos_bir, ekler: dict, log=print) -> dict:
-    """Koşar; eksiye dönen kalem varsa açılış stoğuna kapanışı sıfıra getiren miktarı ekleyip yeniden koşar.
+    """Koşar; eksiye dönen kalem varsa kapanışı sıfıra getiren miktarı ekleyip yeniden koşar.
 
-    Kullanıcı kararı (15.12.2026): eksi stok bildirilir ve açılış stoğuna, stok eksiye dönmeyecek kadar miktar
-    eklenir; ekip ayrı karar vermedikçe böyle ilerlenir. `kos_bir()` motoru `ekler` sözlüğündeki eklemelerle
-    çalıştırır ({açılış hücresi: miktar}); bu işlev `ekler`i doldurur. Açılış hücresi stok giriş sayfasında
-    olmayan kalem kapatılmaz, bulgusu (stok_eksi) kalır. Ekleme öncesi P&L bulgunun verisinde saklanır."""
+    Kullanıcı kararları (15.12.2026): eksi stok bildirilir ve açılış stoğuna, stok eksiye dönmeyecek kadar miktar
+    eklenir; ekip ayrı karar vermedikçe böyle ilerlenir. Açılışta birim maliyeti olmayan kalemde ekleme açılışa
+    değil alım miktarına yapılır (alım fiyatıyla değerlenir; açılışa eklenirse maliyetsiz girerdi).
+    `kos_bir()` motoru `ekler` sözlüğündeki eklemelerle çalıştırır ({(sayfa, hücre): miktar}); bu işlev `ekler`i
+    doldurur. Eklenecek hücresi bulunamayan kalem kapatılmaz, bulgusu (stok_eksi) kalır. Ekleme öncesi P&L
+    bulgunun verisinde saklanır."""
     from ..common import WARNING, Issue
     kapatilan, ilk_pl = [], None
     sonuc = kos_bir()
     for _tur in range(EKSI_STOK_TUR):
-        yeni = [i for i in sonuc.get("issues", []) if i.code == "stok_eksi"
-                and (i.data or {}).get("acilis_sayfa") == ay_cevir.STOK_SAYFASI]
+        yeni = []
+        for i in sonuc.get("issues", []):
+            d = i.data or {}
+            if i.code != "stok_eksi":
+                continue
+            if d.get("acilis_sayfa") == ay_cevir.STOK_SAYFASI and d.get("acilis_birim_maliyeti_var"):
+                yeni.append((d, "açılış", (d["acilis_sayfa"], d["acilis_hucre"])))
+            elif d.get("alim_hucre"):
+                yeni.append((d, "alım", (d["alim_sayfa"], d["alim_hucre"])))
         if not yeni:
             break
         if ilk_pl is None:
             ilk_pl = sonuc.get("lines", [])
-        for i in yeni:
-            d = i.data
-            ekler[d["acilis_hucre"]] = ekler.get(d["acilis_hucre"], 0.0) + (-d["kapanis"])
-            kapatilan.append({"kalem": d["kalem"], "eklenen": -d["kapanis"], "hucre": d["acilis_hucre"],
-                              "birim_maliyet_var": d.get("acilis_birim_maliyeti_var"), "hareket": d.get("hareket")})
-        log(f"eksi stok: {len(yeni)} kalemin açılış stoğuna ekleme yapıldı, yeniden koşuluyor")
+        for d, yer, hucre in yeni:
+            ekler[hucre] = ekler.get(hucre, 0.0) + (-d["kapanis"])
+            kapatilan.append({"kalem": d["kalem"], "eklenen": -d["kapanis"], "yer": yer, "sayfa": hucre[0], "hucre": hucre[1],
+                              "alim_fiyati_var": d.get("alim_fiyati_var") if yer == "alım" else None,
+                              "hareket": d.get("hareket")})
+        log(f"eksi stok: {len(yeni)} kalemde ekleme yapıldı, yeniden koşuluyor")
         sonuc = kos_bir()
     if kapatilan:
-        maliyetsiz = sorted({k["kalem"] for k in kapatilan if not k["birim_maliyet_var"]})
-        sonuc.setdefault("issues", []).append(Issue(
-            WARNING, "stok_eksi_kapatildi",
-            "eksiye dönen kalemlerin açılış stoğuna, kapanışı sıfıra getiren miktar eklendi: "
-            + ", ".join(sorted({k["kalem"] for k in kapatilan}))
-            + (f". Açılışta birim maliyeti olmayan kalem (eklenen miktar maliyetsiz girer): {', '.join(maliyetsiz)}"
-               if maliyetsiz else ""),
-            ay_cevir.STOK_SAYFASI, {"kalemler": kapatilan, "ekleme_oncesi_pl": ilk_pl}))
+        ad = lambda yer: ", ".join(sorted({k["kalem"] for k in kapatilan if k["yer"] == yer}))
+        fiyatsiz = sorted({k["kalem"] for k in kapatilan if k["yer"] == "alım" and not k["alim_fiyati_var"]})
+        mesaj = "eksiye dönen kalemlerde kapanışı sıfıra getiren miktar eklendi"
+        mesaj += (f"; açılış stoğuna: {ad('açılış')}" if ad("açılış") else "")
+        mesaj += (f"; alıma (açılışta birim maliyeti yok): {ad('alım')}" if ad("alım") else "")
+        mesaj += (f". Alım fiyatı da olmayan kalem (eklenen miktar maliyetsiz girer): {', '.join(fiyatsiz)}" if fiyatsiz else "")
+        sonuc.setdefault("issues", []).append(Issue(WARNING, "stok_eksi_kapatildi", mesaj, ay_cevir.STOK_SAYFASI,
+                                                    {"kalemler": kapatilan, "ekleme_oncesi_pl": ilk_pl}))
     return sonuc
 
 
@@ -91,7 +100,7 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
                                  degistir=lambda s: model_hazirla.onbellek_yaz(s, aylik_model_xlsb)
                                  + ay_cevir.uygula(s, aylik_model, yil, ay, raporlar, ay_kol)
                                  + (star_pay.uygula(s, aylik_model, ay_kol, yil, ay, star_s) if ay_kol else [])
-                                 + ay_cevir.stok_ekle(s, ekler))
+                                 + ay_cevir.miktar_ekle(s, ekler))
 
     sonuc = eksi_stok_kapat(kos_bir, ekler, log)
     sonuc["issues"] = bul + sonuc.get("issues", [])
