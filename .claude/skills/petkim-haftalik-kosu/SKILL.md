@@ -36,6 +36,9 @@ description: Petkim haftalık forecast koşusunun iş sırası – girdileri al,
 - Regresyon (kod değişikliğinden sonra): `python -m src.engine_a.sinav --model … --source … --year Y --month M` – iki yolu bozuk girdi kopyasıyla kıyaslar (kopya `_staging/`'de).
 - Kurulmadı: Motor B (2.4), hakem (2.5).
 
+- Ara dosyalar (kullanıcı kararı 15.12.2026): her koşunun çıktısıdır. Kalıp koşusuna ekibin son ara dosyaları `--kalip-forecast`, `--kalip-hammadde`, `--kalip-uretim`, `--kalip-model-alt` ile verilir; dört dosya koşu klasörünün `ara/` altına üretilir ve pakete girer. Kalıp verilmediyse kullanıcıya söyle (son üretilen ara dosyalar bir sonraki haftanın kalıbıdır). Değişen hücre sayısı ve Model Alt'ın iki yolunun karşılaştırması bulgularda; fark varsa kullanıcıya göster ve SOR.
+- Paket (zip): pano, P&L, açık sorular (`Sorular.xlsx`), üretilen ara dosyalar, bulgular.
+
 ## 3. Hakem ve bağımsız not
 - Kurulmadı: hakem (2.5). Hakem kurulunca `petkim-bagimsiz-not` ajanı ayrı bağlamda çağrılır.
 
