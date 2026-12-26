@@ -1,0 +1,16 @@
+# Model Alt okuyucusu için kullanıcının onayladığı ad eşlemeleri (KARAR_GUNLUGU 17.12.2026).
+# Biçim: <rol>: { "<tarifteki ad>": "<RAW'daki yeni ad>" }. Yalnız tam etiket parçası eşlenir.
+# Burada olmayan ad değişikliği Blocker'dır; "aynı adres, farklı ad" ile okunmaz.
+# Rakam yazılmaz.
+aciklama: kullanıcı onaylı ad eşlemeleri
+uretim:
+  "G 03/5": "G03-5"
+  "H 2/8": "H2-8"
+  "YYPE LOW POLİMER": "LOW POLİMER"
+  "AKRİLONİTRİL": "ACN"
+  "MONOETİLEN GLİKOL": "MEG"
+  "DİETİLEN GLİKOL": "DEG"
+  "GLİKOLLER KARIŞIMI": "AĞIR GLİKOL"
+  "HSRN/REFORMAT": "FRN/HSRN"
+forecast:
+  "DEC": "DEC."

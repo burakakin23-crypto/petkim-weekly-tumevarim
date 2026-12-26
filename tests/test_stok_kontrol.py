@@ -73,3 +73,22 @@ def test_acilis_hucresi_bulunur():
     b = stok_kontrol.negatif_stoklar(H(s), s, "V")
     d = b[0].data
     assert (d["acilis_sayfa"], d["acilis_hucre"], d["acilis_birim_maliyeti_var"]) == ("Inv Inputs", "F72", False)
+
+
+def test_alim_hucresi_bulunur():
+    s = _model(3.0, -2.0)
+    c = s["M-Inv"]
+    c["E18"] = (None, 777.0)                                       # kalem kodu (blok başlığı)
+    c["D21"] = (None, "Ürün B Purchase")
+    c["V21"] = ("=INDEX('M-Purchases'!V$5:V$9,MATCH($E18,'M-Purchases'!$E$5:$E$9,0))", 0.0)
+    c["D26"] = (None, "Ürün B Purchase Cost per Unit")
+    c["V26"] = (None, 12.0)
+    s["M-Purchases"] = {"E6": (None, 111.0), "E8": (None, 777.0)}
+
+    class H(_H):
+        def cell(self, sh, ref):
+            f, v = self.s[sh].get(ref, (None, None))
+            return v if (sh != "M-Inv" or not (isinstance(f, str) and f.startswith("=INDEX"))) and not (
+                isinstance(f, str) and f.startswith("=V")) else (self.cell(sh, f[1:]) if f.startswith("=V") else 0.0)
+    d = stok_kontrol.negatif_stoklar(H(s), s, "V")[0].data
+    assert (d["alim_sayfa"], d["alim_hucre"], d["alim_fiyati_var"]) == ("M-Purchases", "V8", True)

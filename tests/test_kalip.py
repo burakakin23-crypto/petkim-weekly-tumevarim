@@ -126,35 +126,43 @@ def test_ithal_etilen_yapi_tutmazsa_uygulanmaz():
     assert ay_cevir.ithal_etilen_katsayisi(s, None)[0].severity == "Warning"
 
 
-def test_stok_ekle_formulu_korur():
+def test_miktar_ekle_formulu_korur():
     from src.kalip import ay_cevir
-    s = {ay_cevir.STOK_SAYFASI: {"F5": ("=[1]Özet!$C$10", None), "F6": (None, 2.0)}}
-    ay_cevir.stok_ekle(s, {"F5": 1.5, "F6": 3.0, "F7": 4.0})
-    inv = s[ay_cevir.STOK_SAYFASI]
-    assert inv["F5"][0] == "=([1]Özet!$C$10)+1.5" and inv["F6"] == (None, 5.0) and inv["F7"] == (None, 4.0)
+    S = ay_cevir.STOK_SAYFASI
+    s = {S: {"F5": ("=[1]Özet!$C$10", None), "F6": (None, 2.0)}}
+    ay_cevir.miktar_ekle(s, {(S, "F5"): 1.5, (S, "F6"): 3.0, (S, "F7"): 4.0, ("M-Purchases", "V9"): 2.0})
+    assert s[S]["F5"][0] == "=([1]Özet!$C$10)+1.5" and s[S]["F6"] == (None, 5.0) and s[S]["F7"] == (None, 4.0)
+    assert s["M-Purchases"]["V9"] == (None, 2.0)
 
 
 def test_eksi_stok_kapat_dongusu():
     from src.common import WARNING, Issue
     from src.kalip import ay_cevir, kos
+    S = ay_cevir.STOK_SAYFASI
     ekler, cagri = {}, []
+
+    def eksi(kalem, acik, **veri):
+        return [Issue(WARNING, "stok_eksi", "x", "M-Inv!V4", dict({"kalem": kalem, "kapanis": -acik, "hareket": {}}, **veri))] \
+            if acik > 0 else []
 
     def kos_bir():
         cagri.append(dict(ekler))
-        acik = 7.0 - ekler.get("F5", 0.0)                         # ekleme kapanışı aynı miktarda yükseltir
-        iss = [Issue(WARNING, "stok_eksi", "x", "M-Inv!V4", {"kalem": "Ürün", "kapanis": -acik, "hareket": {},
-                     "acilis_sayfa": ay_cevir.STOK_SAYFASI, "acilis_hucre": "F5",
-                     "acilis_birim_maliyeti_var": False})] if acik > 0 else []
-        iss.append(Issue(WARNING, "stok_eksi", "y", "M-Inv!V9", {"kalem": "Bağsız", "kapanis": -1.0}))   # açılış hücresi yok
+        iss = eksi("Maliyetli", 7.0 - ekler.get((S, "F5"), 0.0), acilis_sayfa=S, acilis_hucre="F5",
+                   acilis_birim_maliyeti_var=True, alim_sayfa="M-Purchases", alim_hucre="V8", alim_fiyati_var=True)
+        # açılışta birim maliyeti yok: ekleme alıma yapılır
+        iss += eksi("Maliyetsiz", 3.0 - ekler.get(("M-Purchases", "V9"), 0.0), acilis_sayfa=S, acilis_hucre="F6",
+                    acilis_birim_maliyeti_var=False, alim_sayfa="M-Purchases", alim_hucre="V9", alim_fiyati_var=True)
+        iss += eksi("Bağsız", 1.0)                                # eklenecek hücre yok: bildirilmeye devam eder
         return {"lines": [{"row": 1, "value": len(cagri)}], "issues": iss}
 
     s = kos.eksi_stok_kapat(kos_bir, ekler, log=lambda m: None)
-    assert cagri == [{}, {"F5": 7.0}] and ekler == {"F5": 7.0}
-    kod = [i.code for i in s["issues"]]
-    assert kod == ["stok_eksi", "stok_eksi_kapatildi"]            # bağsız kalem bildirilmeye devam eder
+    assert ekler == {(S, "F5"): 7.0, ("M-Purchases", "V9"): 3.0} and len(cagri) == 2
+    assert [i.code for i in s["issues"]] == ["stok_eksi", "stok_eksi_kapatildi"]
     k = s["issues"][-1]
-    assert k.data["kalemler"][0]["eklenen"] == 7.0 and k.data["ekleme_oncesi_pl"] == [{"row": 1, "value": 1}]
-    assert "maliyetsiz" in k.message and "7" not in k.message
+    assert {x["kalem"]: x["yer"] for x in k.data["kalemler"]} == {"Maliyetli": "açılış", "Maliyetsiz": "alım"}
+    assert k.data["ekleme_oncesi_pl"] == [{"row": 1, "value": 1}]
+    assert "açılış stoğuna: Maliyetli" in k.message and "alıma (açılışta birim maliyeti yok): Maliyetsiz" in k.message
+    assert "7" not in k.message and "3" not in k.message
 
 
 def test_eksi_yoksa_tek_kosu():

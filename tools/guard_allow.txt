@@ -1,0 +1,8 @@
+# Guard izin listesi: gerçek veriden GELMEYEN, tesadüfen çakışan sentetik test rakamları. Her satır: rakam  # gerekçe
+107.0  # tests/test_model_alt.py: sentetik test değeri (7 + 100); 17.12.2026 girdi paketindeki bir değerle tesadüfen çakıştı
+86400.0  # src/ara/uret.py: bir gündeki saniye sayısı (saat → gün kesri); 24.12.2026 girdi paketindeki bir değerle tesadüfen çakıştı
+100.0  # tests/test_ara.py, tests/test_hesapci_arama.py: sentetik yuvarlak test değeri; 24.12.2026 paketiyle tesadüfen çakıştı
+101.0  # tests/test_ara.py: sentetik test değeri (100 + 1); 24.12.2026 paketiyle tesadüfen çakıştı
+500.0  # tests/test_hesapci_arama.py: sentetik yuvarlak test değeri; 24.12.2026 paketiyle tesadüfen çakıştı
+900.0  # tests/test_hesapci_arama.py: sentetik yuvarlak test değeri; 24.12.2026 paketiyle tesadüfen çakıştı
+11.2026  # tests/test_model_alt.py: dosya adındaki ay.yıl metni, rakam değil; 24.12.2026 paketindeki bir değerle tesadüfen çakıştı

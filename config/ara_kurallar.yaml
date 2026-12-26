@@ -1,0 +1,17 @@
+# Ara dosya üretiminde kalıptaki hücrenin yerine geçen, kullanıcı kararıyla konmuş kurallar
+# (config/model_alt_kurallar.yaml'a ek; aynı anahtar biçimi: "<rol>§<sayfa>!<hücre>", sayfada ay belirteci olabilir).
+# Değer: formül metni ya da RAW'daki iki terimli formülün terimi ({formul_terimi: sıra, sayfalar, komsu_etiket}).
+# Rakam yazılmaz.
+#
+# Ağır nafta ve reformat tüketimi (KARAR_GUNLUGU 24.12.2026, panel GC1; 15.12.2026 "ay toplamı" kararının yerine
+# geçer): günlük plandaki tüketim × ayın gün sayısı. Günlük değerler üretim planlamanın RAW'da iki terimli formülle
+# verdiği terimlerdir (kalıpta elle yazılır); gün sayısı RAW'ın ay sayfasındaki "aylık gün sayısı" hücresidir.
+# Günlük plan × gün ile ay toplamı farklıysa koşu uyarır.
+"uretim§{yy}-{mm}!T24": {formul_terimi: 0, sayfalar: ["{yy}-{mm}", "Plan"], komsu_etiket: ["t/g", "REFORMAT", "HSRN", "FRN"]}
+"uretim§{yy}-{mm}!T25": {formul_terimi: 1, sayfalar: ["{yy}-{mm}", "Plan"], komsu_etiket: ["t/g", "REFORMAT", "HSRN", "FRN"]}
+"uretim§{yy}-{mm}!U24": "=T24*'RAW:uretim:{yy}-{mm}'!C1"
+"uretim§{yy}-{mm}!U25": "=T25*'RAW:uretim:{yy}-{mm}'!C1"
+#
+# Ataktik PP tüketim oranı (KARAR_GUNLUGU 17.12.2026): ataktik PP ÷ PP toplam üretimi; kalıptaki "ataktik ÷ MH418"
+# formülünün yerine geçer (Model Alt tarifindeki karşılığı config/model_alt_tarif_ek.json'dadır).
+"uretim§{yy}-{mm}!P65": "=D77/D78"

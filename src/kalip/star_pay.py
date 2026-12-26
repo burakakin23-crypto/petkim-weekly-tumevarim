@@ -42,6 +42,10 @@ def star_net_kar(star_sonuc: dict, yil: int, ay: int):
             break
     satirlar = [re.sub(r"\D", "", ref) for ref, (_f, v) in pl.items()
                 if re.fullmatch(r"B\d+", ref) and isinstance(v, str) and NET_KAR.match(v)]
+    if kolon is not None and len(satirlar) > 1:
+        # aynı adlı birden çok satır: gelir tablosundaki satır formüllü toplamdır; elle yazılmış kıyas satırı değildir
+        # (kullanıcı kararı 24.12.2026)
+        satirlar = [r for r in satirlar if isinstance(pl.get(f"{kolon}{r}", (None, None))[0], str)]
     if kolon is None or len(satirlar) != 1:
         return None
     r = satirlar[0]

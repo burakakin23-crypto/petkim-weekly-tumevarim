@@ -38,6 +38,9 @@ _staging/ (onaylı girdiler, repo dışı)   _runs/ (rakamlı çıktılar, repo 
 | Okuyucular | Rol başına okuyucu | İlgili adımla birlikte yazılır |
 | Motor A | Model aynası: girdi sayfaları → işletme maliyeti, üretim maliyeti ve stok döngüsü → P&L (EBITDA'ya kadar, forecast ayları) | Adım 2.2 – hesap çekirdeği `main`'de; `.xlsb` modelin hesap kopyasına çevrilmesi ve girdi dosyalarının modelin bağlantı hücrelerine yazılması yazıldı. Model dosyası şablon olarak gerekir. Sırada: kayıtlı modelle satır satır F3 raporu, Model Alt dışındaki girdiler |
 | Bridge | Model EBITDA'sından result EBITDA'sına basamaklar | Adım 2.3 – yazıldı (`src/bridge.py`, `src/readers/result_file.py`, `config/bridge.yaml`): result dosyasının EBITDA satırı kendi formülleriyle satırlara, satırlar kaynaklı terimlere ayrılır; ana model bağlantısı içerikten tanınır; Motor A ile karşılaştırma F3 adayı verir. Düzeltmelerin hesaplanan / yönetim ayrımı kararlaştırılmadı |
+| Kalıp koşusu (modelsiz) | Haftalık model ve Model Alt verilmeden koşu: Model Alt RAW'dan üretilir, aylık n+m modeli koşu ayına çevrilir, Motor A çalışır | `src/kalip/`, `src/model_alt/` – `main`'de. Kullanıcı kuralları kalıba işlenir (stok raporu bağlantıları, STAR özkaynak payı, ithal etilen katsayısı, ağır nafta / reformat oranı). Sırada: ara dosyaların (Forecast, Hammadde Planı, Üretim Planı, Model Alt) dosya olarak üretilmesi, result köprüsünün koşuya bağlanması |
+| Stok kontrolü | Koşu ayında kapanış stoğu eksiye dönen kalemi bildirir; kalıp koşusunda eksiyi kapatan miktarı ekleyip yeniden koşar | `src/model_kod/stok_kontrol.py`, `src/kalip/kos.py` – `main`'de. Ekleme açılış stoğuna; açılışta birim maliyeti olmayan kalemde alıma |
+| Ara dosya üretimi | Forecast, Hammadde Planı ve Üretim Planı ara çalışmaları ile Model Alt'ı dosya olarak üretir: ekibin son dosyası kalıp, bağlantılar yeni girdilere çevrilir, formüller kendi motorumuzla yeniden hesaplanır, kullanıcı kuralları kalıptaki hücrenin yerine geçer | `src/ara/` – kalıp koşusuna bağlı (`--kalip-*`); çıktı koşu klasörünün `ara/` altına ve pakete girer; Model Alt'ın iki yolu (tarif, ara dosyalar) her koşuda karşılaştırılır. Sırada: ay değişiminde kalıbın yeni aya taşınması, dosya adlarının periyoda göre verilmesi |
 | Motor B | Ham girdilerden bağımsız P&L | Adım 2.4 – iskelet |
 | Hakem | F1 / F2 / F3 sınıflaması | Adım 2.5 – iskelet |
 | Pano ve sunum | Yönetim sunumunun Petkim slaytları ve aynı veriyi gösteren pano | İskelet; kapsamı `KARAR_GUNLUGU.md` "Nihai çıktının kapsamı" |
@@ -57,3 +60,15 @@ _staging/ (onaylı girdiler, repo dışı)   _runs/ (rakamlı çıktılar, repo 
 - **F1 yöntem:** iki motor aynı kalemi farklı yöntemle hesaplıyor. **F2 kapsam:** bir motorda olan kalem diğerinde yok. **F3 model-girdi hatası:** model, girdisinden farklı bir değer taşıyor.
 
 Hangi bulgunun hangi sınıfa girdiği Petkim için tek tek kararlaştırılır; STAR'ın listesi alınmadı.
+
+## Yıl geçişi ve yıllık kalıp (24–26.12.2026)
+
+Yeni yılda kalıp, yılda bir verilen bütçe modeli ve yıllık dosyalardır (yıllık Model Alt; Forecast, Hammadde Planı ve Üretim Planı ara dosyaları). Haftalık mantık değişmez; iki parça yıllık dosyaları haftalık çalışmaya bağlar:
+
+| Parça | Ne yapar |
+|---|---|
+| `src/kalip/yil_kalibi.py` | Bütçe modelinin açılış stoğu hücrelerini bir önceki yılın haftalık kalıbındaki stok raporu bağlantılarına çevirir (yılda bir, dosya düzeyinde). Koşuda: haftalık girdiden üretilen bir Model Alt hedefi modelde boş hücreyse ve etiketi tutuyorsa Model Alt'a bağlar, bildirir. |
+| `src/model_alt/haftalik_baglama.py` | Yıllık ara dosyaların koşu ayını haftanın RAW'larına etiketle bağlayan kuralları üretir ve koşu ayının tarifini yıllık Model Alt'tan öğrenir (her koşuda). Üretim Planı'nın haftalık iç formülleri ve gaz / elektrik fiyatı yapraklarının etiketleri bir önceki yılın tarifinden (`config/model_alt_tarif.json`) alınır. |
+
+Kullanıcı kuralları ay belirteçlidir (`config/ara_kurallar.yaml`, `config/model_alt_tarif_ek.json`); tarifin öğrenildiği aya göre doldurulur. Karşılığı bulunamayan satır bağlanmaz, yıllık dosyadaki değer kalır ve bulgu olur.
+

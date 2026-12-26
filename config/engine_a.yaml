@@ -28,3 +28,5 @@ stok_ozet_baslik: "Inventory EoP - Volume"
 stok_ozet_son: "Inventory EoP - Monetary Value"
 stok_kapanis_eki: EoP
 stok_acilis_eki: BoP
+stok_alim_eki: Purchase
+stok_alim_fiyat_eki: "Purchase Cost per Unit"
