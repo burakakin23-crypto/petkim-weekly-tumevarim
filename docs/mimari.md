@@ -60,3 +60,15 @@ _staging/ (onaylı girdiler, repo dışı)   _runs/ (rakamlı çıktılar, repo 
 - **F1 yöntem:** iki motor aynı kalemi farklı yöntemle hesaplıyor. **F2 kapsam:** bir motorda olan kalem diğerinde yok. **F3 model-girdi hatası:** model, girdisinden farklı bir değer taşıyor.
 
 Hangi bulgunun hangi sınıfa girdiği Petkim için tek tek kararlaştırılır; STAR'ın listesi alınmadı.
+
+## Yıl geçişi ve yıllık kalıp (24–26.12.2026)
+
+Yeni yılda kalıp, yılda bir verilen bütçe modeli ve yıllık dosyalardır (yıllık Model Alt; Forecast, Hammadde Planı ve Üretim Planı ara dosyaları). Haftalık mantık değişmez; iki parça yıllık dosyaları haftalık çalışmaya bağlar:
+
+| Parça | Ne yapar |
+|---|---|
+| `src/kalip/yil_kalibi.py` | Bütçe modelinin açılış stoğu hücrelerini bir önceki yılın haftalık kalıbındaki stok raporu bağlantılarına çevirir (yılda bir, dosya düzeyinde). Koşuda: haftalık girdiden üretilen bir Model Alt hedefi modelde boş hücreyse ve etiketi tutuyorsa Model Alt'a bağlar, bildirir. |
+| `src/model_alt/haftalik_baglama.py` | Yıllık ara dosyaların koşu ayını haftanın RAW'larına etiketle bağlayan kuralları üretir ve koşu ayının tarifini yıllık Model Alt'tan öğrenir (her koşuda). Üretim Planı'nın haftalık iç formülleri ve gaz / elektrik fiyatı yapraklarının etiketleri bir önceki yılın tarifinden (`config/model_alt_tarif.json`) alınır. |
+
+Kullanıcı kuralları ay belirteçlidir (`config/ara_kurallar.yaml`, `config/model_alt_tarif_ek.json`); tarifin öğrenildiği aya göre doldurulur. Karşılığı bulunamayan satır bağlanmaz, yıllık dosyadaki değer kalır ve bulgu olur.
+

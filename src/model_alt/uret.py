@@ -185,21 +185,34 @@ def formul_terimleri(yol, sayfalar: list, komsu_etiket: list):
     return None, "eşleşme yok"
 
 
-def tarif_oku(yol) -> dict:
-    """Tarifi okur; yanında `<ad>_ek.json` varsa onun `ic` ve `yapraklar` kayıtlarını üstüne yazar.
+def ek_uygula(tarif: dict, e: dict) -> dict:
+    """Ek kuralları tarifin üstüne yazar. Ekteki adresler ay belirteçlidir: sayfa adında `{yy}-{mm}` vb., Model Alt
+    hücresinde `{ay_kol:<sayfa>}`; tarifin öğrenildiği aya göre doldurulur (yaprak etiketleri belirteçli kalır)."""
+    ya = tarif.get("ogrenilen_ay")
+
+    def d(s: str) -> str:
+        if not ya:                                 # ayı yazılı olmayan tarif: ek adresleri olduğu gibi
+            return s
+        yil, ay = (int(x) for x in ya.split("-"))
+        return re.sub(r"\{ay_kol:([^}]+)\}", lambda m: tarif["ay_kolonu"][m.group(1)], konum.doldur(s, yil, ay))
+    tarif["ic"].update({d(k): d(f) for k, f in e.get("ic", {}).items()})
+    tarif["yapraklar"].update(e.get("yapraklar", {}))
+    ekh = {(h["sayfa"], d(h["hucre"])): dict(h, hucre=d(h["hucre"])) for h in e.get("hedefler", [])}
+    if ekh:                                        # kullanıcı kuralıyla türü değişen hedefler (ör. şablon → raw)
+        tarif["hedefler"] = [ekh.pop((h["sayfa"], h["hucre"]), h) for h in tarif["hedefler"]] + list(ekh.values())
+    return tarif
+
+
+def tarif_oku(yol, ek_yolu=None) -> dict:
+    """Tarifi okur; yanında `<ad>_ek.json` (ya da verilen `ek_yolu`) varsa onun kayıtlarını üstüne yazar.
 
     Ek dosya kullanıcı kararıyla konan ve öğrenmenin (ogren) üretemediği kuralları taşır; tarif yeniden
     öğrenildiğinde kaybolmaz."""
     yol = Path(yol)
     tarif = json.load(open(yol, encoding="utf-8"))
-    ek = yol.with_name(yol.stem + "_ek.json")
+    ek = Path(ek_yolu) if ek_yolu else yol.with_name(yol.stem + "_ek.json")
     if ek.exists():
-        e = json.load(open(ek, encoding="utf-8"))
-        tarif["ic"].update(e.get("ic", {}))
-        tarif["yapraklar"].update(e.get("yapraklar", {}))
-        ekh = {(h["sayfa"], h["hucre"]): h for h in e.get("hedefler", [])}
-        if ekh:                                    # kullanıcı kuralıyla türü değişen hedefler (ör. şablon → raw)
-            tarif["hedefler"] = [ekh.pop((h["sayfa"], h["hucre"]), h) for h in tarif["hedefler"]] + list(ekh.values())
+        ek_uygula(tarif, json.load(open(ek, encoding="utf-8")))
     return tarif
 
 
@@ -428,7 +441,8 @@ def yaz(out: dict, tarif: dict, model_xlsx, hedef, duzelt=None) -> list:
         if not me or not t["etiket"]:
             denetlenmeyen += 1          # modelde metin etiket yok (formülle üretilen başlık): denetlenemez
             continue
-        if not (set(me) & set(t["etiket"])):
+        bosluk = lambda xs: {" ".join(x.split()) for x in xs}       # art arda boşluk farkı ad farkı değildir
+        if not (bosluk(me) & bosluk(t["etiket"])):
             bul.append(Issue(BLOCKER, "model_alt_tarif_etiket", "tarif satırı modeldeki etiketle tutmuyor",
                              f"{t['sayfa']}!{t['hucre']}"))
     wb = openpyxl.Workbook()

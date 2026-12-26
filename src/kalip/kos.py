@@ -14,7 +14,7 @@ from ..common import BLOCKER
 from ..engine_a import load_config, py_motor
 from ..model_alt import uret as ma
 from ..readers import result_file
-from . import ay_cevir, model_hazirla, star_pay, stok_grup
+from . import ay_cevir, model_hazirla, star_pay, stok_grup, yil_kalibi
 
 
 EKSI_STOK_TUR = 3            # ekleme + yeniden koşu en çok bu kadar yinelenir (iş eşiği değil, döngü sınırı)
@@ -66,11 +66,12 @@ def eksi_stok_kapat(kos_bir, ekler: dict, log=print) -> dict:
 
 
 def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: list, ek_girdiler: list, klasor,
-             log=print, hazir_xlsx=None, star_sonuc=None, surum=None, ara_kaliplar=None, model_alt_adi=None):
+             log=print, hazir_xlsx=None, star_sonuc=None, surum=None, ara_kaliplar=None, model_alt_adi=None,
+             on_bulgular=None):
     klasor = Path(klasor)
     klasor.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
-    hbul = []
+    hbul = list(on_bulgular or [])                       # koşudan önceki adımların bulguları (ör. yıllık tarif öğrenme)
     if hazir_xlsx:
         aylik_model = Path(hazir_xlsx)
     else:
@@ -101,6 +102,7 @@ def calistir(aylik_model_xlsb, yil, ay, tarif_yolu, raw: dict, stok_raporlari: l
         return py_motor.calistir(aylik_model, yil, ay, cfg, sources=[str(ma_yol)] + [str(p) for p in stok_raporlari]
                                  + [str(p) for p in ek_girdiler], log=log,
                                  degistir=lambda s: model_hazirla.onbellek_yaz(s, aylik_model_xlsb)
+                                 + yil_kalibi.bos_hedefleri_bagla(s, tarif, out)
                                  + ay_cevir.uygula(s, aylik_model, yil, ay, raporlar, ay_kol)
                                  + stok_grup.uygula(s, aylik_model, raporlar)
                                  + (star_pay.uygula(s, aylik_model, ay_kol, yil, ay, star_s) if ay_kol else [])
@@ -220,6 +222,12 @@ def main(argv=None):
     for k in ("kalip-forecast", "kalip-hammadde", "kalip-uretim", "kalip-model-alt"):
         ap.add_argument("--" + k, help="ara dosya kalıbı (ekibin son ara dosyası); verilirse ara dosyalar üretilir")
     ap.add_argument("--model-alt-adi", help="üretilen Model Alt dosyasının adı (verilmezse kalıbın adı)")
+    for k in ("yillik-model-alt", "yillik-forecast", "yillik-hammadde", "yillik-uretim"):
+        ap.add_argument("--" + k, help="yıllık (bütçe) dosya; dördü de verilirse koşu ayının tarifi bunlardan öğrenilir")
+    ap.add_argument("--gaz-ayi", help="gaz / elektrik fiyatının okunacağı ay (YYYY-AA); verilmezse koşu ayı")
+    ap.add_argument("--baska-ay-duzelt", action="store_true",
+                    help="yıllık Model Alt'ta başka ayın kolonunu okuyan koşu ayı hücrelerini koşu ayına çevir (kullanıcı kararıyla)")
+    ap.add_argument("--paket-ek", action="append", default=[], help="teslim zip'inin _girdiler/ klasörüne eklenecek dosya")
     a = ap.parse_args(argv)
     for n, p in enumerate(a.onceki_pano, 1):             # calistir() kıyas panolarını <koşu>/onceki/ altından okur
         hedef = Path(a.klasor) / "onceki" / f"{n}.html"
@@ -227,17 +235,31 @@ def main(argv=None):
         hedef.write_bytes(Path(p).read_bytes())
     raw = {"forecast": a.forecast_raw, "hammadde": a.hammadde_raw, "uretim": a.uretim_raw, "gaz": a.gaz,
            "forecast_aylik": a.forecast_aylik_raw, "star": a.star_model}
+    on_bulgular, yillik = [], [a.yillik_model_alt, a.yillik_forecast, a.yillik_hammadde, a.yillik_uretim]
+    if all(yillik):                                      # yıllık dosyalardan koşu ayının tarifi (24.12.2026)
+        from ..model_alt import haftalik_baglama
+        fiyat_ayi = tuple(int(x) for x in a.gaz_ayi.split("-")) if a.gaz_ayi else None
+        tarif, on_bulgular = haftalik_baglama.yillik_tarif(
+            a.yillik_model_alt, {"forecast": a.yillik_forecast, "hammadde": a.yillik_hammadde, "uretim": a.yillik_uretim},
+            raw, a.year, a.month, fiyat_ayi, a.tarif, a.baska_ay_duzelt)
+        Path(a.klasor).mkdir(parents=True, exist_ok=True)
+        a.tarif = str(Path(a.klasor) / f"tarif_{a.year}-{a.month:02d}.json")
+        Path(a.tarif).write_text(json.dumps(tarif, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"tarif öğrenildi: {a.tarif}", flush=True)
+    elif any(yillik):
+        ap.error("yıllık dosyaların dördü birlikte verilmelidir")
     s = calistir(a.aylik_model, a.year, a.month, a.tarif, raw, a.stok_raporu, a.girdi, a.klasor,
                  log=lambda m: print(m, flush=True), hazir_xlsx=a.hazir_xlsx, star_sonuc=a.star_sonuc, surum=a.version,
                  ara_kaliplar={"forecast": a.kalip_forecast, "hammadde": a.kalip_hammadde, "uretim": a.kalip_uretim,
-                               "model_alt": a.kalip_model_alt}, model_alt_adi=a.model_alt_adi)
+                               "model_alt": a.kalip_model_alt}, model_alt_adi=a.model_alt_adi, on_bulgular=on_bulgular)
     for i in s["issues"]:
         print(f"{i.severity:8} {i.code}: {i.message}" + (f" [{i.location[:300]}]" if getattr(i, 'location', None) else ""))
     print("P&L satırı:", len(s.get("lines", [])))
     zp = Path(a.klasor) / f"{Path(a.klasor).name}.zip"
     if s.get("lines") and zp.exists():                   # taşıma paketi: haftanın girdileri zip'te (17.12.2026)
         from ..tasima import pakete_ekle
-        n = pakete_ekle(zp, [a.aylik_model, *raw.values(), *a.stok_raporu, *a.girdi, a.star_sonuc], a.girdi_klasoru)
+        n = pakete_ekle(zp, [a.aylik_model, *raw.values(), *a.stok_raporu, *a.girdi, a.star_sonuc, *yillik, *a.paket_ek],
+                        a.girdi_klasoru)
         print(f"teslim zip'ine {len(n)} girdi dosyası kondu")
     return 1 if any(i.severity == BLOCKER for i in s["issues"]) else 0
 

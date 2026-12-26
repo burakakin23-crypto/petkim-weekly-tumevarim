@@ -91,7 +91,7 @@ def kurallar_oku(yollar: list, rol: str, yil: int, ay: int) -> dict:
             if r != rol:
                 continue
             sh, cell = kalan.rsplit("!", 1)
-            out[(konum.doldur(sh, yil, ay), cell)] = v
+            out[(konum.doldur(sh, yil, ay), cell)] = konum.doldur(v, yil, ay) if isinstance(v, str) else v
     return out
 
 

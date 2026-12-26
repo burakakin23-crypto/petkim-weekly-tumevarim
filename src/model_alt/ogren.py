@@ -35,8 +35,9 @@ from . import konum
 SAYFALAR = ("M-Purchases", "M-Op Inputs", "M-Traded G.Inputs")
 # Model Alt'ın bağlandığı ara dosyaların rolü (dosya adı yalnız öğrenmede, Model Alt'ın kendi bağlantı
 # listesinden okunur; koşuda dosyalar intake'in içerikten verdiği rollerle bulunur).
-ROL_KALIP = (("hammadde", r"Hammadde Plan"), ("uretim", r"Üretim Plan"), ("gaz", r"Gas Power"),
-             ("forecast", r"\d+ \d+ Forecast(?! 2026_Model| Model)"))
+# Yıllık (bütçe) dosya adları da tanınır: "2027 Forecast.xlsx", "PETKİM - STAR Budget Prices.xlsx" (24.12.2026).
+ROL_KALIP = (("hammadde", r"Hammadde Plan"), ("uretim", r"Üretim Plan"), ("gaz", r"Gas Power|STAR Budget Prices"),
+             ("forecast", r"(?:\d+ \d+|^\d{4}) Forecast(?! \d{4}_Model| Model|.*RAW)"))
 # Ara dosyanın değerleri hangi RAW rollerinde aranır. "forecast_aylik": aylık n+m Forecast RAW (hammadde
 # fiyatlarının bir kısmı oradan); "star": STAR Financial Model (STAR nafta fiyatı). İkisi isteğe bağlıdır.
 ROL_RAW = {"forecast": ("forecast", "forecast_aylik"), "hammadde": ("hammadde", "forecast", "forecast_aylik", "star"),
@@ -384,10 +385,17 @@ def kurallar_oku(path) -> dict:
 
 
 def ogren(model_alt, raw_yollari: dict, yil: int, ay: int, ara_yollari: dict | None = None,
-          kurallar: dict | None = None) -> dict:
+          kurallar: dict | None = None, baglama=None) -> dict:
+    """baglama(S, dis, aralar, raws) → (ek kurallar, bulgular): yıllık ara dosyaların koşu ayını haftalık RAW'lara
+    bağlayan kurallar (haftalik_baglama); ara dosyaların bağlantı listesine ek yapabilir. Bulgular sonuçta
+    "baglama_bulgulari" anahtarıyla döner (tarife yazılmaz)."""
     S, dis = model_alt_oku(model_alt)
     raws = {rol: konum.oku(p) for rol, p in raw_yollari.items() if p}
     aralar = {rol: model_alt_oku(p) for rol, p in (ara_yollari or {}).items() if p}
+    bag_bul = []
+    if baglama is not None:
+        ek, bag_bul = baglama(S, dis, aralar, raws)
+        kurallar = {**(kurallar or {}), **ek}
     der = Derleyici(S, dis, aralar, kurallar)
     hedefler = []
     for sayfa in SAYFALAR:
@@ -490,6 +498,7 @@ def ogren(model_alt, raw_yollari: dict, yil: int, ay: int, ara_yollari: dict | N
         "yapraklar": {k: loc[k] for k in sorted(l_gerekli, key=lambda x: (len(x), x)) if k in loc},
         "kurallar": sorted(f"{s}!{c}" for s, c in der.kural_kullanildi),
         "ozet": {"hedef_turu": dict(tur_say), "yaprak_baglama": dict(neden)},
+        "baglama_bulgulari": bag_bul,
         "cozulemeyen": [{"ara": loc[x].get("ara"), "neden": loc[x]["cozulemedi"], "hedefler": sorted(set(h))}
                         for x, h in sorted(coz_hedef.items())],
     }
@@ -517,6 +526,7 @@ def main(argv=None):
               a.year, a.month, {"forecast": a.ara_forecast, "hammadde": a.ara_hammadde, "uretim": a.ara_uretim},
               kurallar_oku(a.kurallar) if a.kurallar else None)
     ozet = t.pop("ozet")                 # sayımlar tarife yazılmaz (tarif rakamsız durur)
+    t.pop("baglama_bulgulari", None)
     Path(a.out).write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
     print("hedef türü:", ozet["hedef_turu"])
     print("yaprak bağlama:", ozet["yaprak_baglama"])
