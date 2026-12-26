@@ -49,3 +49,12 @@ required_roles:
   - model_alt
   - ana_model
   - financial_results
+
+# Her hafta değişmesi gereken roller (kullanıcı cevabı, 17.12.2026): gelmezse koşu durur ve sorulur; önceki haftanın
+# zip'inden kendiliğinden alınmaz. Diğer dosyalar gelmezse zip'ten alınır ve onay tablosunda işaretlenir.
+haftalik_roller:
+  - cost_model_raw
+  - hammadde_raw
+  - uretim_plani
+  - star_model
+  - star_results

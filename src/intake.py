@@ -141,8 +141,11 @@ def identify(folder, config: dict | None = None) -> tuple[list[FileCard], list[I
 def kontroller(cards, year: int, month: int) -> tuple[dict, list[Issue]]:
     """Periyot önerisi (dosya adlarından), modelin n+m'si ve koşu ayı türü, koşu ayı kolonundaki hata hücreleri."""
     from . import intake_kontrol as ik
+    from . import tasima
     issues: list[Issue] = []
-    paket = [c.path for c in cards if c.roles != [ONCEKI_PANO]]
+    tasinan = {k: tasima.tasinanlar(k) for k in {c.path.parent for c in cards}}
+    # önceki haftadan taşınan dosyanın adı önceki periyodu taşır; periyot önerisine katılmaz
+    paket = [c.path for c in cards if c.roles != [ONCEKI_PANO] and c.path.name not in tasinan[c.path.parent]]
     oneri, f = ik.periyot_onerisi(paket, year, month)
     issues += f
     model = next((c.path for c in cards if c.roles == ["ana_model"] and c.path.suffix.lower() == ".xlsx"), None)
@@ -163,6 +166,7 @@ def kontroller(cards, year: int, month: int) -> tuple[dict, list[Issue]]:
 def main(argv=None) -> int:
     import argparse
     from . import intake_kontrol as ik
+    from . import tasima
     ap = argparse.ArgumentParser(prog="python -m src.intake")
     ap.add_argument("folder")
     ap.add_argument("--year", type=int)
@@ -171,14 +175,25 @@ def main(argv=None) -> int:
                     help="onayı kaydet – yalnız kullanıcı bu koşu için açıkça 'onaylıyorum' dedikten sonra")
     ap.add_argument("--periyot", help="kullanıcının teyit ettiği periyot (öneriden farklıysa)")
     ap.add_argument("--versiyon", help="kullanıcının teyit ettiği versiyon (öneriden farklıysa)")
+    ap.add_argument("--onceki-zip", help="önceki haftanın teslim zip'i; bu hafta gelmeyen dosyalar _girdiler/ altından alınır")
+    ap.add_argument("--eski-kabul", action="append", default=[], metavar="ROL",
+                    help="her hafta değişmesi gereken rol için eski dosyayı kullan – yalnız kullanıcı açıkça söylediyse")
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
     cfg = load_config()
+    if a.eski_kabul and not a.onceki_zip:
+        ap.error("--eski-kabul yalnız --onceki-zip ile verilir")
+    if set(a.eski_kabul) - set(cfg.get("haftalik_roller", [])):
+        ap.error("--eski-kabul: bilinen haftalık rol değil")
+    tasima_bulgu = tasima.tasi(a.folder, a.onceki_zip, cfg, a.eski_kabul) if a.onceki_zip else []
     cards, issues = identify(a.folder, cfg)
+    issues = tasima_bulgu + issues + tasima.haftalik_kontrol(cards, cfg)
+    tasinan = tasima.tasinanlar(a.folder)
     print("ROL TABLOSU")
     for c in cards:
         role = c.roles[0] if len(c.roles) == 1 else ("?" if not c.roles else "belirsiz")
         title = cfg["roles"].get(role, {}).get("title", "")
-        print(f"  {role:20s} {c.path.name}  ({len(c.sheets)} sayfa){'  – ' + title if title else ''}")
+        print(f"  {role:20s} {c.path.name}  ({len(c.sheets)} sayfa){'  – ' + title if title else ''}"
+              + (f"  [ÖNCEKİ HAFTADAN: {tasinan[c.path.name]['zip']}]" if c.path.name in tasinan else ""))
     bilgi = None
     if a.year and a.month:
         bilgi, f = kontroller(cards, a.year, a.month)
@@ -194,6 +209,7 @@ def main(argv=None) -> int:
         print(f"  Versiyon (öneri):    {o.get('versiyon') or '?'}" + (f" → teyit: {a.versiyon}" if a.versiyon else ""))
         print(f"  Koşu adı:            PETKIM_{a.year}-{a.month:02d}_{surum or '?'}_run<n>")
         say = {s: sum(1 for i in issues if i.severity == s) for s in (BLOCKER, WARNING, INFO)}
+        print("  Önceki haftadan:     " + ("; ".join(sorted(tasinan)) or "yok"))
         print(f"  Bulgular:            Blocker {say[BLOCKER]} · Warning {say[WARNING]} · Info {say[INFO]}")
     print("BULGULAR")
     for i in issues:
